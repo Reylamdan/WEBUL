@@ -7,6 +7,7 @@
     "dev": "nodemon --watch app.js --watch src --watch .env app.js",
     "start": "node app.js",
     "seed:admin": "node scripts/seedAdmin.js",
+    "test:admin-roles": "node scripts/testAdminRoles.js",
     "test:academic-calendar": "node scripts/testAcademicCalendar.js",
     "test:accreditation": "node scripts/testAccreditation.js",
     "test:accreditation-search": "node scripts/testAccreditationSearch.js",
@@ -27,6 +28,7 @@
     "test:oauth": "node scripts/testGoogleOAuth.js",
     "test:tracer-study-aggregator": "node scripts/testTracerStudyAggregator.js",
     "test:tracer-study": "node scripts/testTracerStudy.js",
+    "test:tracer-study-admin": "node scripts/testTracerStudyAdmin.js",
     "drive:check": "node scripts/checkGoogleDrive.js",
     "oauth:check": "node scripts/checkGoogleDrive.js",
     "drive:cleanup": "node scripts/cleanupDriveOrphans.js"

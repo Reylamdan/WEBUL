@@ -9,6 +9,7 @@ const {
   deleteProgram,
 } = require("../controllers/adminCurriculumController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   programIdParamsSchema,
@@ -20,7 +21,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("akademik"));
 
 // Pengaturan teks kurikulum & OBE
 router.get("/settings", getSettings);

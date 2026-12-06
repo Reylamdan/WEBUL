@@ -1,62 +1,22 @@
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
-const { toNumber } = require("../utils/tracerStudyAggregator");
+const { toNumber, buildTracerStudySummary } = require("../utils/tracerStudyAggregator");
 
-const TABLE = "tracer_study_responses";
-const COLUMNS = "id, survey_year, study_program, answers";
-const ANSWER_FIELDS = ["f8", "f14", "f502", "f505"];
+// Admin Tracer Study HANYA membaca data yang dikirim alumni lewat form di halaman user.
+// Sumber data: tracer_study_alumni (data diri) + tracer_study_responses (jawaban, lewat response_id).
+const ALUMNI = "tracer_study_alumni";
+const RESPONSES = "tracer_study_responses";
+const ALUMNI_COLUMNS =
+  "id, survey_year, full_name, nim, study_program, graduation_year, email, phone, response_id, submission_channel, created_at";
 
 const PAGE_SIZE = 1000; // batas default PostgREST per request
-const MAX_PAGES = 50; // pengaman: maksimal 50.000 baris per pembacaan
-const INSERT_CHUNK = 500;
-const DELETE_CHUNK = 100; // id masuk ke URL (filter in), jadi dibatasi
+const MAX_PAGES = 50;
+const IN_CHUNK = 100; // id masuk ke URL (filter in), jadi dibatasi
+const MAX_IDS_RESULT = 2000; // batas "pilih semua hasil filter"
 const RANGE_NOT_SATISFIABLE = "PGRST103";
 
-const responseNotFound = () => new AppError("Data responden tidak ditemukan", 404, "RESPONSE_NOT_FOUND");
-
-// Row database -> response API. Hanya field jawaban yang dikenal yang dikirim ke klien.
-const serializeResponse = (row) => {
-  const answers = row.answers && typeof row.answers === "object" ? row.answers : {};
-  return {
-    id: row.id,
-    surveyYear: row.survey_year,
-    studyProgram: row.study_program ?? null,
-    f8: toNumber(answers.f8),
-    f14: toNumber(answers.f14),
-    f502: toNumber(answers.f502),
-    f505: toNumber(answers.f505),
-  };
-};
-
-// Hanya field yang dikirim (bukan undefined) yang dimasukkan ke answers.
-const pickAnswers = (body) => {
-  const answers = {};
-  for (const field of ANSWER_FIELDS) {
-    if (body[field] !== undefined) answers[field] = body[field];
-  }
-  return answers;
-};
-
-const withoutNulls = (answers) => Object.fromEntries(Object.entries(answers).filter(([, value]) => value !== null));
-
-// Membaca semua baris yang cocok secara bertahap (PostgREST membatasi 1000 baris per request).
-const fetchAll = async (columns, { year } = {}, context) => {
-  const rows = [];
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const from = page * PAGE_SIZE;
-    let query = supabase.from(TABLE).select(columns);
-    if (year !== undefined) query = query.eq("survey_year", year);
-
-    const { data, error } = await query.order("id", { ascending: true }).range(from, from + PAGE_SIZE - 1);
-    if (error && error.code === RANGE_NOT_SATISFIABLE) break;
-    if (error) throwDbError(context, error);
-
-    rows.push(...data);
-    if (data.length < PAGE_SIZE) break;
-  }
-  return rows;
-};
+const notFound = () => new AppError("Data kiriman alumni tidak ditemukan", 404, "SUBMISSION_NOT_FOUND");
 
 const chunk = (items, size) => {
   const out = [];
@@ -64,190 +24,221 @@ const chunk = (items, size) => {
   return out;
 };
 
-const deleteByIds = async (ids, context) => {
-  for (const part of chunk(ids, DELETE_CHUNK)) {
-    const { error } = await supabase.from(TABLE).delete().in("id", part);
+// Kata kunci pencarian dipakai di dalam filter .or(...) PostgREST, jadi karakter yang bermakna
+// bagi sintaks filter (koma, kurung, wildcard, titik dua) dibuang.
+const cleanSearch = (q) => (q ? q.replace(/[,()%_\\*:]/g, " ").replace(/\s+/g, " ").trim() : "");
+
+const applyFilters = (query, { year, program, q }) => {
+  let filtered = query;
+  if (year !== undefined) filtered = filtered.eq("survey_year", year);
+  if (program !== undefined) filtered = filtered.eq("study_program", program);
+  const search = cleanSearch(q);
+  if (search) filtered = filtered.or(`full_name.ilike.%${search}%,nim.ilike.%${search}%`);
+  return filtered;
+};
+
+// Ambil jawaban untuk sekumpulan baris alumni, dikembalikan sebagai Map(response_id -> answers).
+const fetchAnswers = async (alumniRows, context) => {
+  const responseIds = [...new Set(alumniRows.map((row) => row.response_id).filter(Boolean))];
+  const answersById = new Map();
+  for (const part of chunk(responseIds, IN_CHUNK)) {
+    const { data, error } = await supabase.from(RESPONSES).select("id, answers").in("id", part);
     if (error) throwDbError(context, error);
+    for (const row of data) answersById.set(String(row.id), row.answers && typeof row.answers === "object" ? row.answers : {});
   }
+  return answersById;
 };
 
-// Pembersihan kompensasi: kegagalan hanya dicatat dan tidak menutupi error utama.
-const deleteByIdsQuietly = async (ids, context) => {
-  if (ids.length === 0) return;
-  try {
-    await deleteByIds(ids, context);
-  } catch (error) {
-    console.error(`[ORPHAN] ${context}: ${ids.length} baris mungkin tertinggal (${error.message})`);
-  }
+const serializeSubmission = (row, answers = {}) => ({
+  id: row.id,
+  surveyYear: row.survey_year,
+  fullName: row.full_name,
+  nim: row.nim,
+  studyProgram: row.study_program,
+  graduationYear: row.graduation_year,
+  email: row.email,
+  phone: row.phone ?? null,
+  channel: row.submission_channel,
+  submittedAt: row.created_at,
+  f8: toNumber(answers.f8),
+  f14: toNumber(answers.f14),
+  f502: toNumber(answers.f502),
+  f505: toNumber(answers.f505),
+});
+
+const withAnswers = async (alumniRows, context) => {
+  const answersById = await fetchAnswers(alumniRows, context);
+  return alumniRows.map((row) => serializeSubmission(row, answersById.get(String(row.response_id)) ?? {}));
 };
 
 // ---------------------------------------------------------------------
-// Ringkasan data tersimpan: jumlah responden per tahun survei + daftar program studi.
+// Pilihan filter (tahun survei & program studi) dari data kiriman alumni
 // ---------------------------------------------------------------------
-const listYears = async () => {
-  const rows = await fetchAll("survey_year, study_program", {}, "tracer study admin: daftar tahun");
-
-  const totals = new Map();
+const listFilters = async () => {
+  const years = new Map();
   const programs = new Set();
-  for (const row of rows) {
-    totals.set(row.survey_year, (totals.get(row.survey_year) ?? 0) + 1);
-    if (row.study_program) programs.add(row.study_program);
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await supabase
+      .from(ALUMNI)
+      .select("survey_year, study_program")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error && error.code === RANGE_NOT_SATISFIABLE) break;
+    if (error) throwDbError("tracer study admin: filter", error);
+
+    for (const row of data) {
+      years.set(row.survey_year, (years.get(row.survey_year) ?? 0) + 1);
+      if (row.study_program) programs.add(row.study_program);
+    }
+    if (data.length < PAGE_SIZE) break;
   }
 
   return {
-    years: [...totals.entries()].map(([year, total]) => ({ year, total })).sort((a, b) => b.year - a.year),
+    years: [...years.entries()].map(([year, total]) => ({ year, total })).sort((a, b) => b.year - a.year),
     programs: [...programs].sort((a, b) => a.localeCompare(b, "id")),
   };
 };
 
 // ---------------------------------------------------------------------
-// Daftar responden (data mentah anonim, hanya untuk admin)
+// Daftar kiriman alumni (data diri + jawaban), terbaru di atas
 // ---------------------------------------------------------------------
-const listResponses = async ({ page, limit, year, program }) => {
+const listSubmissions = async ({ page, limit, year, program, q }) => {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
+  const filters = { year, program, q };
 
-  const applyFilters = (query) => {
-    let filtered = query;
-    if (year !== undefined) filtered = filtered.eq("survey_year", year);
-    if (program !== undefined) filtered = filtered.eq("study_program", program);
-    return filtered;
-  };
-
-  let { data, count, error } = await applyFilters(supabase.from(TABLE).select(COLUMNS, { count: "exact" }))
-    .order("survey_year", { ascending: false })
+  let { data, count, error } = await applyFilters(supabase.from(ALUMNI).select(ALUMNI_COLUMNS, { count: "exact" }), filters)
+    .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, to);
 
   // Halaman di luar jumlah data bukan kesalahan: kembalikan daftar kosong dengan total yang benar.
   if (error && error.code === RANGE_NOT_SATISFIABLE) {
-    const counted = await applyFilters(supabase.from(TABLE).select("id", { count: "exact", head: true }));
+    const counted = await applyFilters(supabase.from(ALUMNI).select("id", { count: "exact", head: true }), filters);
     if (counted.error) throwDbError("tracer study admin: hitung total", counted.error);
     data = [];
     count = counted.count ?? 0;
     error = null;
   }
-  if (error) throwDbError("tracer study admin: daftar", error);
+  if (error) throwDbError("tracer study admin: daftar kiriman", error);
 
   const total = count ?? 0;
   return {
-    items: data.map(serializeResponse),
+    items: await withAnswers(data, "tracer study admin: jawaban kiriman"),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 };
 
 // ---------------------------------------------------------------------
-// Tambah / ubah / hapus satu responden
+// Semua id yang cocok dengan filter (untuk tombol "pilih semua hasil filter")
 // ---------------------------------------------------------------------
-const createResponse = async (body) => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .insert({
-      survey_year: body.surveyYear,
-      study_program: body.studyProgram ?? null,
-      answers: withoutNulls(pickAnswers(body)), // data baru tidak perlu menyimpan kunci kosong
-    })
-    .select(COLUMNS)
-    .single();
-  if (error) throwDbError("tracer study admin: tambah", error);
+const listSubmissionIds = async ({ year, program, q }) => {
+  const ids = [];
+  let capped = false;
 
-  return serializeResponse(data);
-};
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await applyFilters(supabase.from(ALUMNI).select("id"), { year, program, q })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error && error.code === RANGE_NOT_SATISFIABLE) break;
+    if (error) throwDbError("tracer study admin: daftar id", error);
 
-const updateResponse = async (id, body) => {
-  const { data: current, error: readError } = await supabase.from(TABLE).select(COLUMNS).eq("id", id).maybeSingle();
-  if (readError) throwDbError("tracer study admin: ambil untuk ubah", readError);
-  if (!current) throw responseNotFound();
-
-  const patch = {};
-  if (body.surveyYear !== undefined) patch.survey_year = body.surveyYear;
-  if (body.studyProgram !== undefined) patch.study_program = body.studyProgram;
-
-  // Jawaban digabung dengan yang sudah tersimpan supaya kunci lain di answers tidak hilang.
-  const changedAnswers = pickAnswers(body);
-  if (Object.keys(changedAnswers).length > 0) {
-    const existing = current.answers && typeof current.answers === "object" ? current.answers : {};
-    patch.answers = { ...existing, ...changedAnswers };
-  }
-
-  const { data, error } = await supabase.from(TABLE).update(patch).eq("id", id).select(COLUMNS).maybeSingle();
-  if (error) throwDbError("tracer study admin: ubah", error);
-  if (!data) throw responseNotFound(); // dihapus request lain di antara baca dan ubah
-
-  return serializeResponse(data);
-};
-
-const deleteResponse = async (id) => {
-  const { data, error } = await supabase.from(TABLE).delete().eq("id", id).select("id");
-  if (error) throwDbError("tracer study admin: hapus", error);
-  if (!data || data.length === 0) throw responseNotFound();
-};
-
-// ---------------------------------------------------------------------
-// Import massal
-// ---------------------------------------------------------------------
-// replace: data baru dimasukkan DULU, baru data lama tahun itu dihapus. Jika memasukkan data baru
-// gagal, baris baru yang sudah masuk dibatalkan sehingga data lama tidak berubah.
-// PostgREST tidak menyediakan transaksi, jadi kegagalan di tengah penghapusan data lama (sangat
-// jarang) bisa meninggalkan sebagian data lama; kasus itu dicatat di log server.
-const importResponses = async ({ surveyYear, mode, rows }) => {
-  const oldIds =
-    mode === "replace"
-      ? (await fetchAll("id", { year: surveyYear }, "tracer study admin: ambil data lama")).map((row) => row.id)
-      : [];
-
-  const payload = rows.map((row) => ({
-    survey_year: surveyYear,
-    study_program: row.studyProgram ?? null,
-    answers: withoutNulls(pickAnswers(row)),
-  }));
-
-  const insertedIds = [];
-  try {
-    for (const part of chunk(payload, INSERT_CHUNK)) {
-      const { data, error } = await supabase.from(TABLE).insert(part).select("id");
-      if (error) throwDbError("tracer study admin: import", error);
-      insertedIds.push(...data.map((row) => row.id));
+    ids.push(...data.map((row) => row.id));
+    if (ids.length >= MAX_IDS_RESULT) {
+      capped = ids.length > MAX_IDS_RESULT;
+      ids.length = Math.min(ids.length, MAX_IDS_RESULT);
+      break;
     }
-  } catch (error) {
-    await deleteByIdsQuietly(insertedIds, "import: batalkan baris baru");
-    throw error;
+    if (data.length < PAGE_SIZE) break;
   }
 
-  if (oldIds.length > 0) {
-    try {
-      await deleteByIds(oldIds, "tracer study admin: hapus data lama");
-    } catch (error) {
-      await deleteByIdsQuietly(insertedIds, "import: batalkan baris baru setelah hapus lama gagal");
-      throw error;
-    }
-  }
-
-  return { surveyYear, mode, inserted: payload.length, removed: oldIds.length };
+  return { ids, total: ids.length, capped };
 };
 
 // ---------------------------------------------------------------------
-// Hapus seluruh data satu tahun survei
+// Statistik HANYA dari kiriman alumni (form di halaman user); data lama tanpa data diri tidak dihitung
 // ---------------------------------------------------------------------
-const deleteYear = async (year) => {
-  const counted = await supabase.from(TABLE).select("id", { count: "exact", head: true }).eq("survey_year", year);
-  if (counted.error) throwDbError("tracer study admin: hitung data tahun", counted.error);
+const getSummary = async ({ year, program }) => {
+  const alumniRows = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await applyFilters(supabase.from(ALUMNI).select("id, response_id"), { year, program })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error && error.code === RANGE_NOT_SATISFIABLE) break;
+    if (error) throwDbError("tracer study admin: statistik", error);
+    alumniRows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
 
-  const total = counted.count ?? 0;
-  if (total === 0) throw new AppError("Tidak ada data untuk tahun survei tersebut", 404, "YEAR_NOT_FOUND");
+  const answersById = await fetchAnswers(alumniRows, "tracer study admin: statistik jawaban");
+  const rows = alumniRows
+    .filter((row) => answersById.has(String(row.response_id)))
+    .map((row) => ({ answers: answersById.get(String(row.response_id)) }));
+  const summary = buildTracerStudySummary(rows);
 
-  const { error } = await supabase.from(TABLE).delete().eq("survey_year", year);
-  if (error) throwDbError("tracer study admin: hapus tahun", error);
-
-  return { surveyYear: year, removed: total };
+  return {
+    filters: { year: year ?? null, program: program ?? null },
+    totalRespondents: summary.totalRespondents,
+    metrics: summary.metrics,
+  };
 };
 
-module.exports = {
-  listYears,
-  listResponses,
-  createResponse,
-  updateResponse,
-  deleteResponse,
-  importResponses,
-  deleteYear,
+// ---------------------------------------------------------------------
+// Data untuk PDF: kiriman terpilih + statistik yang dihitung dari kiriman tersebut
+// ---------------------------------------------------------------------
+const exportSubmissions = async ({ ids }) => {
+  const uniqueIds = [...new Set(ids)];
+  const rows = [];
+  for (const part of chunk(uniqueIds, IN_CHUNK)) {
+    const { data, error } = await supabase.from(ALUMNI).select(ALUMNI_COLUMNS).in("id", part);
+    if (error) throwDbError("tracer study admin: ekspor", error);
+    rows.push(...data);
+  }
+  if (rows.length === 0) throw notFound();
+
+  rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+
+  const answersById = await fetchAnswers(rows, "tracer study admin: ekspor jawaban");
+  const items = rows.map((row) => serializeSubmission(row, answersById.get(String(row.response_id)) ?? {}));
+  const summary = buildTracerStudySummary(
+    rows.map((row) => ({ answers: answersById.get(String(row.response_id)) ?? {} }))
+  );
+
+  const years = [...new Set(items.map((item) => item.surveyYear))].sort((a, b) => a - b);
+  const programs = [...new Set(items.map((item) => item.studyProgram).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "id")
+  );
+
+  return {
+    generatedAt: new Date().toISOString(),
+    total: items.length,
+    years,
+    programs,
+    items,
+    summary: { totalRespondents: summary.totalRespondents, metrics: summary.metrics },
+  };
 };
+
+// ---------------------------------------------------------------------
+// Hapus satu kiriman (mis. data ganda/spam): data diri dan jawabannya ikut terhapus
+// ---------------------------------------------------------------------
+const deleteSubmission = async (id) => {
+  const { data: row, error: readError } = await supabase.from(ALUMNI).select("id, response_id").eq("id", id).maybeSingle();
+  if (readError) throwDbError("tracer study admin: ambil untuk hapus", readError);
+  if (!row) throw notFound();
+
+  // Jawaban dihapus dulu; jika gagal, data diri tetap ada sehingga tidak ada jawaban tanpa pemilik.
+  if (row.response_id) {
+    const { error } = await supabase.from(RESPONSES).delete().eq("id", row.response_id);
+    if (error) throwDbError("tracer study admin: hapus jawaban", error);
+  }
+  const { error } = await supabase.from(ALUMNI).delete().eq("id", id);
+  if (error) throwDbError("tracer study admin: hapus data diri", error);
+};
+
+module.exports = { getSummary, listFilters, listSubmissions, listSubmissionIds, exportSubmissions, deleteSubmission };

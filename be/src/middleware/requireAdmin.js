@@ -10,7 +10,8 @@ const UUID_PATTERN =
 // 1. Token Bearer harus ada, valid, dan belum kedaluwarsa.
 // 2. Role di token harus "admin".
 // 3. Admin harus MASIH ADA dan AKTIF di database (bukan hanya percaya isi token).
-// Jika lolos, data admin tersedia di req.admin.
+// Jika lolos, data admin (termasuk role dari database) tersedia di req.admin.
+// Pembatasan per modul dilakukan terpisah oleh requireModule (middleware/requireModule.js).
 const requireAdmin = async (req, res, next) => {
   const match = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "");
   if (!match) {
@@ -37,7 +38,7 @@ const requireAdmin = async (req, res, next) => {
 
   const { data: admin, error } = await supabase
     .from("admins")
-    .select("id, name, email, is_active, last_login_at, created_at")
+    .select("id, name, email, role, is_active, last_login_at, created_at")
     .eq("id", payload.sub)
     .maybeSingle();
 
@@ -47,11 +48,13 @@ const requireAdmin = async (req, res, next) => {
     throw new AppError("Akun tidak ditemukan atau tidak aktif", 401, "UNAUTHORIZED");
   }
 
+  // Role selalu dari database (bukan token). Role tidak dikenal = tanpa akses ke modul mana pun.
   // Hanya field yang aman. password_hash tidak pernah diambil di sini.
   req.admin = {
     id: admin.id,
     name: admin.name,
     email: admin.email,
+    role: admin.role,
     lastLoginAt: admin.last_login_at,
     createdAt: admin.created_at,
   };

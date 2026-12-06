@@ -126,7 +126,7 @@ const ROOT = path.join(__dirname, "..");
   const file = (bytes, filename, type, field = "cover") => { const f = new FormData(); f.append(field, new Blob([bytes], { type }), filename); return f; };
   const resetState = () => {
     for (const k of Object.keys(db)) delete db[k];
-    db.admins = [{ id: ADMIN_ID, name: "Admin", email: "a@x.id", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" }];
+    db.admins = [{ id: ADMIN_ID, name: "Admin", email: "a@x.id", role: "admin_utama", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" }];
     legacy.objects.clear(); legacy.failRemove = false; legacy.removed.length = 0;
     cl.reset(); faults.length = 0; hooks.beforeUpdate = null; logs.length = 0;
   };

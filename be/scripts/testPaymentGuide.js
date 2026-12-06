@@ -50,6 +50,7 @@ const test = async (name, fn) => {
       id: ADMIN_ID,
       name: "Admin Uji",
       email: "admin@example.com",
+      role: "admin_utama",
       is_active: true,
       last_login_at: null,
       created_at: new Date().toISOString(),

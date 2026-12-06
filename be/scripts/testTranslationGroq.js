@@ -209,7 +209,7 @@ class FakeQuery {
 const fakeSupabase = { from: (table) => new FakeQuery(table) };
 
 const resetDb = () => {
-  db.admins = [{ id: ADMIN_ID, name: "Admin Uji", email: "admin@example.invalid", is_active: true }];
+  db.admins = [{ id: ADMIN_ID, name: "Admin Uji", email: "admin@example.invalid", role: "admin_utama", is_active: true }];
   db.news = [
     {
       id: NEWS_ID,

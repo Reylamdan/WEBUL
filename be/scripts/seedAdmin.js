@@ -6,6 +6,7 @@ require("../src/config/env"); // memuat .env dan memvalidasi variabel wajib
 const supabase = require("../src/config/supabase");
 const { createAdminSchema } = require("../src/validators/authValidator");
 const { hashPassword } = require("../src/utils/password");
+const { ROLES, ROLE_KEYS } = require("../src/config/adminRoles");
 
 const readAllStdin = () =>
   new Promise((resolve) => {
@@ -87,11 +88,16 @@ const main = async () => {
   const password = await prompt.askHidden("Password           : ");
   const confirmation = await prompt.askHidden("Ulangi password    : ");
 
+  console.log("\nRole yang tersedia:");
+  ROLE_KEYS.forEach((key, index) => console.log(` ${index + 1}. ${key}  (${ROLES[key].label})`));
+  const roleInput = (await prompt.ask("Role (nomor atau nama): ")).trim();
+  const role = ROLE_KEYS[Number(roleInput) - 1] || roleInput;
+
   if (password !== confirmation) {
     fail("Password dan konfirmasi tidak sama.");
   }
 
-  const parsed = createAdminSchema.safeParse({ name, email, password });
+  const parsed = createAdminSchema.safeParse({ name, email, password, role });
   if (!parsed.success) {
     console.error("\nGAGAL: data tidak valid:");
     for (const issue of parsed.error.issues) {
@@ -108,8 +114,9 @@ const main = async () => {
       name: parsed.data.name,
       email: parsed.data.email,
       password_hash: passwordHash,
+      role: parsed.data.role,
     })
-    .select("id, name, email, is_active, created_at")
+    .select("id, name, email, role, is_active, created_at")
     .single();
 
   if (error) {
@@ -119,6 +126,9 @@ const main = async () => {
     if (error.code === "42P01" || error.code === "PGRST205") {
       fail("Tabel admins belum ada. Jalankan dulu SQL pembuatan tabel di Supabase SQL Editor.");
     }
+    if (error.code === "42703") {
+      fail("Kolom role belum ada. Jalankan dulu supabase/migrations/20261124_add_admin_roles.sql di Supabase SQL Editor.");
+    }
     fail(`Gagal menyimpan admin ke database (${error.code || "tanpa kode"}): ${error.message}`);
   }
 
@@ -126,6 +136,7 @@ const main = async () => {
   console.log(` ID     : ${data.id}`);
   console.log(` Nama   : ${data.name}`);
   console.log(` Email  : ${data.email}`);
+  console.log(` Role   : ${data.role}`);
   console.log(` Aktif  : ${data.is_active}`);
 };
 

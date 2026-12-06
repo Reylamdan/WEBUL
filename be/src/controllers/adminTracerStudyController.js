@@ -1,53 +1,43 @@
-const AppError = require("../utils/AppError");
 const service = require("../services/tracerStudyAdminService");
 
-// GET /api/admin/tracer-study/years
-const listYears = async (req, res) => {
-  const data = await service.listYears();
+// Admin hanya MELIHAT dan MENGUNDUH data yang dikirim alumni lewat form di halaman user.
+
+// GET /api/admin/tracer-study/filters
+const listFilters = async (req, res) => {
+  const data = await service.listFilters();
   return res.json({ success: true, data });
 };
 
-// GET /api/admin/tracer-study/responses?year=&program=&page=&limit=
-const listResponses = async (req, res) => {
-  const data = await service.listResponses(req.validated.query);
+// GET /api/admin/tracer-study/summary?year=&program=  (statistik dari kiriman alumni saja)
+const summary = async (req, res) => {
+  const { year, program } = req.validated.query;
+  const data = await service.getSummary({ year, program });
   return res.json({ success: true, data });
 };
 
-// POST /api/admin/tracer-study/responses
-const createResponse = async (req, res) => {
-  const response = await service.createResponse(req.body);
-  return res.status(201).json({ success: true, message: "Data responden berhasil ditambahkan", data: { response } });
+// GET /api/admin/tracer-study/submissions?year=&program=&q=&page=&limit=
+const listSubmissions = async (req, res) => {
+  const data = await service.listSubmissions(req.validated.query);
+  return res.json({ success: true, data });
 };
 
-// PATCH /api/admin/tracer-study/responses/:id
-const updateResponse = async (req, res) => {
-  const response = await service.updateResponse(req.validated.params.id, req.body);
-  return res.json({ success: true, message: "Data responden berhasil diperbarui", data: { response } });
+// GET /api/admin/tracer-study/submissions/ids?year=&program=&q=
+const listSubmissionIds = async (req, res) => {
+  const data = await service.listSubmissionIds(req.validated.query);
+  return res.json({ success: true, data });
 };
 
-// DELETE /api/admin/tracer-study/responses/:id
-const deleteResponse = async (req, res) => {
-  await service.deleteResponse(req.validated.params.id);
-  return res.json({ success: true, message: "Data responden berhasil dihapus" });
+// POST /api/admin/tracer-study/export  { ids: [...] }
+// POST karena daftar id bisa panjang; tidak mengubah data apa pun.
+const exportSubmissions = async (req, res) => {
+  const data = await service.exportSubmissions(req.body);
+  return res.json({ success: true, data });
 };
 
-// POST /api/admin/tracer-study/import
-const importResponses = async (req, res) => {
-  const data = await service.importResponses(req.body);
-  return res.status(201).json({ success: true, message: "Import data responden berhasil", data });
+// DELETE /api/admin/tracer-study/submissions/:id
+const deleteSubmission = async (req, res) => {
+  await service.deleteSubmission(req.validated.params.id);
+  return res.json({ success: true, message: "Data kiriman alumni berhasil dihapus" });
 };
 
-// DELETE /api/admin/tracer-study/years/:year?confirm=<tahun>
-// Menghapus SELURUH data satu tahun survei, jadi wajib dikonfirmasi dengan tahun yang sama.
-const deleteYear = async (req, res) => {
-  const { year } = req.validated.params;
-  const { confirm } = req.validated.query;
-  if (confirm !== year) {
-    throw new AppError("Konfirmasi tidak cocok dengan tahun survei yang akan dihapus", 400, "CONFIRMATION_MISMATCH");
-  }
-
-  const data = await service.deleteYear(year);
-  return res.json({ success: true, message: "Data tahun survei berhasil dihapus", data });
-};
-
-module.exports = { listYears, listResponses, createResponse, updateResponse, deleteResponse, importResponses, deleteYear };
+module.exports = { summary, listFilters, listSubmissions, listSubmissionIds, exportSubmissions, deleteSubmission };

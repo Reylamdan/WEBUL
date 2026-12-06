@@ -11,6 +11,7 @@ const { loadEventForImage, putImage, deleteImage } = require("../controllers/adm
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   eventIdParamsSchema,
@@ -22,7 +23,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint admin agenda acara wajib login
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("kehidupan_kampus"));
 
 // "/categories" harus didaftarkan SEBELUM "/:id".
 router.get("/categories", listCategories);

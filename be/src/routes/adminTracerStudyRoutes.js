@@ -1,48 +1,34 @@
 const express = require("express");
 const {
-  listYears,
-  listResponses,
-  createResponse,
-  updateResponse,
-  deleteResponse,
-  importResponses,
-  deleteYear,
+  summary,
+  listFilters,
+  listSubmissions,
+  listSubmissionIds,
+  exportSubmissions,
+  deleteSubmission,
 } = require("../controllers/adminTracerStudyController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
-  responseIdParamsSchema,
-  yearParamsSchema,
-  deleteYearQuerySchema,
-  listResponsesQuerySchema,
-  createResponseSchema,
-  updateResponseSchema,
-  importResponsesSchema,
+  submissionIdParamsSchema,
+  listSubmissionsQuerySchema,
+  submissionIdsQuerySchema,
+  exportSubmissionsSchema,
 } = require("../validators/tracerStudyAdminValidator");
 
 const router = express.Router();
 
 // SEMUA endpoint di router ini khusus admin yang sudah login (dipasang di level router).
-router.use(requireAdmin);
+// Modul "alumni" dimiliki Admin Utama dan admin yang mengurus Tracer Study.
+router.use(requireAdmin, requireModule("alumni"));
 
-router.get("/years", listYears);
-router.delete(
-  "/years/:year",
-  validate(yearParamsSchema, "params"),
-  validate(deleteYearQuerySchema, "query"),
-  deleteYear
-);
-
-router.get("/responses", validate(listResponsesQuerySchema, "query"), listResponses);
-router.post("/responses", validate(createResponseSchema), createResponse);
-router.patch(
-  "/responses/:id",
-  validate(responseIdParamsSchema, "params"),
-  validate(updateResponseSchema),
-  updateResponse
-);
-router.delete("/responses/:id", validate(responseIdParamsSchema, "params"), deleteResponse);
-
-router.post("/import", validate(importResponsesSchema), importResponses);
+// Tidak ada endpoint tambah/ubah/import: data hanya masuk dari form alumni di halaman user.
+router.get("/filters", listFilters);
+router.get("/summary", validate(submissionIdsQuerySchema, "query"), summary);
+router.get("/submissions", validate(listSubmissionsQuerySchema, "query"), listSubmissions);
+router.get("/submissions/ids", validate(submissionIdsQuerySchema, "query"), listSubmissionIds);
+router.post("/export", validate(exportSubmissionsSchema), exportSubmissions);
+router.delete("/submissions/:id", validate(submissionIdParamsSchema, "params"), deleteSubmission);
 
 module.exports = router;

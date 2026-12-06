@@ -1,6 +1,7 @@
 const express = require("express");
 const handlers = require("../controllers/adminHomepageController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
@@ -17,7 +18,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("beranda"));
 
 // Teks & tautan section beranda
 router.get("/content", handlers.getContent);

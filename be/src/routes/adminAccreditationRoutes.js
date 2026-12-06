@@ -1,6 +1,7 @@
 const express = require("express");
 const handlers = require("../controllers/adminAccreditationController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadAccreditationDocument = require("../middleware/uploadAccreditationDocument");
 const { documentUploadLimiter } = require("../middleware/rateLimiters");
@@ -18,7 +19,7 @@ const router = express.Router();
 
 // SEMUA endpoint di router ini khusus admin yang sudah login.
 // Dipasang di level router (bukan per route) supaya route baru tidak mungkin terlewat.
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("profil"));
 
 const mountCrud = (basePath, h, schemas) => {
   router.get(basePath, validate(schemas.list, "query"), h.list);
