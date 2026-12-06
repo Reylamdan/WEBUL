@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { ApiError } from "@/lib/api";
@@ -37,7 +37,6 @@ export function AdminLoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const [signedInAs, setSignedInAs] = useState<{ name: string; roleLabel: string } | null>(null);
   const timers = useRef<number[]>([]);
-  const pageRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
   const isBusy = phase !== "idle";
@@ -69,15 +68,6 @@ export function AdminLoginForm() {
   }
 
   // Panel biru bergeser halus mengikuti kursor (parallax)
-  function handleMouseMove(event: MouseEvent<HTMLElement>) {
-    const el = pageRef.current;
-    if (!el) return;
-    const x = event.clientX / window.innerWidth - 0.5;
-    const y = event.clientY / window.innerHeight - 0.5;
-    el.style.setProperty("--mx", x.toFixed(3));
-    el.style.setProperty("--my", y.toFixed(3));
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isBusy) return;
@@ -101,13 +91,13 @@ export function AdminLoginForm() {
       const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       setPhase("success"); // tombol hijau + centang
-      schedule(() => setPhase("leaving"), quick ? 0 : 700); // isi login memudar
+      schedule(() => setPhase("leaving"), quick ? 0 : 500); // isi login memudar
       schedule(
         () => {
-          closeGate(); // dua panel menutup layar
+          closeGate(session.admin.name); // layar sapaan menutup halaman
           router.replace(destination); // halaman awal sesuai role dimuat di belakangnya
         },
-        quick ? 100 : 700 + 450,
+        quick ? 100 : 500 + 350,
       );
     } catch (error) {
       setErrorMessage(getLoginError(error));
@@ -119,8 +109,6 @@ export function AdminLoginForm() {
   return (
     <main
       className={`admin-login-page${phase === "leaving" ? " is-leaving" : ""}`}
-      onMouseMove={handleMouseMove}
-      ref={pageRef}
     >
       <div className="admin-login-card">
         <AdminLoginHeader />

@@ -1,4 +1,5 @@
-/* Pintu terbuka setelah login: dua panel menutup layar lalu membelah ke samping. */
+/* Transisi setelah login: sapaan di tengah, lalu logo meluncur ke sidebar
+   dan halaman admin masuk bergantian. Total sekitar 1,2 detik setelah halaman siap. */
 
 .admin-portal {
   position: fixed;
@@ -7,72 +8,98 @@
   overflow: hidden;
   /* selama menutup, klik tidak tembus ke halaman di belakang */
   pointer-events: all;
-  animation: admin-portal-fade 0.3s ease both;
 }
-
+.admin-portal.is-closed {
+  animation: admin-portal-in 0.3s ease both;
+}
 .admin-portal.is-open {
   pointer-events: none;
-  animation: none;
+  /* seluruh lapisan hilang setelah logo mendarat */
+  animation: admin-portal-out 0.25s ease 0.85s forwards;
 }
 
-.admin-portal-door {
+.admin-portal-bg {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  will-change: transform;
-  box-shadow: 0 0 60px #00000033;
+  inset: 0;
+  background: #f5f8fa;
+}
+.admin-portal.is-open .admin-portal-bg {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.1s;
 }
 
-/* Lebar dan warna sama dengan dua sisi halaman login */
-.admin-portal-door.is-left {
-  left: 0;
-  width: 45.5%;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(ellipse 70% 55% at 80% 15%, #2a8fc455 0, transparent 70%),
-    linear-gradient(165deg, #0a6fa8 0%, #005b8c 45%, #04486f 100%);
+.admin-portal-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
 }
-
-.admin-portal-door.is-right {
-  right: 0;
-  width: 54.6%;
-  background: #eef2f5;
-}
-
 .admin-portal-logo {
-  width: 188px;
+  width: 190px;
   height: auto;
-  padding: 12px 20px;
-  box-sizing: content-box;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 18px 40px #00000033;
+  will-change: transform;
+  transform-origin: center;
+  transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1) 0.05s;
+}
+.admin-portal-greeting {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #3a4b56;
+  animation: admin-portal-rise 0.5s ease 0.15s both;
+}
+.admin-portal-progress {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #dde6ec;
+  animation: admin-portal-rise 0.5s ease 0.25s both;
+}
+.admin-portal-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  border-radius: 3px;
+  background: #005b8c;
+  animation: admin-portal-slide 1.1s ease-in-out infinite;
+}
+.admin-portal.is-open .admin-portal-greeting,
+.admin-portal.is-open .admin-portal-progress {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.25s ease;
 }
 
-.admin-portal.is-open .admin-portal-door.is-left {
-  animation: admin-portal-left 1.05s cubic-bezier(0.77, 0, 0.18, 1) 0.1s both;
-}
-
-.admin-portal.is-open .admin-portal-door.is-right {
-  animation: admin-portal-right 1.05s cubic-bezier(0.77, 0, 0.18, 1) 0.1s both;
-}
-
-/* Halaman admin di belakang ikut membesar pelan saat pintu terbuka */
+/* ----- Halaman admin di belakang: tersembunyi saat tertutup, masuk bergantian saat dibuka ----- */
 body[data-admin-gate="closed"] .admin-root-layout {
-  opacity: 0.6;
-  transform: scale(0.96);
+  opacity: 0;
+}
+/* Logo sidebar yang asli baru muncul setelah logo peluncur mendarat */
+body[data-admin-gate="open"] .admin-brand-logo {
+  animation: admin-reveal 0s linear 0.8s backwards;
+}
+body[data-admin-gate="open"] .admin-header {
+  animation: admin-in-down 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s backwards;
+}
+body[data-admin-gate="open"] .admin-main-content {
+  animation: admin-in-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s backwards;
+}
+body[data-admin-gate="open"] .admin-footer {
+  animation: admin-fade 0.6s ease 0.8s backwards;
+}
+@media (min-width: 1024px) {
+  body[data-admin-gate="open"] .admin-sidebar {
+    animation: admin-in-left 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
+  }
 }
 
-body[data-admin-gate="open"] .admin-root-layout {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 1.1s cubic-bezier(0.77, 0, 0.18, 1),
-    transform 1.1s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-@keyframes admin-portal-fade {
+@keyframes admin-portal-in {
   from {
     opacity: 0;
   }
@@ -80,66 +107,80 @@ body[data-admin-gate="open"] .admin-root-layout {
     opacity: 1;
   }
 }
-
-@keyframes admin-portal-left {
+@keyframes admin-portal-out {
   to {
-    transform: translateX(-105%);
+    opacity: 0;
   }
 }
-
-@keyframes admin-portal-right {
+@keyframes admin-portal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
   to {
-    transform: translateX(105%);
+    opacity: 1;
+    transform: none;
   }
 }
-
-@media (max-width: 900px) {
-  .admin-portal-door.is-left {
-    width: 100%;
-    height: 38%;
-    bottom: auto;
+@keyframes admin-portal-slide {
+  from {
+    transform: translateX(-100%);
   }
-
-  .admin-portal-door.is-right {
-    width: 100%;
-    top: 38%;
-  }
-
-  .admin-portal.is-open .admin-portal-door.is-left {
-    animation-name: admin-portal-up;
-  }
-
-  .admin-portal.is-open .admin-portal-door.is-right {
-    animation-name: admin-portal-down;
-  }
-
-  .admin-portal-logo {
-    width: 150px;
-    padding: 9px 16px;
+  to {
+    transform: translateX(260%);
   }
 }
-
-@keyframes admin-portal-up {
+@keyframes admin-reveal {
+  from {
+    opacity: 0;
+  }
   to {
-    transform: translateY(-105%);
+    opacity: 1;
   }
 }
-
-@keyframes admin-portal-down {
-  to {
-    transform: translateY(105%);
+@keyframes admin-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes admin-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@keyframes admin-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes admin-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-portal,
-  .admin-portal.is-open .admin-portal-door {
+  .admin-portal.is-closed,
+  .admin-portal.is-open {
     animation-duration: 0.01ms;
     animation-delay: 0s;
   }
-
-  body[data-admin-gate] .admin-root-layout {
-    transform: none;
+  .admin-portal-greeting,
+  .admin-portal-progress,
+  .admin-portal-progress::after {
+    animation: none;
+  }
+  .admin-portal-logo {
     transition: none;
+  }
+  body[data-admin-gate] .admin-brand-logo,
+  body[data-admin-gate] .admin-header,
+  body[data-admin-gate] .admin-main-content,
+  body[data-admin-gate] .admin-footer,
+  body[data-admin-gate] .admin-sidebar {
+    animation: none;
   }
 }

@@ -18,6 +18,8 @@ export type AdminIconName =
   | "menu"
   | "close"
   | "chevron"
+  | "chevronDown"
+  | "panel"
   | "external"
   | "logout"
   | "database"
@@ -220,6 +222,15 @@ export function AdminIcon({
     ),
     chevron: (
       <path d="m9 18 6-6-6-6" />
+    ),
+    chevronDown: (
+      <path d="m6 9 6 6 6-6" />
+    ),
+    panel: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <line x1="9" y1="4" x2="9" y2="20" />
+      </>
     ),
     external: (
       <>

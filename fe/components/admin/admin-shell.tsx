@@ -20,11 +20,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Sidebar desktop bisa diciutkan menjadi hanya ikon; pilihan diingat per browser.
+  const [collapsed, setCollapsed] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(true);
   // Profil admin dibaca dari sesi setelah mount (sessionStorage tidak ada di server).
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
 
   const verifiedRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem("lia-admin-sidebar") === "collapsed");
+    } catch {
+      /* penyimpanan browser tidak tersedia: abaikan */
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("lia-admin-sidebar", next ? "collapsed" : "expanded");
+      } catch {
+        /* abaikan */
+      }
+      return next;
+    });
+  };
 
   // Close sidebar on window resize to desktop
   useEffect(() => {
@@ -120,12 +142,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <>
       <AdminGate />
 
-      <div className="admin-root-layout">
+      <div className={`admin-root-layout${collapsed ? " is-collapsed" : ""}`}>
         {/* Sidebar Navigation */}
         <AdminSidebar
           admin={admin}
+          collapsed={collapsed}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          onToggleCollapsed={toggleCollapsed}
         />
 
         {/* Main Content Area */}
