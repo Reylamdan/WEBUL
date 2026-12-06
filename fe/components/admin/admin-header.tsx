@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminIcon } from "./admin-icons";
-import { ADMIN_NAV_GROUPS, AdminNavItem } from "./admin-nav-data";
+import type { AdminProfile } from "@/lib/admin-auth";
+import { getAllowedNavGroups } from "@/lib/admin-access";
+import type { AdminNavItem } from "./admin-nav-data";
 
 export function AdminHeader({
+  admin,
   onToggleSidebar,
 }: {
+  admin: AdminProfile;
   onToggleSidebar: () => void;
 }) {
   const pathname = usePathname();
@@ -16,7 +20,7 @@ export function AdminHeader({
   let currentItem: AdminNavItem | null = null;
   let currentGroup = "Dashboard";
 
-  for (const group of ADMIN_NAV_GROUPS) {
+  for (const group of getAllowedNavGroups(admin)) {
     for (const item of group.items) {
       if (item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))) {
         currentItem = item;
@@ -58,6 +62,9 @@ export function AdminHeader({
       </div>
 
       <div className="admin-header-right">
+        <span className="admin-header-role" title={admin.email}>
+          {admin.roleLabel}
+        </span>
         {/* Quick link to public website */}
         <Link
           className="admin-header-action-btn"

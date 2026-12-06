@@ -5,12 +5,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminIcon } from "./admin-icons";
-import { ADMIN_NAV_GROUPS } from "./admin-nav-data";
+import { clearAdminSession, type AdminProfile } from "@/lib/admin-auth";
+import { getAllowedNavGroups } from "@/lib/admin-access";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "AD").slice(0, 2);
+  return letters.toUpperCase();
+}
 
 export function AdminSidebar({
+  admin,
   isOpen,
   onClose,
 }: {
+  admin: AdminProfile;
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -46,10 +55,13 @@ export function AdminSidebar({
     [pathname]
   );
 
+  // Hanya menu yang boleh diakses role ini yang tampil (dan bisa dicari).
+  const allowedGroups = useMemo(() => getAllowedNavGroups(admin), [admin]);
+
   const filteredGroups = useMemo(() => {
-    if (!searchQuery.trim()) return ADMIN_NAV_GROUPS;
+    if (!searchQuery.trim()) return allowedGroups;
     const q = searchQuery.toLowerCase().trim();
-    return ADMIN_NAV_GROUPS.map((group) => {
+    return allowedGroups.map((group) => {
       const items = group.items.filter(
         (item) =>
           item.label.toLowerCase().includes(q) ||
@@ -58,7 +70,7 @@ export function AdminSidebar({
       );
       return { ...group, items };
     }).filter((group) => group.items.length > 0);
-  }, [searchQuery]);
+  }, [searchQuery, allowedGroups]);
 
   const isItemActive = (href: string, id: string) => {
     if (pathname === href) return true;
@@ -197,15 +209,16 @@ export function AdminSidebar({
           </Link>
 
           <div className="admin-user-profile">
-            <div className="admin-user-avatar">AD</div>
+            <div className="admin-user-avatar">{getInitials(admin.name)}</div>
             <div className="admin-user-info">
-              <span className="admin-user-name">Admin LIA</span>
-              <span className="admin-user-role">Administrator</span>
+              <span className="admin-user-name" title={admin.email}>{admin.name}</span>
+              <span className="admin-user-role">{admin.roleLabel}</span>
             </div>
             <Link
               aria-label="Logout"
               className="admin-logout-btn"
               href="/admin/login"
+              onClick={clearAdminSession}
               title="Keluar dari Panel Admin"
             >
               <AdminIcon name="logout" size={16} />

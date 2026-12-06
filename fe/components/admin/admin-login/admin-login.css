@@ -1045,3 +1045,17 @@
     transform: translateY(10px) scale(0.97);
   }
 }
+/* Sapaan setelah login berhasil: menunjukkan admin/role mana yang masuk */
+.admin-login-welcome {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(22, 163, 74, 0.1);
+  color: #166534;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.admin-login-welcome strong {
+  font-weight: 700;
+}

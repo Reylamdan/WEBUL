@@ -6,8 +6,11 @@ import { ApiError } from "@/lib/api";
 import {
   clearAdminSession,
   getAdminSession,
+  updateStoredAdmin,
   verifyAdminSession,
+  type AdminProfile,
 } from "@/lib/admin-auth";
+import { canAccessPath, getHomePath } from "@/lib/admin-access";
 import { AdminHeader } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminFooter } from "./admin-footer";
@@ -18,6 +21,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(true);
+  // Profil admin dibaca dari sesi setelah mount (sessionStorage tidak ada di server).
+  const [admin, setAdmin] = useState<AdminProfile | null>(null);
 
   const verifiedRef = useRef(false);
 
@@ -43,6 +48,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
 
     setIsAuthorized(true);
+    setAdmin(session.admin);
+
+    // Role tidak boleh membuka halaman di luar modulnya: alihkan ke halaman awal role tersebut.
+    // (Backend tetap menolak 403; ini supaya admin tidak melihat halaman yang tidak bisa dipakai.)
+    if (pathname === "/admin" || !canAccessPath(session.admin, pathname)) {
+      router.replace(getHomePath(session.admin));
+      return;
+    }
 
     // Verifikasi sesi ke backend di background (cukup sekali per session load)
     if (!verifiedRef.current) {
@@ -55,6 +68,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ) {
             clearAdminSession();
             router.replace("/admin/login");
+            return;
+          }
+          // Role/modul bisa berubah di server sejak login: pakai yang terbaru.
+          updateStoredAdmin(admin);
+          setAdmin(admin);
+          if (!canAccessPath(admin, pathname)) {
+            router.replace(getHomePath(admin));
           }
         })
         .catch((error: unknown) => {
@@ -64,6 +84,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ) {
             clearAdminSession();
             router.replace("/admin/login");
+            return;
+          }
+          // Role/modul bisa berubah di server sejak login: pakai yang terbaru.
+          updateStoredAdmin(admin);
+          setAdmin(admin);
+          if (!canAccessPath(admin, pathname)) {
+            router.replace(getHomePath(admin));
           }
         });
     }
@@ -83,6 +110,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return <AdminGate />;
   }
 
+  // Sesi belum terbaca, atau halaman ini bukan hak role admin ini (sedang dialihkan):
+  // jangan tampilkan menu maupun isi halaman.
+  if (!admin || pathname === "/admin" || !canAccessPath(admin, pathname)) {
+    return <AdminGate />;
+  }
+
   return (
     <>
       <AdminGate />
@@ -90,13 +123,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="admin-root-layout">
         {/* Sidebar Navigation */}
         <AdminSidebar
+          admin={admin}
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
 
         {/* Main Content Area */}
         <div className="admin-main-wrapper">
-          <AdminHeader onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
+          <AdminHeader admin={admin} onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
 
           <main className="admin-main-content">
             <div className="admin-content-container">{children}</div>

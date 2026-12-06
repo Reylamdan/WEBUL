@@ -51,3 +51,14 @@ export const fetchTracerSummary = (
   const qs = q.toString();
   return get<TracerSummary>(`/summary${qs ? `?${qs}` : ""}`, signal);
 };
+
+/** Sumber data grafik. Bawaan: endpoint publik; halaman admin memakai endpoint admin. */
+export type TracerSource = {
+  fetchFilters: (signal?: AbortSignal) => Promise<TracerFilters>;
+  fetchSummary: (params: { year?: number; program?: string }, signal?: AbortSignal) => Promise<TracerSummary>;
+};
+
+export const publicTracerSource: TracerSource = {
+  fetchFilters: fetchTracerFilters,
+  fetchSummary: fetchTracerSummary,
+};

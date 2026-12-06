@@ -6,10 +6,11 @@ import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { authenticateAdmin, storeAdminSession } from "@/lib/admin-auth";
 import { closeGate } from "@/lib/admin-gate";
+import { getHomePath } from "@/lib/admin-access";
 import { AdminLoginHeader } from "./admin-login-header";
 
-/** Halaman tujuan setelah login berhasil (menu "Beranda" di panel admin). */
-const AFTER_LOGIN_PATH = "/admin/beranda";
+/** Tujuan setelah login ditentukan role (lihat getHomePath): menu pertama yang boleh diakses admin itu. */
+const PREFETCH_PATHS = ["/admin/beranda", "/admin/profil"];
 
 type Phase = "idle" | "submitting" | "success" | "leaving";
 
@@ -34,6 +35,7 @@ export function AdminLoginForm() {
   const [capsLock, setCapsLock] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [signedInAs, setSignedInAs] = useState<{ name: string; roleLabel: string } | null>(null);
   const timers = useRef<number[]>([]);
   const pageRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -42,7 +44,7 @@ export function AdminLoginForm() {
   const isDone = phase === "success" || phase === "leaving";
 
   useEffect(() => {
-    router.prefetch(AFTER_LOGIN_PATH);
+    PREFETCH_PATHS.forEach((path) => router.prefetch(path));
     const pending = timers.current;
     return () => pending.forEach((id) => window.clearTimeout(id));
   }, [router]);
@@ -93,6 +95,8 @@ export function AdminLoginForm() {
     try {
       const session = await authenticateAdmin(normalizedEmail, password);
       storeAdminSession(session);
+      const destination = getHomePath(session.admin);
+      setSignedInAs({ name: session.admin.name, roleLabel: session.admin.roleLabel });
 
       const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -101,7 +105,7 @@ export function AdminLoginForm() {
       schedule(
         () => {
           closeGate(); // dua panel menutup layar
-          router.replace(AFTER_LOGIN_PATH); // Beranda dimuat di belakangnya
+          router.replace(destination); // halaman awal sesuai role dimuat di belakangnya
         },
         quick ? 100 : 700 + 450,
       );
@@ -208,7 +212,7 @@ export function AdminLoginForm() {
                 ) : isDone ? (
                   <>
                     <CheckIcon />
-                    Akses diberikan
+                    Masuk sebagai {signedInAs?.roleLabel ?? "Admin"}
                   </>
                 ) : (
                   <>
@@ -220,6 +224,13 @@ export function AdminLoginForm() {
                 )}
               </button>
             </form>
+
+            {signedInAs ? (
+              <p className="admin-login-welcome" role="status">
+                Selamat datang, <strong>{signedInAs.name}</strong>. Menyiapkan menu{" "}
+                {signedInAs.roleLabel}...
+              </p>
+            ) : null}
 
             <p className="admin-login-security-note">
               <LockKeyhole aria-hidden="true" size={14} />

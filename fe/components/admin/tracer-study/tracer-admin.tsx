@@ -3,339 +3,172 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { TracerStudy } from "@/components/alumni/tracer-study";
 import { errorMessage } from "@/lib/api";
-import { useApi } from "@/lib/use-api";
+import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { EXPORT_MAX_IDS, adminTracerSource, tracerAdminApi, type TracerSubmission } from "@/lib/tracer-admin-api";
 import {
-  tracerAdminApi,
-  type TracerAnswersInput,
-  type TracerImportMode,
-  type TracerResponse,
-} from "@/lib/tracer-admin-api";
-import { CSV_TEMPLATE, IMPORT_MAX_ROWS, parseTracerCsv, type ParsedTracerCsv } from "@/lib/tracer-csv";
+  F8_LABELS,
+  TRACER_COLUMNS,
+  TRACER_METRIC_CHOICES,
+  buildTracerPdf,
+  downloadBlob,
+  type TracerColumnKey,
+} from "@/lib/tracer-pdf";
 // Gaya dasar (aa-*) ada di app/admin/admin.css; aa-modal-wide dan aa-hint ada di file berikut.
 import "@/components/admin/berita-terkini/berita-admin.css";
 import "./tracer-admin.css";
 
 const PAGE_LIMIT = 20;
-const CSV_MAX_BYTES = 1024 * 1024;
-
-// Label F8 mengikuti kode di backend (config/tracerStudyMetrics.js).
-const F8_LABELS: Record<number, string> = {
-  1: "Bekerja (penuh/paruh waktu)",
-  2: "Belum memungkinkan bekerja",
-  3: "Wiraswasta / wirausaha",
-  4: "Melanjutkan pendidikan",
-  5: "Mencari pekerjaan",
-};
 
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
-const formatNumber = (value: number | null, suffix = "") => (value === null ? "—" : `${value.toLocaleString("id-ID")}${suffix}`);
+const formatNumber = (value: number | null) => (value === null ? "—" : value.toLocaleString("id-ID"));
+const dateTime = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
+const formatDateTime = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : dateTime.format(date);
+};
 
-// ---------- Formulir tambah / ubah satu responden ----------
+// ---------- Dialog "Unduh PDF" ----------
 
-function ResponseForm({
-  response,
-  programs,
-  defaultYear,
-  onClose,
-  onSaved,
-}: {
-  response: TracerResponse | null; // null = responden baru
-  programs: string[];
-  defaultYear: number;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const uid = useId();
-  const [year, setYear] = useState(String(response?.surveyYear ?? defaultYear));
-  const [program, setProgram] = useState(response?.studyProgram ?? "");
-  const [f8, setF8] = useState(String(response?.f8 ?? 1));
-  const [f14, setF14] = useState(response?.f14 === null || response?.f14 === undefined ? "" : String(response.f14));
-  const [f502, setF502] = useState(response?.f502 === null || response?.f502 === undefined ? "" : String(response.f502));
-  const [f505, setF505] = useState(response?.f505 === null || response?.f505 === undefined ? "" : String(response.f505));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Kolom angka opsional: kosong dikirim sebagai null.
-  const optionalNumber = (value: string) => (value.trim() === "" ? null : Number(value));
-
-  async function submit(submitEvent: React.FormEvent) {
-    submitEvent.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const input = {
-        surveyYear: Number(year),
-        studyProgram: program.trim() === "" ? null : program.trim(),
-        f8: Number(f8),
-        f14: optionalNumber(f14),
-        f502: optionalNumber(f502),
-        f505: optionalNumber(f505),
-      };
-      if (response) await tracerAdminApi.update(response.id, input);
-      else await tracerAdminApi.create(input);
-      onSaved();
-    } catch (err) {
-      setError(errorMessage(err));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="aa-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
-      <form aria-labelledby={`${uid}-title`} aria-modal="true" className="aa-modal" onSubmit={submit} role="dialog">
-        <h2 className="aa-modal-title" id={`${uid}-title`}>
-          {response ? "Ubah Data Responden" : "Tambah Responden"}
-        </h2>
-
-        <div className="aa-row">
-          <label className="aa-field">
-            <span>Tahun survei *</span>
-            <input max={2100} min={2000} onChange={(e) => setYear(e.target.value)} required step={1} type="number" value={year} />
-          </label>
-          <label className="aa-field">
-            <span>Program studi</span>
-            <input list={`${uid}-programs`} maxLength={100} onChange={(e) => setProgram(e.target.value)} value={program} />
-            <datalist id={`${uid}-programs`}>
-              {programs.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </label>
-        </div>
-
-        <label className="aa-field">
-          <span>F8 — Status alumni saat ini *</span>
-          <select onChange={(e) => setF8(e.target.value)} required value={f8}>
-            {Object.entries(F8_LABELS).map(([code, label]) => (
-              <option key={code} value={code}>
-                {code} · {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="aa-field">
-          <span>
-            F14 — Keselarasan horizontal <small className="aa-hint">(skala 1–5, hanya untuk alumni yang bekerja)</small>
-          </span>
-          <select onChange={(e) => setF14(e.target.value)} value={f14}>
-            <option value="">Tidak diisi</option>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="aa-row">
-          <label className="aa-field">
-            <span>
-              F502 — Waktu mendapat pekerjaan <small className="aa-hint">(bulan; negatif = sebelum lulus)</small>
-            </span>
-            <input max={600} min={-600} onChange={(e) => setF502(e.target.value)} step="any" type="number" value={f502} />
-          </label>
-          <label className="aa-field">
-            <span>
-              F505 — Take home pay <small className="aa-hint">(rupiah per bulan)</small>
-            </span>
-            <input max={1000000000} min={0} onChange={(e) => setF505(e.target.value)} step="any" type="number" value={f505} />
-          </label>
-        </div>
-
-        {error && (
-          <p className="aa-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="aa-modal-actions">
-          <button className="aa-btn" disabled={saving} onClick={onClose} type="button">
-            Batal
-          </button>
-          <button className="aa-btn aa-btn-primary" disabled={saving} type="submit">
-            {saving ? "Menyimpan..." : response ? "Simpan Perubahan" : "Tambah Responden"}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-// ---------- Import CSV ----------
-
-function ImportModal({
-  existingByYear,
-  defaultYear,
+function ExportDialog({
+  ids,
   onClose,
   onDone,
 }: {
-  existingByYear: Map<number, number>;
-  defaultYear: number;
+  ids: string[];
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
   const uid = useId();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [parsed, setParsed] = useState<ParsedTracerCsv | null>(null);
-  const [year, setYear] = useState(String(defaultYear));
-  const [mode, setMode] = useState<TracerImportMode>("append");
-  const [saving, setSaving] = useState(false);
+  const [title, setTitle] = useState("Laporan Tracer Study");
+  const [includeSummary, setIncludeSummary] = useState(true);
+  const [metricKeys, setMetricKeys] = useState<Set<string>>(() => new Set(TRACER_METRIC_CHOICES.map((m) => m.key)));
+  const [includeTable, setIncludeTable] = useState(true);
+  const [columns, setColumns] = useState<Set<TracerColumnKey>>(
+    () => new Set(TRACER_COLUMNS.filter((column) => column.defaultOn).map((column) => column.key)),
+  );
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function pickFile(file: File | undefined) {
-    setError(null);
-    setParsed(null);
-    setFileName(null);
-    if (!file) return;
-    if (file.size > CSV_MAX_BYTES) return setError("Ukuran file maksimal 1 MB.");
-    try {
-      setParsed(parseTracerCsv(await file.text()));
-      setFileName(file.name);
-    } catch {
-      setError("File tidak bisa dibaca. Pastikan formatnya CSV.");
-    }
-  }
+  const toggle = <T,>(set: Set<T>, value: T, apply: (next: Set<T>) => void) => {
+    const next = new Set(set);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    apply(next);
+  };
 
-  function downloadTemplate() {
-    const url = URL.createObjectURL(new Blob(["\uFEFF" + CSV_TEMPLATE], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "template-tracer-study.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  const yearNumber = Number(year);
-  const validYear = Number.isInteger(yearNumber) && yearNumber >= 2000 && yearNumber <= 2100;
-  const rows: TracerAnswersInput[] = parsed?.rows ?? [];
-  const canSubmit = !saving && validYear && rows.length > 0 && rows.length <= IMPORT_MAX_ROWS;
+  const tooMany = ids.length > EXPORT_MAX_IDS;
+  const nothingSelected = (!includeSummary && !includeTable) || (includeSummary && metricKeys.size === 0 && !includeTable);
+  const tableEmpty = includeTable && columns.size === 0;
+  const contact = includeTable && (columns.has("email") || columns.has("phone"));
+  const canDownload = !busy && !tooMany && !nothingSelected && !tableEmpty;
 
   async function submit(submitEvent: React.FormEvent) {
     submitEvent.preventDefault();
-    if (!canSubmit) return;
-
-    if (mode === "replace") {
-      const existing = existingByYear.get(yearNumber) ?? 0;
-      const message = existing
-        ? `Seluruh data tahun ${yearNumber} (${existing} responden) akan DIGANTI dengan ${rows.length} data dari file ini. Lanjutkan?`
-        : `Belum ada data tahun ${yearNumber}. ${rows.length} data dari file ini akan ditambahkan. Lanjutkan?`;
-      if (!window.confirm(message)) return;
-    }
-
-    setSaving(true);
+    if (!canDownload) return;
+    setBusy(true);
     setError(null);
     try {
-      const result = await tracerAdminApi.importRows(yearNumber, mode, rows);
-      onDone(
-        result.removed > 0
-          ? `Import berhasil: ${result.inserted} data tahun ${result.surveyYear} masuk, ${result.removed} data lama diganti.`
-          : `Import berhasil: ${result.inserted} data tahun ${result.surveyYear} ditambahkan.`,
-      );
+      const data = await tracerAdminApi.exportData(ids);
+      const blob = buildTracerPdf(data, {
+        title,
+        includeSummary,
+        metricKeys: [...metricKeys],
+        includeTable,
+        columns: [...columns],
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `tracer-study-${stamp}.pdf`);
+      onDone(`PDF berisi ${data.total.toLocaleString("id-ID")} data berhasil diunduh.`);
     } catch (err) {
       setError(errorMessage(err));
-      setSaving(false);
+      setBusy(false);
     }
   }
 
+  const groups = ["Data diri", "Survei", "Jawaban"] as const;
+
   return (
-    <div className="aa-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
+    <div className="aa-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <form aria-labelledby={`${uid}-title`} aria-modal="true" className="aa-modal aa-modal-wide" onSubmit={submit} role="dialog">
         <h2 className="aa-modal-title" id={`${uid}-title`}>
-          Import Data Responden (CSV)
+          Unduh Data sebagai PDF
         </h2>
         <p className="aa-subtitle">
-          Kolom: <code>program_studi, f8, f14, f502, f505</code>. Hanya <code>f8</code> yang wajib. Pemisah koma atau titik koma
-          (hasil simpan CSV dari Excel) sama-sama bisa dibaca.
+          <strong>{ids.length.toLocaleString("id-ID")} data</strong> terpilih. Tentukan bagian laporan dan kolom yang ingin dimuat.
         </p>
 
-        <div className="tsa-import-box">
-          <input
-            accept=".csv,text/csv"
-            aria-label="Pilih file CSV"
-            hidden
-            onChange={(e) => pickFile(e.target.files?.[0])}
-            ref={fileInput}
-            type="file"
-          />
-          <button className="aa-btn aa-btn-sm" disabled={saving} onClick={() => fileInput.current?.click()} type="button">
-            {fileName ? "Ganti file" : "Pilih file CSV"}
-          </button>
-          <button className="aa-btn aa-btn-sm" onClick={downloadTemplate} type="button">
-            Unduh template
-          </button>
-          <small className="tsa-muted">{fileName ?? "Belum ada file dipilih · maks. 1 MB / 2.000 baris"}</small>
-        </div>
-
-        {parsed && parsed.errorCount > 0 && (
-          <div className="aa-error" role="alert">
-            <strong>
-              File tidak bisa diimpor ({parsed.errorCount} masalah). Perbaiki lalu pilih file lagi:
-            </strong>
-            <ul className="tsa-errors">
-              {parsed.errors.map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
-            {parsed.errorCount > parsed.errors.length && <small>…dan {parsed.errorCount - parsed.errors.length} masalah lainnya.</small>}
-          </div>
-        )}
-
-        {rows.length > 0 && (
-          <>
-            <p className="aa-notice" style={{ cursor: "default" }}>
-              {rows.length.toLocaleString("id-ID")} baris data valid. Pratinjau 5 baris pertama:
-            </p>
-            <div className="tsa-preview">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Program studi</th>
-                    <th>F8</th>
-                    <th>F14</th>
-                    <th>F502</th>
-                    <th>F505</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, 5).map((row, index) => (
-                    <tr key={index}>
-                      <td>{row.studyProgram ?? "—"}</td>
-                      <td>{row.f8}</td>
-                      <td>{row.f14 ?? "—"}</td>
-                      <td>{row.f502 ?? "—"}</td>
-                      <td>{row.f505 ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-
         <label className="aa-field">
-          <span>Tahun survei untuk seluruh baris *</span>
-          <input max={2100} min={2000} onChange={(e) => setYear(e.target.value)} required step={1} type="number" value={year} />
+          <span>Judul laporan</span>
+          <input maxLength={120} onChange={(e) => setTitle(e.target.value)} value={title} />
         </label>
 
-        <div className="aa-field">
-          <span>Cara import</span>
-          <label className="tsa-radio">
-            <input checked={mode === "append"} onChange={() => setMode("append")} type="radio" />
-            <span>Tambahkan ke data yang sudah ada</span>
-          </label>
-          <label className="tsa-radio">
-            <input checked={mode === "replace"} onChange={() => setMode("replace")} type="radio" />
+        <fieldset className="tsa-fieldset">
+          <legend>Bagian laporan</legend>
+          <label className="tsa-check">
+            <input checked={includeSummary} onChange={(e) => setIncludeSummary(e.target.checked)} type="checkbox" />
             <span>
-              Ganti seluruh data tahun ini
-              {validYear && (existingByYear.get(yearNumber) ?? 0) > 0 && (
-                <small className="aa-hint"> — {existingByYear.get(yearNumber)} data tahun {yearNumber} yang ada akan dihapus</small>
-              )}
+              <strong>Ringkasan statistik</strong>
+              <small className="aa-hint"> — dihitung dari data terpilih saja</small>
             </span>
           </label>
-        </div>
+          {includeSummary && (
+            <div className="tsa-check-grid tsa-indent">
+              {TRACER_METRIC_CHOICES.map((metric) => (
+                <label className="tsa-check" key={metric.key}>
+                  <input
+                    checked={metricKeys.has(metric.key)}
+                    onChange={() => toggle(metricKeys, metric.key, setMetricKeys)}
+                    type="checkbox"
+                  />
+                  <span>{metric.label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <label className="tsa-check">
+            <input checked={includeTable} onChange={(e) => setIncludeTable(e.target.checked)} type="checkbox" />
+            <span>
+              <strong>Tabel data responden</strong>
+            </span>
+          </label>
+          {includeTable && (
+            <div className="tsa-indent tsa-columns">
+              {groups.map((group) => (
+                <div key={group}>
+                  <p className="tsa-group">{group}</p>
+                  <div className="tsa-check-grid">
+                    {TRACER_COLUMNS.filter((column) => column.group === group).map((column) => (
+                      <label className="tsa-check" key={column.key}>
+                        <input
+                          checked={columns.has(column.key)}
+                          onChange={() => toggle(columns, column.key, setColumns)}
+                          type="checkbox"
+                        />
+                        <span>{column.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </fieldset>
 
+        {contact && (
+          <p className="aa-notice" style={{ cursor: "default" }}>
+            PDF akan memuat kontak pribadi alumni (email / nomor HP). Simpan dan bagikan seperlunya.
+          </p>
+        )}
+        {tooMany && (
+          <p className="aa-error" role="alert">
+            Maksimal {EXPORT_MAX_IDS} data per PDF. Kurangi pilihan atau unduh per tahun / program studi.
+          </p>
+        )}
+        {(nothingSelected || tableEmpty) && !tooMany && (
+          <p className="aa-error" role="alert">
+            {tableEmpty ? "Pilih minimal satu kolom untuk tabel." : "Pilih minimal satu bagian laporan."}
+          </p>
+        )}
         {error && (
           <p className="aa-error" role="alert">
             {error}
@@ -343,208 +176,14 @@ function ImportModal({
         )}
 
         <div className="aa-modal-actions">
-          <button className="aa-btn" disabled={saving} onClick={onClose} type="button">
+          <button className="aa-btn" disabled={busy} onClick={onClose} type="button">
             Batal
           </button>
-          <button className="aa-btn aa-btn-primary" disabled={!canSubmit} type="submit">
-            {saving ? "Mengimpor..." : rows.length > 0 ? `Import ${rows.length.toLocaleString("id-ID")} Data` : "Import"}
+          <button className="aa-btn aa-btn-primary" disabled={!canDownload} type="submit">
+            {busy ? "Menyiapkan PDF..." : "Unduh PDF"}
           </button>
         </div>
       </form>
-    </div>
-  );
-}
-
-// ---------- Pengelolaan data (tabel responden) ----------
-
-function ManagePanel({
-  yearRows,
-  programs,
-  refresh,
-  onEdit,
-  onChanged,
-  onError,
-}: {
-  yearRows: { year: number; total: number }[];
-  programs: string[];
-  refresh: number;
-  onEdit: (response: TracerResponse) => void;
-  onChanged: (notice: string) => void;
-  onError: (message: string | null) => void;
-}) {
-  const [year, setYear] = useState<number | "">("");
-  const [program, setProgram] = useState("");
-  const [page, setPage] = useState(1);
-
-  useEffect(() => setPage(1), [year, program]);
-
-  const list = useApi(`tracer-admin:${page}:${year}:${program}:${refresh}`, () =>
-    tracerAdminApi.list({ page, limit: PAGE_LIMIT, year, program }),
-  );
-  const items = list.data?.items ?? [];
-  const pagination = list.data?.pagination;
-
-  async function remove(response: TracerResponse) {
-    if (!window.confirm("Hapus data responden ini? Tindakan ini tidak bisa dibatalkan.")) return;
-    onError(null);
-    try {
-      await tracerAdminApi.remove(response.id);
-      // Jika yang dihapus adalah satu-satunya item di halaman terakhir, mundur satu halaman.
-      if (items.length === 1 && page > 1) setPage(page - 1);
-      onChanged("Data responden dihapus.");
-    } catch (err) {
-      onError(errorMessage(err));
-    }
-  }
-
-  async function removeYear(target: number, total: number) {
-    const typed = window.prompt(
-      `Hapus SELURUH ${total} data tracer study tahun ${target}? Tindakan ini tidak bisa dibatalkan.\n\nKetik ${target} untuk melanjutkan:`,
-    );
-    if (typed === null) return;
-    if (typed.trim() !== String(target)) {
-      onError("Penghapusan dibatalkan: tahun yang diketik tidak cocok.");
-      return;
-    }
-    onError(null);
-    try {
-      const result = await tracerAdminApi.removeYear(target);
-      if (year === target) setYear("");
-      onChanged(`${result.removed} data tahun ${target} dihapus.`);
-    } catch (err) {
-      onError(errorMessage(err));
-    }
-  }
-
-  return (
-    <div className="tsa-manage-body">
-      {yearRows.length > 0 && (
-        <div className="aa-table-wrap">
-          <table className="aa-table">
-            <thead>
-              <tr>
-                <th>Tahun survei</th>
-                <th className="tsa-num">Jumlah responden</th>
-                <th aria-label="Aksi" />
-              </tr>
-            </thead>
-            <tbody>
-              {yearRows.map((row) => (
-                <tr key={row.year}>
-                  <td>
-                    <strong>{row.year}</strong>
-                  </td>
-                  <td className="tsa-num">{row.total.toLocaleString("id-ID")}</td>
-                  <td className="aa-actions">
-                    <button className="aa-btn aa-btn-sm" onClick={() => setYear(row.year)} type="button">
-                      Lihat data
-                    </button>
-                    <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={() => removeYear(row.year, row.total)} type="button">
-                      Hapus tahun
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div className="tsa-filters">
-        <select
-          aria-label="Filter tahun survei"
-          onChange={(e) => setYear(e.target.value === "" ? "" : Number(e.target.value))}
-          value={year}
-        >
-          <option value="">Semua tahun</option>
-          {yearRows.map((row) => (
-            <option key={row.year} value={row.year}>
-              {row.year}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Filter program studi" onChange={(e) => setProgram(e.target.value)} value={program}>
-          <option value="">Semua program studi</option>
-          {programs.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <button
-          className="aa-btn"
-          disabled={year === "" && program === ""}
-          onClick={() => {
-            setYear("");
-            setProgram("");
-          }}
-          type="button"
-        >
-          Reset filter
-        </button>
-      </div>
-
-      {list.error && !list.data ? (
-        <p className="aa-error" role="alert">
-          {errorMessage(list.error)}
-        </p>
-      ) : list.loading && !list.data ? (
-        <p aria-live="polite" className="aa-empty">
-          Memuat data responden...
-        </p>
-      ) : items.length === 0 ? (
-        <p className="aa-empty">Tidak ada data responden yang cocok.</p>
-      ) : (
-        <div className="aa-table-wrap">
-          <table className="aa-table">
-            <thead>
-              <tr>
-                <th>Tahun</th>
-                <th>Program studi</th>
-                <th>F8 · Status alumni</th>
-                <th>F14</th>
-                <th className="tsa-num">F502 (bulan)</th>
-                <th className="tsa-num">F505 (take home pay)</th>
-                <th aria-label="Aksi" />
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((row) => (
-                <tr key={String(row.id)}>
-                  <td>{row.surveyYear}</td>
-                  <td>{row.studyProgram ?? <span className="tsa-muted">—</span>}</td>
-                  <td>{row.f8 === null ? "—" : `${row.f8} · ${F8_LABELS[row.f8] ?? "Kode tidak dikenal"}`}</td>
-                  <td>{row.f14 ?? "—"}</td>
-                  <td className="tsa-num">{formatNumber(row.f502)}</td>
-                  <td className="tsa-num">{row.f505 === null ? "—" : rupiah.format(row.f505)}</td>
-                  <td className="aa-actions">
-                    <button className="aa-btn aa-btn-sm" onClick={() => onEdit(row)} type="button">
-                      Ubah
-                    </button>
-                    <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={() => remove(row)} type="button">
-                      Hapus
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {pagination && pagination.totalPages > 1 && (
-        <nav aria-label="Halaman" className="aa-pagination">
-          <button className="aa-btn aa-btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">
-            Sebelumnya
-          </button>
-          <span>
-            Halaman {pagination.page} dari {pagination.totalPages} · {pagination.total.toLocaleString("id-ID")} responden
-          </span>
-          <button className="aa-btn aa-btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)} type="button">
-            Berikutnya
-          </button>
-        </nav>
-      )}
     </div>
   );
 }
@@ -552,31 +191,98 @@ function ManagePanel({
 // ---------- Halaman ----------
 
 export function TracerAdmin() {
-  // Naik setiap ada perubahan data: memuat ulang grafik dan tabel pengelolaan.
+  // Naik setiap ada data dihapus: memuat ulang daftar, filter, dan grafik.
   const [refresh, setRefresh] = useState(0);
-  const [editing, setEditing] = useState<TracerResponse | "new" | null>(null);
-  const [importing, setImporting] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [year, setYear] = useState<number | "">("");
+  const [program, setProgram] = useState("");
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [exporting, setExporting] = useState(false);
+  const [selectingAll, setSelectingAll] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [currentYear, setCurrentYear] = useState(2025);
+  const query = useDebouncedValue(search.trim(), 400);
+  useEffect(() => setPage(1), [query, year, program]);
 
+  const filters = useApi(`tracer-admin-filters:${refresh}`, tracerAdminApi.filters);
+  const yearRows = filters.data?.years ?? [];
+  const programs = filters.data?.programs ?? [];
+  const totalAll = yearRows.reduce((sum, row) => sum + row.total, 0);
+
+  const list = useApi(`tracer-admin:${page}:${year}:${program}:${query}:${refresh}`, () =>
+    tracerAdminApi.list({ page, limit: PAGE_LIMIT, year, program, q: query }),
+  );
+  const items = list.data?.items ?? [];
+  const pagination = list.data?.pagination;
+
+  const pageAllSelected = items.length > 0 && items.every((row) => selected.has(row.id));
+  const pageSomeSelected = items.some((row) => selected.has(row.id));
+  const headCheckbox = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-  }, []);
+    if (headCheckbox.current) headCheckbox.current.indeterminate = pageSomeSelected && !pageAllSelected;
+  }, [pageSomeSelected, pageAllSelected]);
 
-  const years = useApi(`tracer-admin-years:${refresh}`, tracerAdminApi.years);
-  const yearRows = years.data?.years ?? [];
-  const programs = years.data?.programs ?? [];
-  const existingByYear = new Map(yearRows.map((row) => [row.year, row.total]));
-  const defaultYear = yearRows[0]?.year ?? currentYear;
-  const totalResponses = yearRows.reduce((sum, row) => sum + row.total, 0);
+  const hasFilter = search !== "" || year !== "" || program !== "";
 
-  const changed = (message: string) => {
-    setNotice(message);
-    setRefresh((n) => n + 1);
-  };
+  function togglePage(checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const row of items) {
+        if (checked) next.add(row.id);
+        else next.delete(row.id);
+      }
+      return next;
+    });
+  }
+
+  function toggleOne(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function selectAllMatching() {
+    setSelectingAll(true);
+    setActionError(null);
+    try {
+      const result = await tracerAdminApi.ids({ year, program, q: query });
+      setSelected((current) => new Set([...current, ...result.ids]));
+      if (result.capped) setNotice(`Hanya ${result.total.toLocaleString("id-ID")} data pertama yang dipilih (batas pilihan massal).`);
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setSelectingAll(false);
+    }
+  }
+
+  async function remove(row: TracerSubmission) {
+    if (
+      !window.confirm(
+        `Hapus kiriman ${row.fullName} (NIM ${row.nim})? Data diri dan jawabannya akan hilang permanen, dan NIM ini bisa mengisi ulang. Tindakan ini tidak bisa dibatalkan.`,
+      )
+    )
+      return;
+    setActionError(null);
+    try {
+      await tracerAdminApi.remove(row.id);
+      setSelected((current) => {
+        const next = new Set(current);
+        next.delete(row.id);
+        return next;
+      });
+      // Jika yang dihapus adalah satu-satunya item di halaman terakhir, mundur satu halaman.
+      if (items.length === 1 && page > 1) setPage(page - 1);
+      setNotice("Data kiriman dihapus.");
+      setRefresh((n) => n + 1);
+    } catch (err) {
+      setActionError(errorMessage(err));
+    }
+  }
 
   return (
     <section className="aa-page">
@@ -584,16 +290,18 @@ export function TracerAdmin() {
         <div>
           <h1 className="aa-title">Tracer Study</h1>
           <p className="aa-subtitle">
-            Tampilan di bawah sama dengan halaman Tracer Study di website. Setelah import atau ubah data, grafik langsung
-            diperbarui sehingga kamu bisa melihat apa yang berubah.
+            Data masuk otomatis dari form Tracer Study yang diisi alumni di halaman website. Admin tidak mengisi atau
+            mengimpor data; pilih data yang ingin dimuat, lalu unduh sebagai PDF yang tertata rapi.
           </p>
         </div>
         <div className="tsa-actions-row">
-          <button className="aa-btn" onClick={() => setImporting(true)} type="button">
-            Import CSV
-          </button>
-          <button className="aa-btn aa-btn-primary" onClick={() => setEditing("new")} type="button">
-            + Tambah Responden
+          <button
+            className="aa-btn aa-btn-primary"
+            disabled={selected.size === 0}
+            onClick={() => setExporting(true)}
+            type="button"
+          >
+            Unduh PDF{selected.size > 0 ? ` (${selected.size.toLocaleString("id-ID")})` : ""}
           </button>
         </div>
       </header>
@@ -608,58 +316,195 @@ export function TracerAdmin() {
           {actionError}
         </p>
       )}
-      {Boolean(years.error) && !years.data && (
+      {Boolean(filters.error) && !filters.data && (
         <p className="aa-error" role="alert">
-          {errorMessage(years.error)}
+          {errorMessage(filters.error)}
         </p>
       )}
 
-      {/* Komponen yang sama dengan halaman publik; key membuatnya mengambil data baru setelah ada perubahan. */}
-      <div className="tsa-charts">
-        <TracerStudy key={refresh} />
+      <div className="tsa-panel">
+        <div className="tsa-section-head">
+          <h2 className="tsa-section-title">Data kiriman alumni</h2>
+          <small className="tsa-muted">
+            {filters.data ? `${totalAll.toLocaleString("id-ID")} kiriman, ${yearRows.length} tahun survei` : ""}
+          </small>
+        </div>
+
+        <div className="tsa-filters">
+          <input
+            aria-label="Cari nama atau NIM"
+            maxLength={80}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama atau NIM…"
+            type="search"
+            value={search}
+          />
+          <select
+            aria-label="Filter tahun survei"
+            onChange={(e) => setYear(e.target.value === "" ? "" : Number(e.target.value))}
+            value={year}
+          >
+            <option value="">Semua tahun</option>
+            {yearRows.map((row) => (
+              <option key={row.year} value={row.year}>
+                {row.year} ({row.total})
+              </option>
+            ))}
+          </select>
+          <select aria-label="Filter program studi" onChange={(e) => setProgram(e.target.value)} value={program}>
+            <option value="">Semua program studi</option>
+            {programs.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <button
+            className="aa-btn"
+            disabled={!hasFilter}
+            onClick={() => {
+              setSearch("");
+              setYear("");
+              setProgram("");
+            }}
+            type="button"
+          >
+            Reset filter
+          </button>
+        </div>
+
+        <div className="tsa-selection" aria-live="polite">
+          <span>
+            <strong>{selected.size.toLocaleString("id-ID")}</strong> data dipilih
+          </span>
+          <div className="tsa-actions-row">
+            <button
+              className="aa-btn aa-btn-sm"
+              disabled={selectingAll || !pagination || pagination.total === 0}
+              onClick={selectAllMatching}
+              type="button"
+            >
+              {selectingAll
+                ? "Memilih..."
+                : `Pilih semua hasil${hasFilter ? " filter" : ""}${pagination ? ` (${pagination.total.toLocaleString("id-ID")})` : ""}`}
+            </button>
+            <button className="aa-btn aa-btn-sm" disabled={selected.size === 0} onClick={() => setSelected(new Set())} type="button">
+              Kosongkan pilihan
+            </button>
+          </div>
+        </div>
+
+        {list.error && !list.data ? (
+          <p className="aa-error" role="alert">
+            {errorMessage(list.error)}
+          </p>
+        ) : list.loading && !list.data ? (
+          <p aria-live="polite" className="aa-empty">
+            Memuat data alumni...
+          </p>
+        ) : items.length === 0 ? (
+          <p className="aa-empty">
+            {hasFilter
+              ? "Tidak ada data yang cocok dengan filter."
+              : "Belum ada alumni yang mengisi form Tracer Study di halaman website."}
+          </p>
+        ) : (
+          <div className="aa-table-wrap">
+            <table className="aa-table tsa-table">
+              <thead>
+                <tr>
+                  <th className="tsa-check-col">
+                    <input
+                      aria-label="Pilih semua data di halaman ini"
+                      checked={pageAllSelected}
+                      onChange={(e) => togglePage(e.target.checked)}
+                      ref={headCheckbox}
+                      type="checkbox"
+                    />
+                  </th>
+                  <th>Alumni</th>
+                  <th>Program studi</th>
+                  <th>Lulus</th>
+                  <th>Survei</th>
+                  <th>F8 · Status alumni</th>
+                  <th>F14</th>
+                  <th className="tsa-num">F502 (bln)</th>
+                  <th className="tsa-num">F505 (take home pay)</th>
+                  <th>Diisi pada</th>
+                  <th aria-label="Aksi" />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((row) => (
+                  <tr className={selected.has(row.id) ? "is-selected" : undefined} key={row.id}>
+                    <td className="tsa-check-col">
+                      <input
+                        aria-label={`Pilih ${row.fullName}`}
+                        checked={selected.has(row.id)}
+                        onChange={() => toggleOne(row.id)}
+                        type="checkbox"
+                      />
+                    </td>
+                    <td>
+                      <strong>{row.fullName}</strong>
+                      <small>
+                        {row.nim} · {row.email}
+                        {row.phone ? ` · ${row.phone}` : ""}
+                      </small>
+                    </td>
+                    <td>{row.studyProgram}</td>
+                    <td>{row.graduationYear}</td>
+                    <td>{row.surveyYear}</td>
+                    <td>{row.f8 === null ? "—" : `${row.f8} · ${F8_LABELS[row.f8] ?? "Kode tidak dikenal"}`}</td>
+                    <td>{row.f14 ?? "—"}</td>
+                    <td className="tsa-num">{formatNumber(row.f502)}</td>
+                    <td className="tsa-num">{row.f505 === null ? "—" : rupiah.format(row.f505)}</td>
+                    <td className="tsa-nowrap">{formatDateTime(row.submittedAt)}</td>
+                    <td className="aa-actions">
+                      <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={() => remove(row)} type="button">
+                        Hapus
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {pagination && pagination.totalPages > 1 && (
+          <nav aria-label="Halaman" className="aa-pagination">
+            <button className="aa-btn aa-btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">
+              Sebelumnya
+            </button>
+            <span>
+              Halaman {pagination.page} dari {pagination.totalPages} · {pagination.total.toLocaleString("id-ID")} data
+            </span>
+            <button className="aa-btn aa-btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)} type="button">
+              Berikutnya
+            </button>
+          </nav>
+        )}
       </div>
 
-      <details className="tsa-manage" onToggle={(e) => setManageOpen(e.currentTarget.open)}>
+      {/* Statistik seluruh data: komponen yang sama dengan halaman publik. */}
+      <details className="tsa-manage" open>
         <summary>
-          Kelola data responden
-          <small className="tsa-muted">
-            {years.data ? ` · ${totalResponses.toLocaleString("id-ID")} responden, ${yearRows.length} tahun survei` : ""}
-          </small>
+          Statistik seluruh data
+          <small className="tsa-muted"> · dihitung dari data yang diisi alumni lewat form</small>
         </summary>
-        {manageOpen && (
-          <ManagePanel
-            onChanged={changed}
-            onEdit={(response) => setEditing(response)}
-            onError={setActionError}
-            programs={programs}
-            refresh={refresh}
-            yearRows={yearRows}
-          />
-        )}
+        <div className="tsa-charts">
+          <TracerStudy key={refresh} source={adminTracerSource} />
+        </div>
       </details>
 
-      {editing && (
-        <ResponseForm
-          defaultYear={defaultYear}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            const isNew = editing === "new";
-            setEditing(null);
-            changed(isNew ? "Responden ditambahkan." : "Perubahan disimpan.");
-          }}
-          programs={programs}
-          response={editing === "new" ? null : editing}
-        />
-      )}
-
-      {importing && (
-        <ImportModal
-          defaultYear={defaultYear}
-          existingByYear={existingByYear}
-          onClose={() => setImporting(false)}
+      {exporting && (
+        <ExportDialog
+          ids={[...selected]}
+          onClose={() => setExporting(false)}
           onDone={(message) => {
-            setImporting(false);
-            changed(message);
+            setExporting(false);
+            setNotice(message);
           }}
         />
       )}
