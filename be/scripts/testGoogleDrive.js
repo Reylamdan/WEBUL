@@ -71,12 +71,13 @@ const makeClient = (responder, extraCfg = {}) => {
   return { svc, calls };
 };
 const jsonRes = (obj, status = 200, headers = {}) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...headers } });
+const SESSION_URL = "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=SESSION_1";
 const driveErr = (status, reason = "") => jsonRes({ error: { code: status, message: "pesan google", errors: [{ reason }] } }, status);
 
 (async () => {
   await test("upload: sesi resumable lalu PUT; metadata (parents, appProperties); bearer token OAuth", async () => {
     const { svc, calls } = makeClient((c) => c.method === "POST"
-      ? new Response(null, { status: 200, headers: { location: "https://upload.example/session/1" } })
+      ? new Response(null, { status: 200, headers: { location: SESSION_URL } })
       : jsonRes({ id: "F1", name: "n", size: "5", md5Checksum: "abc" }));
     const buf = Buffer.from("%PDF-");
     const file = await svc.uploadFile({ name: "n.pdf", mimeType: "application/pdf", buffer: buf, parentId: "PARENT", appProperties: { recordId: "R1" } });
@@ -88,7 +89,58 @@ const driveErr = (status, reason = "") => jsonRes({ error: { code: status, messa
     assert.equal(init.headers["X-Upload-Content-Type"], "application/pdf"); assert.equal(init.headers["X-Upload-Content-Length"], "5");
     const meta = JSON.parse(init.body);
     assert.deepEqual(meta.parents, ["PARENT"]); assert.equal(meta.appProperties.app, "lia-be"); assert.equal(meta.appProperties.recordId, "R1");
-    assert.equal(put.url, "https://upload.example/session/1"); assert.equal(put.method, "PUT"); assert.ok(Buffer.from(put.body).equals(buf));
+    assert.equal(put.url, SESSION_URL); assert.equal(put.method, "PUT"); assert.ok(Buffer.from(put.body).equals(buf));
+  });
+  // --- Validasi URL sesi unggah: Bearer token hanya boleh dikirim ke https://www.googleapis.com ---
+  const uploadWithLocation = async (location) => {
+    const { svc, calls } = makeClient((c) => c.method === "POST"
+      ? new Response(null, { status: 200, headers: location === null ? {} : { location } })
+      : jsonRes({ id: "F1" }));
+    const args = { name: "n.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-"), parentId: "P" };
+    return { svc, calls, args };
+  };
+  await test("sesi unggah: URL HTTPS www.googleapis.com diterima (PUT dikirim dengan bearer)", async () => {
+    const { svc, calls, args } = await uploadWithLocation(SESSION_URL);
+    assert.equal((await svc.uploadFile(args)).id, "F1");
+    assert.equal(calls.length, 2); assert.equal(calls[1].method, "PUT"); assert.equal(calls[1].url, SESSION_URL);
+    assert.equal(calls[1].headers.Authorization, "Bearer tok_secret_123");
+  });
+  const rejected = {
+    "HTTP (bukan HTTPS)": "http://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=1",
+    "hostname asing": "https://evil.example/upload/drive/v3/files?upload_id=1",
+    "hostname menyerupai (sufiks/subdomain)": "https://www.googleapis.com.evil.example/upload?upload_id=1",
+    "hostname selain www.googleapis.com": "https://upload.googleapis.com/upload/drive/v3/files?upload_id=1",
+    "username dan password": "https://user:pass@www.googleapis.com/upload/drive/v3/files?upload_id=1",
+    "username saja": "https://user@www.googleapis.com/upload/drive/v3/files?upload_id=1",
+    "userinfo menyamarkan host": "https://www.googleapis.com@evil.example/upload?upload_id=1",
+    "port non-standar": "https://www.googleapis.com:8443/upload/drive/v3/files?upload_id=1",
+    "malformed": "https://",
+    "bukan URL": "bukan-url",
+    "path relatif": "/upload/drive/v3/files?upload_id=1",
+    "skema lain": "ftp://www.googleapis.com/upload/drive/v3/files",
+    "skema javascript": "javascript:alert(1)",
+  };
+  for (const [label, location] of Object.entries(rejected)) {
+    await test(`sesi unggah ditolak: ${label} -> tanpa PUT dan tanpa bearer ke URL itu`, async () => {
+      const { svc, calls, args } = await uploadWithLocation(location);
+      await assert.rejects(svc.uploadFile(args), (e) => e instanceof DriveError && e.reason === "invalidUploadSessionUrl" && !String(e.message).includes(location.trim() || "\u0000"));
+      assert.equal(calls.length, 1, "hanya request inisiasi ke Google; tidak ada request ke URL sesi");
+      assert.equal(calls[0].method, "POST"); assert.match(calls[0].url, /^https:\/\/www\.googleapis\.com\//);
+      assert.ok(!calls.some((c) => c.method === "PUT"));
+      assert.ok(!calls.some((c) => c.url === location), "URL berbahaya tidak pernah di-fetch");
+    });
+  }
+  await test("sesi unggah: header Location kosong tetap ditolak tanpa PUT", async () => {
+    const { svc, calls, args } = await uploadWithLocation(null);
+    await assert.rejects(svc.uploadFile(args), (e) => e instanceof DriveError);
+    assert.equal(calls.length, 1);
+  });
+  await test("sesi unggah: error penolakan tidak membocorkan token maupun URL, dan tidak diulang (retry)", async () => {
+    const { svc, calls, args } = await uploadWithLocation("https://evil.example/steal?x=1");
+    let err; try { await svc.uploadFile(args); } catch (e) { err = e; }
+    assert.ok(err);
+    assert.ok(!String(err.message).includes("tok_secret_123") && !String(err.message).includes("evil.example"));
+    assert.equal(calls.length, 1);
   });
   await test("upload TIDAK diulang saat gagal 500 (mencegah file ganda) dan tidak pernah memanggil /permissions", async () => {
     const { svc, calls } = makeClient(() => driveErr(500));
