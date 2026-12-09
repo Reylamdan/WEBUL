@@ -156,6 +156,7 @@ const test = async (name, fn) => {
         id: ADMIN_ID,
         name: "Admin Video",
         email: "admin@universitaslia.ac.id",
+        role: "admin_utama",
         is_active: true,
         last_login_at: null,
         created_at: "2026-01-01T00:00:00Z",

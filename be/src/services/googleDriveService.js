@@ -37,6 +37,38 @@ class DriveError extends Error {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// URL sesi unggah resumable berasal dari header Location respons Google. Access token dikirim ke URL
+// itu, jadi tujuannya divalidasi dulu: wajib HTTPS ke www.googleapis.com (port default), tanpa
+// username/password. Pesan error sengaja generik agar URL dari respons tidak ikut ke log/klien.
+const UPLOAD_SESSION_HOST = "www.googleapis.com";
+
+const assertValidUploadSessionUrl = (rawUrl) => {
+  const invalid = () =>
+    new DriveError("URL sesi unggah dari Drive tidak valid", { reason: "invalidUploadSessionUrl" });
+
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) throw invalid();
+
+  let parsed;
+
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw invalid();
+  }
+
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.hostname !== UPLOAD_SESSION_HOST ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    (parsed.port !== "" && parsed.port !== "443")
+  ) {
+    throw invalid();
+  }
+
+  return parsed.toString();
+};
+
 const escapeQuery = (value) =>
   String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
@@ -231,11 +263,14 @@ const createGoogleDriveService = ({
       }
     );
 
-    const sessionUrl = init.headers.get("location");
+    const rawSessionUrl = init.headers.get("location");
 
-    if (!sessionUrl) {
+    if (!rawSessionUrl) {
       throw new DriveError("Drive tidak mengembalikan URL sesi unggah");
     }
+
+    // Divalidasi SEBELUM send(): URL tidak sah tidak pernah menerima Bearer token.
+    const sessionUrl = assertValidUploadSessionUrl(rawSessionUrl);
 
     const response = await send(
       sessionUrl,

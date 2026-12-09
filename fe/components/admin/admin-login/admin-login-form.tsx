@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { authenticateAdmin, storeAdminSession } from "@/lib/admin-auth";
 import { closeGate } from "@/lib/admin-gate";
+import { getHomePath } from "@/lib/admin-access";
 import { AdminLoginHeader } from "./admin-login-header";
 
-/** Halaman tujuan setelah login berhasil (menu "Beranda" di panel admin). */
-const AFTER_LOGIN_PATH = "/admin/beranda";
+/** Tujuan setelah login ditentukan role (lihat getHomePath): menu pertama yang boleh diakses admin itu. */
+const PREFETCH_PATHS = ["/admin/beranda", "/admin/profil"];
 
 type Phase = "idle" | "submitting" | "success" | "leaving";
 
@@ -34,15 +35,15 @@ export function AdminLoginForm() {
   const [capsLock, setCapsLock] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [signedInAs, setSignedInAs] = useState<{ name: string; roleLabel: string } | null>(null);
   const timers = useRef<number[]>([]);
-  const pageRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
   const isBusy = phase !== "idle";
   const isDone = phase === "success" || phase === "leaving";
 
   useEffect(() => {
-    router.prefetch(AFTER_LOGIN_PATH);
+    PREFETCH_PATHS.forEach((path) => router.prefetch(path));
     const pending = timers.current;
     return () => pending.forEach((id) => window.clearTimeout(id));
   }, [router]);
@@ -67,15 +68,6 @@ export function AdminLoginForm() {
   }
 
   // Panel biru bergeser halus mengikuti kursor (parallax)
-  function handleMouseMove(event: MouseEvent<HTMLElement>) {
-    const el = pageRef.current;
-    if (!el) return;
-    const x = event.clientX / window.innerWidth - 0.5;
-    const y = event.clientY / window.innerHeight - 0.5;
-    el.style.setProperty("--mx", x.toFixed(3));
-    el.style.setProperty("--my", y.toFixed(3));
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isBusy) return;
@@ -93,17 +85,19 @@ export function AdminLoginForm() {
     try {
       const session = await authenticateAdmin(normalizedEmail, password);
       storeAdminSession(session);
+      const destination = getHomePath(session.admin);
+      setSignedInAs({ name: session.admin.name, roleLabel: session.admin.roleLabel });
 
       const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       setPhase("success"); // tombol hijau + centang
-      schedule(() => setPhase("leaving"), quick ? 0 : 700); // isi login memudar
+      schedule(() => setPhase("leaving"), quick ? 0 : 500); // isi login memudar
       schedule(
         () => {
-          closeGate(); // dua panel menutup layar
-          router.replace(AFTER_LOGIN_PATH); // Beranda dimuat di belakangnya
+          closeGate(session.admin.name); // layar sapaan menutup halaman
+          router.replace(destination); // halaman awal sesuai role dimuat di belakangnya
         },
-        quick ? 100 : 700 + 450,
+        quick ? 100 : 500 + 350,
       );
     } catch (error) {
       setErrorMessage(getLoginError(error));
@@ -115,8 +109,6 @@ export function AdminLoginForm() {
   return (
     <main
       className={`admin-login-page${phase === "leaving" ? " is-leaving" : ""}`}
-      onMouseMove={handleMouseMove}
-      ref={pageRef}
     >
       <div className="admin-login-card">
         <AdminLoginHeader />
@@ -208,7 +200,7 @@ export function AdminLoginForm() {
                 ) : isDone ? (
                   <>
                     <CheckIcon />
-                    Akses diberikan
+                    Masuk sebagai {signedInAs?.roleLabel ?? "Admin"}
                   </>
                 ) : (
                   <>
@@ -220,6 +212,13 @@ export function AdminLoginForm() {
                 )}
               </button>
             </form>
+
+            {signedInAs ? (
+              <p className="admin-login-welcome" role="status">
+                Selamat datang, <strong>{signedInAs.name}</strong>. Menyiapkan menu{" "}
+                {signedInAs.roleLabel}...
+              </p>
+            ) : null}
 
             <p className="admin-login-security-note">
               <LockKeyhole aria-hidden="true" size={14} />

@@ -170,7 +170,7 @@ const SEED = () => [
 let rows;
 const reset = () => {
   for (const k of Object.keys(db)) delete db[k];
-  db.admins = [{ id: ADMIN_ID, name: "Admin Tes", email: "a@x.id", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" }];
+  db.admins = [{ id: ADMIN_ID, name: "Admin Tes", email: "a@x.id", role: "admin_utama", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" }];
   db[T_PROG] = SEED();
   db[T_INST] = [];
   rows = Object.fromEntries(db[T_PROG].map((r) => [r.key, r]));

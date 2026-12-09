@@ -6,13 +6,14 @@ import { useSyncExternalStore } from "react";
  * dari /admin/login ke /admin/beranda.
  *
  * idle   : tidak tampil
- * closed : dua panel menutup layar (menunggu halaman tujuan siap)
- * open   : panel membelah ke kiri dan kanan, memperlihatkan halaman admin
+ * closed : layar sapaan menutup halaman (menunggu halaman tujuan siap)
+ * open   : logo meluncur ke sidebar, layar sapaan memudar, halaman admin masuk
  */
 export type GateState = "idle" | "closed" | "open";
 
 let state: GateState = "idle";
 let failsafe: number | undefined;
+let greetingName = "";
 const listeners = new Set<() => void>();
 
 function set(next: GateState) {
@@ -25,8 +26,9 @@ function set(next: GateState) {
 }
 
 /** Tutup layar. Otomatis dilepas setelah 8 detik supaya tidak pernah macet. */
-export function closeGate() {
+export function closeGate(name = "") {
   window.clearTimeout(failsafe);
+  greetingName = name;
   set("closed");
   failsafe = window.setTimeout(() => set("idle"), 8000);
 }
@@ -36,7 +38,12 @@ export function openGate() {
   if (state !== "closed") return;
   window.clearTimeout(failsafe);
   set("open");
-  failsafe = window.setTimeout(() => set("idle"), 1500);
+  failsafe = window.setTimeout(() => set("idle"), 1600);
+}
+
+/** Nama admin untuk sapaan di layar transisi. */
+export function getGateName(): string {
+  return greetingName;
 }
 
 function subscribe(listener: () => void) {

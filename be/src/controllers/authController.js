@@ -5,6 +5,15 @@ const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { hashPassword, comparePassword } = require("../utils/password");
 const { signAdminToken } = require("../utils/token");
+const { getRoleModules, getRoleLabel } = require("../config/adminRoles");
+
+// Bentuk data admin untuk FE: role + modul yang boleh diakses (dipakai FE untuk menyaring menu sidebar).
+// Penyaringan di FE hanya kenyamanan tampilan; penegak aksesnya tetap middleware di backend.
+const accessInfo = (role) => ({
+  role,
+  roleLabel: getRoleLabel(role),
+  modules: getRoleModules(role),
+});
 
 // Hash palsu untuk menyamakan waktu respons ketika email tidak terdaftar,
 // supaya penyerang tidak bisa menebak email mana yang valid dari kecepatan respons.
@@ -16,7 +25,7 @@ const login = async (req, res) => {
 
   const { data: admin, error } = await supabase
     .from("admins")
-    .select("id, name, email, password_hash, is_active")
+    .select("id, name, email, role, password_hash, is_active")
     .eq("email", email)
     .maybeSingle();
 
@@ -51,7 +60,7 @@ const login = async (req, res) => {
       token,
       tokenType: "Bearer",
       expiresAt: new Date(exp * 1000).toISOString(),
-      admin: { id: admin.id, name: admin.name, email: admin.email },
+      admin: { id: admin.id, name: admin.name, email: admin.email, ...accessInfo(admin.role) },
     },
   });
 };
@@ -60,7 +69,7 @@ const login = async (req, res) => {
 const me = async (req, res) => {
   return res.json({
     success: true,
-    data: { admin: req.admin },
+    data: { admin: { ...req.admin, ...accessInfo(req.admin.role) } },
   });
 };
 

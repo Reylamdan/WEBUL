@@ -7,6 +7,7 @@ const {
   deleteAnnouncement,
 } = require("../controllers/adminAnnouncementController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   announcementIdParamsSchema,
@@ -18,7 +19,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint admin announcements wajib login
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("kehidupan_kampus"));
 
 router.get("/", validate(listAnnouncementsQuerySchema, "query"), listAnnouncements);
 router.get("/:id", validate(announcementIdParamsSchema, "params"), getAnnouncement);

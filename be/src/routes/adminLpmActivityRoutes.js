@@ -1,6 +1,7 @@
 const express = require("express");
 const handlers = require("../controllers/adminLpmActivityController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   idParamsSchema,
@@ -12,7 +13,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint khusus admin yang sudah login.
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("lpm"));
 
 router.get("/", validate(adminListQuerySchema, "query"), handlers.list);
 router.get("/:id", validate(idParamsSchema, "params"), handlers.get);

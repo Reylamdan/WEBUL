@@ -187,8 +187,8 @@ const valid = (o = {}) => ({ regulationNumber: "1", regulationYear: 2024, determ
 const reset = () => {
   for (const k of Object.keys(db)) delete db[k];
   db.admins = [
-    { id: ADMIN_ID, name: "Admin Tes", email: "a@x.id", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
-    { id: INACTIVE_ID, name: "Nonaktif", email: "n@x.id", is_active: false, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
+    { id: ADMIN_ID, name: "Admin Tes", email: "a@x.id", role: "admin_utama", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
+    { id: INACTIVE_ID, name: "Nonaktif", email: "n@x.id", role: "admin_utama", is_active: false, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
   ];
   db[T] = [];
   storage.objects.clear(); storage.failRemove = false; fd.reset();

@@ -70,8 +70,8 @@ const makeWorld = ({ cfg = {}, statusCacheMs = 0, googleOpts } = {}) => {
   const clock = makeClock();
   const sb = createFakeSupabase({ strictTables: true });
   sb.db.admins = [
-    { id: ADMIN_ID, name: "Admin", email: "a@x.id", is_active: true },
-    { id: ADMIN2_ID, name: "Admin Dua", email: "b@x.id", is_active: true },
+    { id: ADMIN_ID, name: "Admin", email: "a@x.id", role: "admin_utama", is_active: true },
+    { id: ADMIN2_ID, name: "Admin Dua", email: "b@x.id", role: "admin_utama", is_active: true },
   ];
   const google = createFakeGoogle({ redirectUri: REDIRECT_URI, rootFolderId: ROOT_ID, ...googleOpts });
   const crypt = createTokenCrypto(ENC_KEY);
@@ -722,9 +722,9 @@ const pdf = (extra = "") => Buffer.from(`%PDF-1.4\n1 0 obj<<>>endobj\n${extra}%%
   const resetDb = () => {
     for (const k of Object.keys(db)) delete db[k];
     db.admins = [
-      { id: ADMIN_ID, name: "Admin", email: "a@x.id", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
-      { id: ADMIN2_ID, name: "Admin Dua", email: "b@x.id", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
-      { id: INACTIVE_ID, name: "Nonaktif", email: "c@x.id", is_active: false, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
+      { id: ADMIN_ID, name: "Admin", email: "a@x.id", role: "admin_utama", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
+      { id: ADMIN2_ID, name: "Admin Dua", email: "b@x.id", role: "admin_utama", is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
+      { id: INACTIVE_ID, name: "Nonaktif", email: "c@x.id", role: "admin_utama", is_active: false, last_login_at: null, created_at: "2026-01-01T00:00:00Z" },
     ];
     legacy.objects.clear(); legacy.removed.length = 0; faults.length = 0;
   };

@@ -1,3 +1,4 @@
+import type { AdminModule } from "@/lib/admin-auth";
 import { AdminIconName } from "./admin-icons";
 
 export interface AdminNavItem {
@@ -10,12 +11,15 @@ export interface AdminNavItem {
 
 export interface AdminNavGroup {
   groupTitle: string;
+  /** Modul backend yang mengatur akses ke grup menu ini (lihat be/src/config/adminRoles.js). */
+  module: AdminModule;
   items: AdminNavItem[];
 }
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     groupTitle: "Beranda",
+    module: "beranda",
     items: [
       {
         id: "beranda",
@@ -28,6 +32,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Profil",
+    module: "profil",
     items: [
       {
         id: "profil-halaman",
@@ -75,6 +80,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Akademik",
+    module: "akademik",
     items: [
       {
         id: "kalender-akademik",
@@ -94,6 +100,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "PMB & Pendaftaran",
+    module: "pmb",
     items: [
       {
         id: "periode-pendaftaran",
@@ -141,6 +148,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Kehidupan Kampus",
+    module: "kehidupan_kampus",
     items: [
       {
         id: "ukm",
@@ -181,6 +189,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Alumni",
+    module: "alumni",
     items: [
       {
         id: "tracer-study",
@@ -193,6 +202,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Lembaga Penjaminan Mutu (LPM)",
+    module: "lpm",
     items: [
       // {
       //   id: "laporan-lpm",
@@ -240,6 +250,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "AI Assistant",
+    module: "asisten_ai",
     items: [
       {
         id: "assistant-knowledge",
@@ -252,6 +263,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     groupTitle: "Laporan Rektor",
+    module: "laporan_rektor",
     items: [
       {
         id: "laporan-tahunan-rektor",

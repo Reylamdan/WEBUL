@@ -2,21 +2,96 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { AdminIcon } from "./admin-icons";
-import { ADMIN_NAV_GROUPS, AdminNavItem } from "./admin-nav-data";
+import { clearAdminSession, type AdminProfile } from "@/lib/admin-auth";
+import { getAllowedNavGroups } from "@/lib/admin-access";
+import type { AdminNavItem } from "./admin-nav-data";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "AD").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+// Profil admin yang sedang login: nama, role, dan tombol keluar.
+function ProfileMenu({ admin }: { admin: AdminProfile }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="admin-profile" ref={rootRef}>
+      <button
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="admin-profile-trigger"
+        onClick={() => setOpen((value) => !value)}
+        type="button"
+      >
+        <span className="admin-user-avatar">{getInitials(admin.name)}</span>
+        <span className="admin-user-info">
+          <span className="admin-user-name">{admin.name}</span>
+          <span className="admin-user-role">{admin.roleLabel}</span>
+        </span>
+        <AdminIcon name="chevronDown" size={14} />
+      </button>
+
+      {open && (
+        <div className="admin-profile-menu" role="menu">
+          <div className="admin-profile-menu-head">
+            <strong>{admin.name}</strong>
+            <span>{admin.email}</span>
+            <span className="admin-profile-role">{admin.roleLabel}</span>
+          </div>
+          <Link className="admin-menu-item" href="/" onClick={() => setOpen(false)} role="menuitem" target="_blank">
+            <AdminIcon name="external" size={16} />
+            Lihat Website Publik
+          </Link>
+          <Link
+            className="admin-menu-item is-danger"
+            href="/admin/login"
+            onClick={clearAdminSession}
+            role="menuitem"
+          >
+            <AdminIcon name="logout" size={16} />
+            Keluar
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function AdminHeader({
+  admin,
   onToggleSidebar,
 }: {
+  admin: AdminProfile;
   onToggleSidebar: () => void;
 }) {
   const pathname = usePathname();
 
-  // Find active item info
+  // Cari menu aktif untuk breadcrumb
   let currentItem: AdminNavItem | null = null;
   let currentGroup = "Dashboard";
 
-  for (const group of ADMIN_NAV_GROUPS) {
+  for (const group of getAllowedNavGroups(admin)) {
     for (const item of group.items) {
       if (item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))) {
         currentItem = item;
@@ -27,47 +102,40 @@ export function AdminHeader({
     if (currentItem) break;
   }
 
-  const pageTitle = currentItem ? currentItem.label : "Panel Administrasi";
-
   return (
     <header className="admin-header">
       <div className="admin-header-left">
         <button
-          aria-label="Toggle Sidebar Menu"
+          aria-label="Buka menu navigasi"
           className="admin-hamburger-btn"
           onClick={onToggleSidebar}
           type="button"
         >
-          <AdminIcon name="menu" size={20} />
+          <AdminIcon name="menu" size={18} />
         </button>
 
-        <div className="admin-header-titles">
-          <nav aria-label="Admin Breadcrumb" className="admin-header-breadcrumb">
-            <span>Admin</span>
-            <span className="admin-breadcrumb-sep">/</span>
-            <span>{currentGroup}</span>
-            {currentItem && (
-              <>
-                <span className="admin-breadcrumb-sep">/</span>
-                <span className="admin-breadcrumb-active">{currentItem.label}</span>
-              </>
-            )}
-          </nav>
-          <h1 className="admin-header-title">{pageTitle}</h1>
-        </div>
+        {/* Judul halaman ada di isi halaman (h1); topbar cukup menunjukkan posisi. */}
+        <nav aria-label="Breadcrumb" className="admin-header-breadcrumb">
+          <span>Admin</span>
+          <span className="admin-breadcrumb-sep">/</span>
+          <span>{currentGroup}</span>
+          {currentItem && (
+            <>
+              <span className="admin-breadcrumb-sep">/</span>
+              <span aria-current="page" className="admin-breadcrumb-active">
+                {currentItem.label}
+              </span>
+            </>
+          )}
+        </nav>
       </div>
 
       <div className="admin-header-right">
-        {/* Quick link to public website */}
-        <Link
-          className="admin-header-action-btn"
-          href="/"
-          target="_blank"
-          title="Buka Website Publik"
-        >
+        <Link className="admin-header-action-btn" href="/" target="_blank" title="Buka Website Publik">
           <span>Website Publik</span>
-          <AdminIcon name="external" size={13} />
+          <AdminIcon name="external" size={14} />
         </Link>
+        <ProfileMenu admin={admin} />
       </div>
     </header>
   );

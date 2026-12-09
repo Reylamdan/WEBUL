@@ -50,8 +50,8 @@ const CATEGORIES = [
 
 const seedBase = () => {
   db.admins = [
-    { id: ADMIN_ID, name: "Admin Uji", email: "admin@example.com", is_active: true, last_login_at: null, created_at: new Date().toISOString() },
-    { id: INACTIVE_ID, name: "Admin Nonaktif", email: "off@example.com", is_active: false, last_login_at: null, created_at: new Date().toISOString() },
+    { id: ADMIN_ID, name: "Admin Uji", email: "admin@example.com", role: "admin_utama", is_active: true, last_login_at: null, created_at: new Date().toISOString() },
+    { id: INACTIVE_ID, name: "Admin Nonaktif", email: "off@example.com", role: "admin_utama", is_active: false, last_login_at: null, created_at: new Date().toISOString() },
   ];
   db.academic_calendar_categories = CATEGORIES.map(([slug, name, sort_order]) => ({ slug, name, sort_order, is_active: true }));
   db.academic_calendar_events = [];

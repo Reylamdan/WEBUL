@@ -1,5 +1,6 @@
 const express = require("express");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   idParamSchema,
@@ -20,7 +21,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("laporan_rektor"));
 
 // Settings
 router.get("/settings", getSettings);

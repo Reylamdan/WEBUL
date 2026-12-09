@@ -1,27 +1,41 @@
 /* Tambahan gaya halaman admin Tracer Study. Dasar gaya memakai kelas aa-* dari admin.css. */
+.tsa-panel { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--admin-line); border-radius: 12px; background: var(--admin-surface); }
 .tsa-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .tsa-section-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--admin-ink); }
 .tsa-actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.tsa-filters { display: grid; grid-template-columns: 160px 1fr auto; gap: 10px; }
-.tsa-filters select { width: 100%; padding: 9px 12px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 14px; }
+.tsa-filters { display: grid; grid-template-columns: minmax(180px, 1.2fr) 150px minmax(160px, 1fr) auto; gap: 10px; }
+.tsa-filters input, .tsa-filters select { width: 100%; padding: 9px 12px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-surface); color: var(--admin-ink); font: inherit; font-size: 14px; }
 .tsa-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tsa-nowrap { white-space: nowrap; }
 .tsa-muted { color: var(--admin-muted); }
-.tsa-import-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border: 1px dashed var(--admin-line); border-radius: 10px; background: #f8fafc; }
-.tsa-preview { overflow-x: auto; border: 1px solid var(--admin-border); border-radius: 8px; }
-.tsa-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.tsa-preview th, .tsa-preview td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--admin-border); }
-.tsa-preview tr:last-child td { border-bottom: none; }
-.tsa-errors { margin: 0; padding-left: 18px; }
-.tsa-radio { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
-.tsa-radio input { width: auto; margin-top: 3px; }
-@media (max-width: 720px) { .tsa-filters { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .tsa-filters { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .tsa-filters { grid-template-columns: 1fr; } }
+
+/* Bilah pilihan data */
+.tsa-selection { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: #f1f6fa; font-size: 13.5px; color: var(--admin-ink); }
+
+/* Tabel kiriman alumni */
+.tsa-check-col { width: 40px; text-align: center; }
+.tsa-check-col input, .tsa-check input { width: 16px; height: 16px; accent-color: #005b8c; cursor: pointer; }
+.tsa-table tr.is-selected td { background: #eef6fb; }
+.tsa-table td small { word-break: break-all; }
+
+/* Dialog unduh PDF */
+.tsa-fieldset { display: grid; gap: 10px; margin: 0; padding: 12px 14px 14px; border: 1px solid var(--admin-line); border-radius: 10px; }
+.tsa-fieldset legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--admin-ink); }
+.tsa-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
+.tsa-check input { flex: none; margin-top: 2px; }
+.tsa-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
+.tsa-indent { margin-left: 24px; }
+.tsa-columns { display: grid; gap: 12px; }
+.tsa-group { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); }
 
 /* Grafik: komponen halaman publik dipakai apa adanya, hanya lebar dan jarak yang disesuaikan dengan area admin. */
+.tsa-charts { padding: 4px 16px 12px; }
 .tsa-charts .ts-root { width: 100%; margin: 0; padding: 8px 0 8px; }
 
-/* Bagian lipat "Kelola data responden" */
+/* Bagian lipat statistik */
 .tsa-manage { border: 1px solid var(--admin-line); border-radius: 12px; background: var(--admin-surface); }
 .tsa-manage > summary { padding: 14px 16px; font-size: 14.5px; font-weight: 700; color: var(--admin-ink); cursor: pointer; list-style-position: inside; }
 .tsa-manage > summary small { font-weight: 400; }
 .tsa-manage[open] > summary { border-bottom: 1px solid var(--admin-line); }
-.tsa-manage-body { display: grid; gap: 14px; padding: 16px; }

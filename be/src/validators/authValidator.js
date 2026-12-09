@@ -1,4 +1,5 @@
 const { z } = require("zod");
+const { ROLE_KEYS } = require("../config/adminRoles");
 const { MAX_PASSWORD_BYTES, isWithinBcryptLimit } = require("../utils/password");
 
 // Email selalu disimpan dan dicari dalam huruf kecil.
@@ -33,6 +34,7 @@ const createAdminSchema = z.object({
     .refine(isWithinBcryptLimit, `Password maksimal ${MAX_PASSWORD_BYTES} byte`)
     .refine((value) => /[A-Za-z]/.test(value), "Password harus memuat minimal satu huruf")
     .refine((value) => /\d/.test(value), "Password harus memuat minimal satu angka"),
+  role: z.enum(ROLE_KEYS, { error: `Role harus salah satu dari: ${ROLE_KEYS.join(", ")}` }),
 });
 
 module.exports = { loginSchema, createAdminSchema };

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import "./tracer-study.css";
 import { BarChart, DonutChart } from "./tracer-charts";
 import {
-  fetchTracerFilters,
-  fetchTracerSummary,
+  publicTracerSource,
+  type TracerSource,
   type TracerFilters,
   type TracerMetric,
   type TracerSummary,
@@ -62,7 +62,7 @@ function MetricCard({ metric }: { metric: TracerMetric }) {
   );
 }
 
-export function TracerStudy() {
+export function TracerStudy({ source = publicTracerSource }: { source?: TracerSource } = {}) {
   const [filters, setFilters] = useState<TracerFilters>({ years: [], programs: [] });
   const [year, setYear] = useState<number | undefined>();
   const [program, setProgram] = useState<string>("");
@@ -73,15 +73,15 @@ export function TracerStudy() {
 
   useEffect(() => {
     const ac = new AbortController();
-    fetchTracerFilters(ac.signal).then(setFilters).catch(() => {});
+    source.fetchFilters(ac.signal).then(setFilters).catch(() => {});
     return () => ac.abort();
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     const ac = new AbortController();
     setLoading(true);
     setError(null);
-    fetchTracerSummary({ year, program: program || undefined }, ac.signal)
+    source.fetchSummary({ year, program: program || undefined }, ac.signal)
       .then(setData)
       .catch((e) => {
         if (e?.name !== "AbortError") setError(e?.message ?? "Terjadi kesalahan");
@@ -90,7 +90,7 @@ export function TracerStudy() {
         if (!ac.signal.aborted) setLoading(false);
       });
     return () => ac.abort();
-  }, [year, program, retry]);
+  }, [source, year, program, retry]);
 
   const byKey = useMemo(
     () => Object.fromEntries((data?.metrics ?? []).map((m) => [m.key, m])),

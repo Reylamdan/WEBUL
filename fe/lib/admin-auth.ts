@@ -1,9 +1,26 @@
 import { API_BASE_URL, ApiError, buildUrl } from "@/lib/api";
 
+export type AdminModule =
+  | "beranda"
+  | "profil"
+  | "akademik"
+  | "pmb"
+  | "kehidupan_kampus"
+  | "alumni"
+  | "lpm"
+  | "asisten_ai"
+  | "laporan_rektor";
+
 type AdminIdentity = {
   id: string;
   name: string;
   email: string;
+  /** Kunci role dari backend, mis. "admin_utama", "admin_profil". */
+  role: string;
+  /** Nama role untuk ditampilkan, mis. "Admin Profil". */
+  roleLabel: string;
+  /** Modul yang boleh dikelola role ini. Dipakai menyaring menu & halaman. */
+  modules: AdminModule[];
 };
 
 export type AdminProfile = AdminIdentity & {
@@ -46,7 +63,11 @@ function isAdminIdentity(value: unknown): value is AdminIdentity {
     isRecord(value) &&
     typeof value.id === "string" &&
     typeof value.name === "string" &&
-    typeof value.email === "string"
+    typeof value.email === "string" &&
+    typeof value.role === "string" &&
+    typeof value.roleLabel === "string" &&
+    Array.isArray(value.modules) &&
+    value.modules.every((item) => typeof item === "string")
   );
 }
 
@@ -56,6 +77,10 @@ function isAdminProfile(value: unknown): value is AdminProfile {
     typeof value.id === "string" &&
     typeof value.name === "string" &&
     typeof value.email === "string" &&
+    typeof value.role === "string" &&
+    typeof value.roleLabel === "string" &&
+    Array.isArray(value.modules) &&
+    value.modules.every((item) => typeof item === "string") &&
     (typeof value.lastLoginAt === "string" || value.lastLoginAt === null) &&
     (typeof value.createdAt === "string" || value.createdAt === null)
   );
@@ -201,6 +226,13 @@ export function getAdminSession(): AdminSession | null {
 export function getAdminAuthorizationHeaders(): Record<string, string> {
   const session = getAdminSession();
   return session ? { Authorization: `Bearer ${session.token}` } : {};
+}
+
+/** Memperbarui profil di sesi (mis. role/modul berubah di server) tanpa mengganti token. */
+export function updateStoredAdmin(admin: AdminProfile): void {
+  const session = getAdminSession();
+  if (!session) return;
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, admin }));
 }
 
 export function clearAdminSession(): void {

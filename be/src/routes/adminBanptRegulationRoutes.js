@@ -1,6 +1,7 @@
 const express = require("express");
 const handlers = require("../controllers/adminBanptRegulationController");
 const requireAdmin = require("../middleware/requireAdmin");
+const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   uploadMainDocument,
@@ -19,7 +20,7 @@ const {
 const router = express.Router();
 
 // SEMUA endpoint di router ini khusus admin yang sudah login (dipasang di level router).
-router.use(requireAdmin);
+router.use(requireAdmin, requireModule("profil"));
 
 router.get("/", validate(adminListQuerySchema, "query"), handlers.list);
 router.get("/filter-options", handlers.filterOptions); // sebelum "/:id"

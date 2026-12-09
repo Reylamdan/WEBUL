@@ -5,17 +5,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdminIcon } from "./admin-icons";
-import { ADMIN_NAV_GROUPS } from "./admin-nav-data";
+import type { AdminProfile } from "@/lib/admin-auth";
+import { getAllowedNavGroups } from "@/lib/admin-access";
 
 export function AdminSidebar({
+  admin,
+  collapsed,
   isOpen,
   onClose,
+  onToggleCollapsed,
 }: {
+  admin: AdminProfile;
+  collapsed: boolean;
   isOpen: boolean;
   onClose: () => void;
+  onToggleCollapsed: () => void;
 }) {
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
+  // Grup menu yang dilipat admin; grup yang berisi halaman aktif selalu terbuka.
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
   const navRef = useRef<HTMLElement>(null);
   const activeRef = useRef<HTMLAnchorElement>(null);
   const hasScrolledRef = useRef(false);
@@ -46,10 +55,13 @@ export function AdminSidebar({
     [pathname]
   );
 
+  // Hanya menu yang boleh diakses role ini yang tampil (dan bisa dicari).
+  const allowedGroups = useMemo(() => getAllowedNavGroups(admin), [admin]);
+
   const filteredGroups = useMemo(() => {
-    if (!searchQuery.trim()) return ADMIN_NAV_GROUPS;
+    if (!searchQuery.trim()) return allowedGroups;
     const q = searchQuery.toLowerCase().trim();
-    return ADMIN_NAV_GROUPS.map((group) => {
+    return allowedGroups.map((group) => {
       const items = group.items.filter(
         (item) =>
           item.label.toLowerCase().includes(q) ||
@@ -58,7 +70,7 @@ export function AdminSidebar({
       );
       return { ...group, items };
     }).filter((group) => group.items.length > 0);
-  }, [searchQuery]);
+  }, [searchQuery, allowedGroups]);
 
   const isItemActive = (href: string, id: string) => {
     if (pathname === href) return true;
@@ -77,6 +89,14 @@ export function AdminSidebar({
     }
     return false;
   };
+
+  const toggleGroup = (title: string) =>
+    setClosedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
 
   return (
     <>
@@ -108,11 +128,21 @@ export function AdminSidebar({
 
           <button
             aria-label="Tutup sidebar"
-            className="admin-sidebar-close-btn"
+            className="admin-icon-btn admin-sidebar-close-btn"
             onClick={onClose}
             type="button"
           >
             <AdminIcon name="close" size={20} />
+          </button>
+          <button
+            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            aria-pressed={collapsed}
+            className="admin-icon-btn admin-collapse-btn"
+            onClick={onToggleCollapsed}
+            title={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+            type="button"
+          >
+            <AdminIcon name="panel" size={18} />
           </button>
         </div>
 
@@ -143,39 +173,46 @@ export function AdminSidebar({
 
         {/* Navigation Groups */}
         <nav className="admin-sidebar-nav" ref={navRef}>
-          {filteredGroups.map((group) => (
-            <div className="admin-nav-group" key={group.groupTitle}>
-              <div className="admin-group-title">{group.groupTitle}</div>
-              <ul className="admin-group-list">
-                {group.items.map((item) => {
-                  const active = isItemActive(item.href, item.id);
-                  return (
-                    <li key={item.id}>
-                      <Link
-                        aria-current={active ? "page" : undefined}
-                        className={`admin-nav-link ${active ? "is-active" : ""}`}
-                        href={item.href}
-                        onClick={onClose}
-                        ref={active ? activeRefCallback : undefined}
-                        title={item.label}
-                      >
-                        <span className="admin-nav-icon">
-                          <AdminIcon name={item.icon} size={17} />
-                        </span>
-                        <span className="admin-nav-label">{item.label}</span>
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="admin-nav-active-pill"
-                          />
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {filteredGroups.map((group) => {
+            const hasActive = group.items.some((item) => isItemActive(item.href, item.id));
+            // Saat mencari, semua hasil dibuka agar tidak tersembunyi di grup yang dilipat.
+            const isClosed = !hasActive && !searchQuery.trim() && closedGroups.has(group.groupTitle);
+            return (
+              <div className={`admin-nav-group${isClosed ? " is-closed" : ""}`} key={group.groupTitle}>
+                <button
+                  aria-expanded={!isClosed}
+                  className="admin-group-title"
+                  onClick={() => toggleGroup(group.groupTitle)}
+                  type="button"
+                >
+                  <span>{group.groupTitle}</span>
+                  <AdminIcon className="admin-group-chevron" name="chevronDown" size={14} />
+                </button>
+                <ul className="admin-group-list">
+                  {group.items.map((item) => {
+                    const active = isItemActive(item.href, item.id);
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          aria-current={active ? "page" : undefined}
+                          className={`admin-nav-link ${active ? "is-active" : ""}`}
+                          href={item.href}
+                          onClick={onClose}
+                          ref={active ? activeRefCallback : undefined}
+                          title={item.label}
+                        >
+                          <span className="admin-nav-icon">
+                            <AdminIcon name={item.icon} size={18} />
+                          </span>
+                          <span className="admin-nav-label">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
 
           {filteredGroups.length === 0 && (
             <div className="admin-sidebar-empty">
@@ -184,33 +221,19 @@ export function AdminSidebar({
           )}
         </nav>
 
-        {/* Sidebar Footer / User Profile */}
+        {/* Sidebar Footer */}
         <div className="admin-sidebar-footer">
           <Link
-            className="admin-public-website-btn"
+            className="admin-sidebar-footer-btn"
             href="/"
             target="_blank"
             title="Buka Website Publik di tab baru"
           >
-            <span>Lihat Website Publik</span>
-            <AdminIcon name="external" size={14} />
+            <span className="admin-nav-icon">
+              <AdminIcon name="external" size={18} />
+            </span>
+            <span className="admin-footer-label">Lihat Website Publik</span>
           </Link>
-
-          <div className="admin-user-profile">
-            <div className="admin-user-avatar">AD</div>
-            <div className="admin-user-info">
-              <span className="admin-user-name">Admin LIA</span>
-              <span className="admin-user-role">Administrator</span>
-            </div>
-            <Link
-              aria-label="Logout"
-              className="admin-logout-btn"
-              href="/admin/login"
-              title="Keluar dari Panel Admin"
-            >
-              <AdminIcon name="logout" size={16} />
-            </Link>
-          </div>
         </div>
       </aside>
     </>

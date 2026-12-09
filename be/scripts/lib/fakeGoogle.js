@@ -191,9 +191,9 @@ const createFakeGoogle = ({
   const upload = (u, init) => {
     const acct = accountOf(init);
     if (!acct) return gerr(401, "authError");
-    if (u.hostname === "www.googleapis.com") {
+    if (u.hostname === "www.googleapis.com" && !u.searchParams.has("upload_id")) {
       const meta = JSON.parse(init.body);
-      const session = `https://upload.fake.google/session/${(st.seq += 1)}`;
+      const session = `https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=fake-${(st.seq += 1)}`;
       st.sessions.set(session, { ...meta, owner: acct.email });
       return new Response(null, { status: 200, headers: { location: session } });
     }
