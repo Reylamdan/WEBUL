@@ -1,6 +1,9 @@
 // Klien API Universitas LIA. Alamat backend dibaca dari NEXT_PUBLIC_API_URL (lihat .env.example).
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+// Normalisasi: buang slash akhir dan "/api" yang mungkin ikut tertulis, agar tidak jadi "/api/api/...".
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "")
+  .replace(/\/+$/, "")
+  .replace(/\/api$/i, "");
 
 export class ApiError extends Error {
   status: number;
@@ -28,6 +31,14 @@ interface ApiEnvelope<T> {
 const inflight = new Map<string, Promise<unknown>>();
 const DEDUPE_MS = 3000;
 
+// Endpoint admin & autentikasi SELALU lewat origin frontend sendiri ("/api/admin/..", "/api/auth/.."), yang
+// diteruskan server Next.js ke backend (lihat rewrites di next.config.ts). Dengan begitu cookie sesi HttpOnly
+// milik origin frontend, bisa diverifikasi server Next.js, dan tidak perlu CORS lintas domain.
+// Endpoint publik tetap memakai NEXT_PUBLIC_API_URL seperti sebelumnya.
+function isSameOriginPath(path: string): boolean {
+  return path === "/auth" || path.startsWith("/auth/") || path === "/admin" || path.startsWith("/admin/");
+}
+
 export function buildUrl(path: string, params?: Params): string {
   const query = new URLSearchParams();
   if (params) {
@@ -37,7 +48,8 @@ export function buildUrl(path: string, params?: Params): string {
     }
   }
   const qs = query.toString();
-  return `${API_BASE_URL}/api${path}${qs ? `?${qs}` : ""}`;
+  const base = isSameOriginPath(path) ? "" : API_BASE_URL;
+  return `${base}/api${path}${qs ? `?${qs}` : ""}`;
 }
 
 // Link dokumen/file dari backend bisa berupa path relatif ("/api/files/...").

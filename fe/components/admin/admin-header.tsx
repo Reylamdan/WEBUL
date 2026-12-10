@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdminIcon } from "./admin-icons";
-import { clearAdminSession, type AdminProfile } from "@/lib/admin-auth";
+import { logoutAdmin, type AdminProfile } from "@/lib/admin-auth";
 import { getAllowedNavGroups } from "@/lib/admin-access";
 import type { AdminNavItem } from "./admin-nav-data";
 
@@ -17,6 +17,8 @@ function getInitials(name: string): string {
 // Profil admin yang sedang login: nama, role, dan tombol keluar.
 function ProfileMenu({ admin }: { admin: AdminProfile }) {
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,15 +65,31 @@ function ProfileMenu({ admin }: { admin: AdminProfile }) {
             <AdminIcon name="external" size={16} />
             Lihat Website Publik
           </Link>
-          <Link
+          <button
             className="admin-menu-item is-danger"
-            href="/admin/login"
-            onClick={clearAdminSession}
+            disabled={leaving}
+            onClick={async () => {
+              setLeaving(true);
+              setLogoutError("");
+              try {
+                await logoutAdmin(); // server mencabut sesi + menghapus cookie
+                window.location.href = "/admin/login";
+              } catch {
+                setLeaving(false);
+                setLogoutError("Gagal keluar. Periksa koneksi lalu coba lagi.");
+              }
+            }}
             role="menuitem"
+            type="button"
           >
             <AdminIcon name="logout" size={16} />
-            Keluar
-          </Link>
+            {leaving ? "Keluar..." : "Keluar"}
+          </button>
+          {logoutError ? (
+            <span className="admin-profile-role" role="alert">
+              {logoutError}
+            </span>
+          ) : null}
         </div>
       )}
     </div>

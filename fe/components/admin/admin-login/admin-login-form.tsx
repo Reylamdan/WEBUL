@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { ApiError } from "@/lib/api";
-import { authenticateAdmin, storeAdminSession } from "@/lib/admin-auth";
+import { authenticateAdmin } from "@/lib/admin-auth";
 import { closeGate } from "@/lib/admin-gate";
 import { getHomePath } from "@/lib/admin-access";
 import { AdminLoginHeader } from "./admin-login-header";
@@ -35,12 +35,26 @@ export function AdminLoginForm() {
   const [capsLock, setCapsLock] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
   const [signedInAs, setSignedInAs] = useState<{ name: string; roleLabel: string } | null>(null);
   const timers = useRef<number[]>([]);
   const panelRef = useRef<HTMLElement>(null);
 
   const isBusy = phase !== "idle";
   const isDone = phase === "success" || phase === "leaving";
+
+  // Pesan setelah dialihkan dari halaman admin (dibaca setelah mount agar HTML server dan klien sama).
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    const timer = window.setTimeout(() => {
+      if (reason === "expired") {
+        setErrorMessage("Sesi Anda telah berakhir atau dicabut. Silakan masuk kembali.");
+      } else if (reason === "password-changed") {
+        setInfoMessage("Password berhasil diubah. Silakan masuk dengan password baru.");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     PREFETCH_PATHS.forEach((path) => router.prefetch(path));
@@ -84,7 +98,6 @@ export function AdminLoginForm() {
 
     try {
       const session = await authenticateAdmin(normalizedEmail, password);
-      storeAdminSession(session);
       const destination = getHomePath(session.admin);
       setSignedInAs({ name: session.admin.name, roleLabel: session.admin.roleLabel });
 
@@ -180,6 +193,12 @@ export function AdminLoginForm() {
                   </span>
                 ) : null}
               </label>
+
+              {infoMessage && !errorMessage ? (
+                <p className="admin-login-welcome" role="status">
+                  {infoMessage}
+                </p>
+              ) : null}
 
               {errorMessage ? (
                 <p className="admin-login-error" role="alert">

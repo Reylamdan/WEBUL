@@ -20,6 +20,8 @@ const PATH_MODULES: ReadonlyArray<readonly [string, AdminModule]> = [
   ["/admin/lpm", "lpm"],
   ["/admin/asisten-ai", "asisten_ai"],
   ["/admin/laporan-tahunan-rektor", "laporan_rektor"],
+  // Pengaturan akun/password: hanya admin utama (modul ini tidak pernah diberikan ke role lain).
+  ["/admin/pengaturan", "pengaturan"],
 ];
 
 export function isMasterAdmin(admin: AccessSubject): boolean {

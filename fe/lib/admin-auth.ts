@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, buildUrl } from "@/lib/api";
+import { ApiError, buildUrl } from "@/lib/api";
 
 export type AdminModule =
   | "beranda"
@@ -9,7 +9,9 @@ export type AdminModule =
   | "alumni"
   | "lpm"
   | "asisten_ai"
-  | "laporan_rektor";
+  | "laporan_rektor"
+  /** Hanya penanda tampilan untuk menu pengaturan akun (khusus admin_utama; backend yang menegakkan). */
+  | "pengaturan";
 
 type AdminIdentity = {
   id: string;
@@ -29,8 +31,8 @@ export type AdminProfile = AdminIdentity & {
 };
 
 export type AdminSession = {
-  token: string;
   expiresAt: string;
+  csrfToken: string;
   admin: AdminProfile;
 };
 
@@ -39,20 +41,28 @@ type ApiEnvelope<T> = {
   message?: string;
   code?: string;
   data?: T;
+  errors?: Array<{ field?: string; message: string }>;
 };
 
 type LoginResponse = {
-  token: string;
-  tokenType: "Bearer";
   expiresAt: string;
+  csrfToken: string;
   admin: AdminIdentity;
 };
 
 type CurrentAdminResponse = {
+  csrfToken: string;
   admin: AdminProfile;
 };
 
-const SESSION_KEY = "webul-admin-session";
+// Sesi login = cookie HttpOnly yang diatur backend (tidak terbaca JavaScript). Yang ada di memori halaman
+// hanya token CSRF (bukan kredensial) untuk header X-CSRF-Token pada request yang mengubah data.
+// Sengaja TIDAK disimpan di localStorage/sessionStorage: dimuat ulang dari server pada setiap muat halaman.
+let csrfToken = "";
+
+export function setAdminCsrfToken(token: string): void {
+  csrfToken = token;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -73,33 +83,37 @@ function isAdminIdentity(value: unknown): value is AdminIdentity {
 
 function isAdminProfile(value: unknown): value is AdminProfile {
   return (
-    isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    typeof value.email === "string" &&
-    typeof value.role === "string" &&
-    typeof value.roleLabel === "string" &&
-    Array.isArray(value.modules) &&
-    value.modules.every((item) => typeof item === "string") &&
-    (typeof value.lastLoginAt === "string" || value.lastLoginAt === null) &&
-    (typeof value.createdAt === "string" || value.createdAt === null)
+    isAdminIdentity(value) &&
+    (typeof (value as AdminProfile).lastLoginAt === "string" || (value as AdminProfile).lastLoginAt === null) &&
+    (typeof (value as AdminProfile).createdAt === "string" || (value as AdminProfile).createdAt === null)
   );
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new ApiError(
-      "Alamat backend belum dikonfigurasi. Isi NEXT_PUBLIC_API_URL pada frontend.",
-      0,
-      "API_NOT_CONFIGURED",
-    );
-  }
+/** Dipanggil saat sesi tidak lagi berlaku di server (401): bersihkan state dan arahkan ke login. */
+const SESSION_EXPIRED_EVENT = "webul-admin-session-expired";
 
+export function notifySessionExpired(): void {
+  csrfToken = "";
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+export function onSessionExpired(listener: () => void): () => void {
+  window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+  return () => window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+}
+
+export async function adminAuthRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(buildUrl(path), {
       cache: "no-store",
+      credentials: "same-origin",
       ...init,
+      headers: {
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+        ...(init.method && init.method !== "GET" ? getAdminAuthorizationHeaders() : {}),
+        ...init.headers,
+      },
     });
   } catch {
     throw new ApiError(
@@ -116,14 +130,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     envelope = null;
   }
 
-  if (
-    !response.ok ||
-    !envelope ||
-    envelope.success !== true ||
-    envelope.data === undefined
-  ) {
+  if (!response.ok || !envelope || envelope.success !== true || envelope.data === undefined) {
+    const details = envelope?.errors?.map((item) => item.message).join(" ");
     throw new ApiError(
-      envelope?.message ?? "Respons backend tidak valid. Silakan coba lagi.",
+      [envelope?.message, details].filter(Boolean).join(": ") ||
+        "Respons backend tidak valid. Silakan coba lagi.",
       response.status,
       envelope?.code ?? "INVALID_API_RESPONSE",
     );
@@ -132,21 +143,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return envelope.data;
 }
 
-export async function authenticateAdmin(
-  email: string,
-  password: string,
-): Promise<AdminSession> {
-  const login = await request<LoginResponse>("/auth/login", {
+export async function authenticateAdmin(email: string, password: string): Promise<AdminSession> {
+  const login = await adminAuthRequest<LoginResponse>("/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
 
   if (
     !isRecord(login) ||
-    typeof login.token !== "string" ||
-    !login.token ||
-    login.tokenType !== "Bearer" ||
+    typeof login.csrfToken !== "string" ||
+    !login.csrfToken ||
     typeof login.expiresAt !== "string" ||
     !Number.isFinite(Date.parse(login.expiresAt)) ||
     !isAdminIdentity(login.admin)
@@ -158,83 +164,117 @@ export async function authenticateAdmin(
     );
   }
 
-  const admin = await verifyAdminSession(login.token);
-  if (
-    admin.id !== login.admin.id ||
-    admin.email.toLowerCase() !== login.admin.email.toLowerCase()
-  ) {
-    throw new ApiError(
-      "Akun tidak memiliki akses administrator.",
-      403,
-      "ADMIN_VERIFICATION_FAILED",
-    );
+  // Verifikasi bahwa cookie sesi benar-benar terpasang dan diterima backend sebelum masuk ke halaman admin.
+  const current = await fetchCurrentAdmin();
+  if (current.admin.id !== login.admin.id) {
+    throw new ApiError("Akun tidak memiliki akses administrator.", 403, "ADMIN_VERIFICATION_FAILED");
   }
 
-  return {
-    token: login.token,
-    expiresAt: login.expiresAt,
-    admin,
-  };
+  return { expiresAt: login.expiresAt, csrfToken: current.csrfToken, admin: current.admin };
 }
 
-export async function verifyAdminSession(token: string): Promise<AdminProfile> {
-  const current = await request<CurrentAdminResponse>("/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-
-  if (!isRecord(current) || !isAdminProfile(current.admin)) {
-    throw new ApiError(
-      "Respons verifikasi administrator tidak sesuai format.",
-      502,
-      "INVALID_ADMIN_RESPONSE",
-    );
+/** Membaca sesi dari server (cookie HttpOnly ikut terkirim otomatis). Juga memperbarui token CSRF di memori. */
+export async function fetchCurrentAdmin(): Promise<{ admin: AdminProfile; csrfToken: string }> {
+  const current = await adminAuthRequest<CurrentAdminResponse>("/auth/me");
+  if (!isRecord(current) || !isAdminProfile(current.admin) || typeof current.csrfToken !== "string") {
+    throw new ApiError("Respons verifikasi administrator tidak sesuai format.", 502, "INVALID_ADMIN_RESPONSE");
   }
-
-  return current.admin;
+  csrfToken = current.csrfToken;
+  return { admin: current.admin, csrfToken: current.csrfToken };
 }
 
-export function storeAdminSession(session: AdminSession): void {
-  if (Date.parse(session.expiresAt) <= Date.now()) {
-    throw new ApiError("Sesi login telah berakhir. Silakan masuk kembali.", 401, "TOKEN_EXPIRED");
-  }
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-}
-
-export function getAdminSession(): AdminSession | null {
-  const stored = sessionStorage.getItem(SESSION_KEY);
-  if (!stored) return null;
-
+/** Keluar: backend mencabut sesi (baris database) lalu menghapus cookie. Gagal jaringan tetap membersihkan state lokal. */
+export async function logoutAdmin(): Promise<void> {
   try {
-    const session = JSON.parse(stored) as AdminSession;
-    if (
-      typeof session.token !== "string" ||
-      !session.token ||
-      typeof session.expiresAt !== "string" ||
-      Date.parse(session.expiresAt) <= Date.now() ||
-      !isAdminProfile(session.admin)
-    ) {
-      clearAdminSession();
-      return null;
-    }
-    return session;
-  } catch {
-    clearAdminSession();
-    return null;
+    await adminAuthRequest<Record<string, never>>("/auth/logout", { method: "POST", body: "{}" });
+  } catch (error) {
+    // 401 = sesi sudah tidak berlaku (sama dengan sudah keluar). Error lain dilempar agar UI bisa memberi tahu.
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
+  } finally {
+    csrfToken = "";
   }
 }
 
+/** Header untuk request admin: token CSRF (cookie sesi dikirim otomatis oleh browser). */
 export function getAdminAuthorizationHeaders(): Record<string, string> {
-  const session = getAdminSession();
-  return session ? { Authorization: `Bearer ${session.token}` } : {};
+  return csrfToken ? { "X-CSRF-Token": csrfToken } : {};
 }
 
-/** Memperbarui profil di sesi (mis. role/modul berubah di server) tanpa mengganti token. */
-export function updateStoredAdmin(admin: AdminProfile): void {
-  const session = getAdminSession();
-  if (!session) return;
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, admin }));
+// ---- Pengelolaan akun & password (khusus admin_utama; backend menolak role lain dengan 403) ----
+
+export type AdminAccount = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  roleLabel: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  passwordChangedAt: string | null;
+  isSelf: boolean;
+  canManagePassword: boolean;
+};
+
+export async function listAdminAccounts(): Promise<AdminAccount[]> {
+  const data = await adminAuthRequest<{ accounts: AdminAccount[] }>("/admin/admin-accounts");
+  return data.accounts;
 }
 
-export function clearAdminSession(): void {
-  sessionStorage.removeItem(SESSION_KEY);
+export async function setAdminPassword(
+  id: string,
+  newPassword: string,
+  confirmPassword: string,
+): Promise<void> {
+  await adminAuthRequest(`/admin/admin-accounts/${encodeURIComponent(id)}/password`, {
+    method: "PUT",
+    body: JSON.stringify({ newPassword, confirmPassword }),
+  });
+}
+
+/** Password sementara hanya ada di respons ini. Jangan disimpan di storage. */
+export async function createTemporaryAdminPassword(id: string): Promise<string> {
+  const data = await adminAuthRequest<{ temporaryPassword: string }>(
+    `/admin/admin-accounts/${encodeURIComponent(id)}/temporary-password`,
+    { method: "POST", body: "{}" },
+  );
+  return data.temporaryPassword;
+}
+
+export async function changeOwnAdminPassword(
+  currentPassword: string,
+  newPassword: string,
+  confirmPassword: string,
+): Promise<void> {
+  await adminAuthRequest("/admin/admin-accounts/me/password", {
+    method: "PUT",
+    body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+  });
+  csrfToken = "";
+}
+
+/**
+ * Memantau SEMUA panggilan fetch ke /api/admin/* dan /api/auth/me selama shell admin aktif: bila server menjawab
+ * 401 (sesi dicabut/kedaluwarsa/akun nonaktif), sesi dianggap berakhir dan pengguna dialihkan ke login.
+ * Hanya membaca status; body respons tidak disentuh.
+ */
+export function installSessionExpiryWatcher(): () => void {
+  const originalFetch = window.fetch;
+  window.fetch = async (...args: Parameters<typeof fetch>) => {
+    const response = await originalFetch(...args);
+    if (response.status === 401) {
+      const input = args[0];
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const path = new URL(url, window.location.origin);
+      if (
+        path.origin === window.location.origin &&
+        (path.pathname.startsWith("/api/admin/") || path.pathname === "/api/auth/me")
+      ) {
+        notifySessionExpired();
+      }
+    }
+    return response;
+  };
+  return () => {
+    window.fetch = originalFetch;
+  };
 }

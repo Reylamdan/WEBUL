@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Open_Sans } from "next/font/google";
-import { AdminShell } from "@/components/admin";
 import "./admin.css";
 
 // Open Sans dipakai di seluruh area admin (termasuk halaman login).
@@ -23,7 +22,7 @@ export default function AdminLayout({
 }) {
   return (
     <div className={`admin-app ${openSans.variable}`}>
-      <AdminShell>{children}</AdminShell>
+      {children}
     </div>
   );
 }

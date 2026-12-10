@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import {
-  clearAdminSession,
-  getAdminSession,
-  updateStoredAdmin,
-  verifyAdminSession,
+  fetchCurrentAdmin,
+  installSessionExpiryWatcher,
+  notifySessionExpired,
+  onSessionExpired,
+  setAdminCsrfToken,
   type AdminProfile,
 } from "@/lib/admin-auth";
 import { canAccessPath, getHomePath } from "@/lib/admin-access";
@@ -16,17 +17,35 @@ import { AdminSidebar } from "./admin-sidebar";
 import { AdminFooter } from "./admin-footer";
 import { AdminGate } from "./admin-gate";
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+// Cek ulang sesi ke server secara berkala dan saat tab kembali aktif (sesi bisa dicabut dari tempat lain).
+const RECHECK_MS = 60_000;
+
+/**
+ * Shell admin. Sesi SUDAH diverifikasi server (layout (panel) + proxy.ts) sebelum komponen ini dirender;
+ * profil admin dan token CSRF datang dari server sebagai props. Tidak ada token di sessionStorage/localStorage.
+ * Pengalihan di sini hanya untuk kenyamanan UI; penegak akses sebenarnya adalah server dan backend.
+ */
+export function AdminShell({
+  admin: initialAdmin,
+  csrfToken,
+  children,
+}: {
+  admin: AdminProfile;
+  csrfToken: string;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Sidebar desktop bisa diciutkan menjadi hanya ikon; pilihan diingat per browser.
   const [collapsed, setCollapsed] = useState(false);
-  const [isAuthorized, setIsAuthorized] = useState(true);
-  // Profil admin dibaca dari sesi setelah mount (sessionStorage tidak ada di server).
-  const [admin, setAdmin] = useState<AdminProfile | null>(null);
+  const [admin, setAdmin] = useState<AdminProfile>(initialAdmin);
+  // Dipasang sebelum anak-anak dirender agar request pertama yang mengubah data sudah membawa token CSRF.
+  useState(() => setAdminCsrfToken(csrfToken));
 
-  const verifiedRef = useRef(false);
+  useEffect(() => {
+    setAdminCsrfToken(csrfToken);
+  }, [csrfToken]);
 
   useEffect(() => {
     try {
@@ -59,82 +78,58 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Sesi berakhir (401 dari server mana pun) -> kembali ke login. Navigasi penuh agar semua state memori hilang.
   useEffect(() => {
-    if (pathname === "/admin/login") return;
+    const uninstall = installSessionExpiryWatcher();
+    const off = onSessionExpired(() => {
+      window.location.href = "/admin/login?reason=expired";
+    });
+    return () => {
+      off();
+      uninstall();
+    };
+  }, []);
 
-    const session = getAdminSession();
-    if (!session) {
-      setIsAuthorized(false);
-      router.replace("/admin/login");
-      return;
-    }
+  // Verifikasi ulang berkala + saat tab aktif lagi. Role/modul bisa berubah di server sejak login.
+  useEffect(() => {
+    let cancelled = false;
 
-    setIsAuthorized(true);
-    setAdmin(session.admin);
+    const recheck = async () => {
+      try {
+        const current = await fetchCurrentAdmin();
+        if (cancelled) return;
+        if (current.admin.id !== initialAdmin.id) {
+          notifySessionExpired();
+          return;
+        }
+        setAdmin(current.admin);
+      } catch (error) {
+        // 401 sudah ditangani watcher. Gangguan jaringan sementara diabaikan (percobaan berikutnya menyusul).
+        if (error instanceof ApiError && error.status === 403) notifySessionExpired();
+      }
+    };
 
-    // Role tidak boleh membuka halaman di luar modulnya: alihkan ke halaman awal role tersebut.
-    // (Backend tetap menolak 403; ini supaya admin tidak melihat halaman yang tidak bisa dipakai.)
-    if (pathname === "/admin" || !canAccessPath(session.admin, pathname)) {
-      router.replace(getHomePath(session.admin));
-      return;
-    }
+    const timer = window.setInterval(recheck, RECHECK_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void recheck();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [initialAdmin.id]);
 
-    // Verifikasi sesi ke backend di background (cukup sekali per session load)
-    if (!verifiedRef.current) {
-      verifiedRef.current = true;
-      verifyAdminSession(session.token)
-        .then((admin) => {
-          if (
-            admin.id !== session.admin.id ||
-            admin.email.toLowerCase() !== session.admin.email.toLowerCase()
-          ) {
-            clearAdminSession();
-            router.replace("/admin/login");
-            return;
-          }
-          // Role/modul bisa berubah di server sejak login: pakai yang terbaru.
-          updateStoredAdmin(admin);
-          setAdmin(admin);
-          if (!canAccessPath(admin, pathname)) {
-            router.replace(getHomePath(admin));
-          }
-        })
-        .catch((error: unknown) => {
-          if (
-            error instanceof ApiError &&
-            (error.status === 401 || error.status === 403)
-          ) {
-            clearAdminSession();
-            router.replace("/admin/login");
-            return;
-          }
-          // Role/modul bisa berubah di server sejak login: pakai yang terbaru.
-          updateStoredAdmin(admin);
-          setAdmin(admin);
-          if (!canAccessPath(admin, pathname)) {
-            router.replace(getHomePath(admin));
-          }
-        });
-    }
-  }, [pathname, router]);
+  const allowed = pathname !== "/admin" && canAccessPath(admin, pathname);
 
-    if (pathname === "/admin/login") {
-    return (
-      <>
-        <AdminGate />
-        {children}
-      </>
-    );
-  }
+  // Role tidak boleh membuka halaman di luar modulnya: alihkan ke halaman awal role tersebut.
+  useEffect(() => {
+    if (!allowed) router.replace(getHomePath(admin));
+  }, [allowed, admin, router]);
 
-  // Jika tidak ada session / belum login, jangan render layout admin (langsung redirect)
-  if (isAuthorized === false) {
-    return <AdminGate />;
-  }
-
-  // Sesi belum terbaca, atau halaman ini bukan hak role admin ini (sedang dialihkan):
-  // jangan tampilkan menu maupun isi halaman.
-  if (!admin || pathname === "/admin" || !canAccessPath(admin, pathname)) {
+  // Halaman bukan hak role ini (sedang dialihkan): jangan tampilkan menu maupun isi halaman.
+  if (!allowed) {
     return <AdminGate />;
   }
 

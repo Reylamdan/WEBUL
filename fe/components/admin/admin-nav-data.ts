@@ -274,4 +274,24 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
     ],
   },
+  {
+    groupTitle: "Pengaturan Akun",
+    module: "pengaturan",
+    items: [
+      {
+        id: "akun-admin",
+        label: "Akun & Password Admin",
+        href: "/admin/pengaturan/akun-admin",
+        icon: "users",
+        section: "Pengaturan Akun",
+      },
+      {
+        id: "password-saya",
+        label: "Ubah Password Saya",
+        href: "/admin/pengaturan/password-saya",
+        icon: "settings",
+        section: "Pengaturan Akun",
+      },
+    ],
+  },
 ];

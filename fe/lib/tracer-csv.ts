@@ -1,6 +1,13 @@
-import type { TracerAnswersInput } from "./tracer-admin-api";
-
 // Pembaca CSV untuk import data responden Tracer Study. Berjalan di browser; hasilnya divalidasi ulang oleh backend.
+// Tipe jawaban mentah (sesuai kolom CSV). Didefinisikan lokal agar modul tidak bergantung pada API admin.
+
+export interface TracerAnswersInput {
+  studyProgram: string | null;
+  f8: number;
+  f14: number | null;
+  f502: number | null;
+  f505: number | null;
+}
 
 export const IMPORT_MAX_ROWS = 2000;
 const MAX_REPORTED_ERRORS = 10;
