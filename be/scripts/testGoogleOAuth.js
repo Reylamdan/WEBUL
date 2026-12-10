@@ -15,6 +15,7 @@ process.env.NODE_ENV = "test";
 process.env.SUPABASE_URL = "https://fake-project.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "fake-service-role-key";
 process.env.JWT_SECRET = "test-secret-".padEnd(48, "x");
+require("./lib/legacyBearerShim"); // adapter tes: Bearer lama -> cookie sesi (lihat berkas itu)
 process.env.FRONTEND_URL = "http://localhost:3000,https://www.lia.example";
 // Isolasi: dotenv TIDAK menimpa variabel yang sudah ada (walau kosong). Semua variabel Google dikosongkan di sini agar
 // isi .env ASLI Anda (jika ada) tidak ikut memengaruhi pengujian; tiap bagian mengisi sendiri yang dibutuhkan.

@@ -1,10 +1,10 @@
-const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { hashPassword, comparePassword } = require("../utils/password");
-const { signAdminToken } = require("../utils/token");
+const { setSessionCookie, clearSessionCookie } = require("../utils/cookies");
+const { createSession, revokeSession } = require("../services/adminSessionService");
 const { getRoleModules, getRoleLabel } = require("../config/adminRoles");
 
 // Bentuk data admin untuk FE: role + modul yang boleh diakses (dipakai FE untuk menyaring menu sidebar).
@@ -19,13 +19,16 @@ const accessInfo = (role) => ({
 // supaya penyerang tidak bisa menebak email mana yang valid dari kecepatan respons.
 const dummyHashPromise = hashPassword(crypto.randomBytes(16).toString("hex"));
 
+const noStore = (res) => res.set({ "Cache-Control": "no-store", Pragma: "no-cache" });
+
 // POST /api/auth/login  (body sudah divalidasi dan dinormalisasi oleh middleware validate)
+// JWT TIDAK dikirim di body: hanya lewat cookie HttpOnly.
 const login = async (req, res) => {
   const { email, password } = req.body;
 
   const { data: admin, error } = await supabase
     .from("admins")
-    .select("id, name, email, role, password_hash, is_active")
+    .select("id, name, email, role, password_hash, is_active, session_version")
     .eq("email", email)
     .maybeSingle();
 
@@ -50,16 +53,16 @@ const login = async (req, res) => {
     console.error(`[DB] login: gagal memperbarui last_login_at: ${updateError.message}`);
   }
 
-  const token = signAdminToken(admin);
-  const { exp } = jwt.decode(token);
+  const session = await createSession(admin, req.headers["user-agent"]);
+  setSessionCookie(res, session.token);
+  noStore(res);
 
   return res.json({
     success: true,
     message: "Login berhasil",
     data: {
-      token,
-      tokenType: "Bearer",
-      expiresAt: new Date(exp * 1000).toISOString(),
+      expiresAt: session.expiresAt,
+      csrfToken: session.csrfToken,
       admin: { id: admin.id, name: admin.name, email: admin.email, ...accessInfo(admin.role) },
     },
   });
@@ -67,10 +70,19 @@ const login = async (req, res) => {
 
 // GET /api/auth/me  (req.admin diisi oleh middleware requireAdmin)
 const me = async (req, res) => {
+  noStore(res);
   return res.json({
     success: true,
-    data: { admin: { ...req.admin, ...accessInfo(req.admin.role) } },
+    data: { csrfToken: req.session.csrfToken, admin: { ...req.admin, ...accessInfo(req.admin.role) } },
   });
 };
 
-module.exports = { login, me };
+// POST /api/auth/logout  (requireAdmin + CSRF): mencabut sesi di server lalu menghapus cookie.
+const logout = async (req, res) => {
+  await revokeSession(req.session.id, "logout");
+  clearSessionCookie(res);
+  noStore(res);
+  return res.json({ success: true, message: "Anda telah keluar", data: {} });
+};
+
+module.exports = { login, me, logout, accessInfo };

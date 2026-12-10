@@ -66,6 +66,56 @@ const loginLimiter = rateLimit({
   },
 });
 
+// Pembatas login per AKUN (email), terpisah dari per-IP. Berguna karena di balik proxy (mis. proxy Next.js)
+// semua klien bisa tampak berasal dari satu IP bila TRUST_PROXY belum diatur. Dipasang SETELAH validate.
+const loginAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `login:${String((req.body && req.body.email) || "")}`,
+  validate: { keyGeneratorIpFallback: false },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Terlalu banyak percobaan login gagal, coba lagi dalam 15 menit",
+    code: "TOO_MANY_LOGIN_ATTEMPTS",
+  },
+});
+
+// Pembatas pengelolaan password oleh admin utama (per akun admin yang login).
+const adminPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => `pwadmin:${req.admin.id}`,
+  validate: { keyGeneratorIpFallback: false },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Terlalu banyak permintaan pengelolaan password, coba lagi beberapa saat lagi",
+    code: "TOO_MANY_PASSWORD_REQUESTS",
+  },
+});
+
+// Ganti password sendiri: percobaan GAGAL (password lama salah) dibatasi agar sesi curian tidak bisa menebak.
+const passwordFailureLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  // Hanya percobaan dengan password lama SALAH yang dihitung (ditandai controller lewat res.locals.passwordFailed).
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.locals.passwordFailed !== true,
+  keyGenerator: (req) => `pwself:${req.admin.id}`,
+  validate: { keyGeneratorIpFallback: false },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Terlalu banyak percobaan ubah password, coba lagi dalam 15 menit",
+    code: "TOO_MANY_PASSWORD_ATTEMPTS",
+  },
+});
+
 // Pembatas endpoint OAuth Google Drive.
 // Limit dihitung bersama untuk connect + callback + disconnect dari satu IP (satu percobaan koneksi = 2 request).
 // 10 terlalu ketat: admin yang mengulang koneksi saat menyiapkan OAuth cepat terkena 429.
@@ -96,6 +146,9 @@ const videoUploadLimiter = rateLimit({
 
 module.exports = {
   loginLimiter,
+  loginAccountLimiter,
+  adminPasswordLimiter,
+  passwordFailureLimiter,
   coverUploadLimiter,
   documentUploadLimiter,
   regulationUploadLimiter,

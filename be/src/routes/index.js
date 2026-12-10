@@ -1,6 +1,7 @@
 const express = require("express");
 const healthRoutes = require("./healthRoutes");
 const authRoutes = require("./authRoutes");
+const adminAccountRoutes = require("./adminAccountRoutes");
 const adminNewsRoutes = require("./adminNewsRoutes");
 const adminAnnouncementRoutes = require("./adminAnnouncementRoutes");
 const publicAnnouncementRoutes = require("./publicAnnouncementRoutes");
@@ -65,6 +66,8 @@ const router = express.Router();
 // Dipasang di app.js dengan prefix /api
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
+// Pengelolaan akun & password admin (khusus admin_utama)
+router.use("/admin/admin-accounts", adminAccountRoutes);
 
 router.use("/admin/news", adminNewsRoutes);
 router.use("/admin/announcements", adminAnnouncementRoutes);

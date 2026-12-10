@@ -31,7 +31,8 @@
     "test:tracer-study-admin": "node scripts/testTracerStudyAdmin.js",
     "drive:check": "node scripts/checkGoogleDrive.js",
     "oauth:check": "node scripts/checkGoogleDrive.js",
-    "drive:cleanup": "node scripts/cleanupDriveOrphans.js"
+    "drive:cleanup": "node scripts/cleanupDriveOrphans.js",
+    "test:admin-auth": "node scripts/testAdminAuth.js"
   },
   "keywords": [],
   "author": "",

@@ -13,6 +13,11 @@ const errorHandler = require("./src/middleware/errorHandler");
 const app = express();
 
 app.disable("x-powered-by");
+
+// trust proxy HANYA bila TRUST_PROXY diisi (jumlah hop tepercaya). Default mati karena hosting belum ditentukan.
+if (env.trustProxy !== false) {
+  app.set("trust proxy", env.trustProxy);
+}
 app.use(helmet());
 
 app.use(
@@ -26,7 +31,9 @@ app.use(
       return callback(null, false);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+    // Cookie sesi HttpOnly dikirim lintas origin hanya untuk origin yang terdaftar di FRONTEND_URL.
+    credentials: true,
     // Agar pembaca PDF berbasis fetch (lintas origin) bisa memakai Range & membaca nama file dokumen.
     exposedHeaders: ["Content-Disposition", "Content-Length", "Content-Range", "Accept-Ranges", "ETag"],
   })
@@ -57,6 +64,12 @@ app.get("/", (req, res) => {
     success: true,
     message: "API Universitas LIA berjalan",
   });
+});
+
+// Respons autentikasi/pengelolaan akun tidak boleh disimpan cache (browser maupun proxy).
+app.use(["/api/auth", "/api/admin/admin-accounts"], (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
 });
 
 app.use("/api", routes);

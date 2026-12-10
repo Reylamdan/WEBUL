@@ -65,6 +65,13 @@ const ROLES = Object.freeze({
   },
 });
 
+// Tingkat hak untuk aturan pengelolaan akun: pelaku hanya boleh mengelola akun yang tingkatnya LEBIH RENDAH.
+// Akun sederajat (sesama admin_utama) tidak boleh saling mengubah password, hanya milik sendiri lewat password lama.
+const roleRank = (role) => (isValidRole(role) ? (ROLES[role].master ? 100 : 10) : 0);
+
+const canManageAccount = (actorRole, targetRole) =>
+  isMasterRole(actorRole) && roleRank(actorRole) > roleRank(targetRole);
+
 const ROLE_KEYS = Object.freeze(Object.keys(ROLES));
 const MASTER_ROLE = "admin_utama";
 
@@ -91,4 +98,6 @@ module.exports = {
   getRoleModules,
   hasModuleAccess,
   getRoleLabel,
+  roleRank,
+  canManageAccount,
 };

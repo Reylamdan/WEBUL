@@ -26,6 +26,7 @@ const BASE_ENV = {
   GEMINI_MODEL: "",
 };
 Object.assign(process.env, BASE_ENV);
+require("./lib/legacyBearerShim"); // adapter tes: Bearer lama -> cookie sesi (lihat berkas itu)
 
 const assert = require("node:assert/strict");
 const http = require("node:http");
@@ -161,7 +162,7 @@ const fakeSleep = () => {
 // ---------- Supabase palsu di memori ----------
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const NEWS_ID = "11111111-1111-4111-8111-111111111111";
-const db = { admins: [], news: [], announcements: [], content_translations: [] };
+const db = { admins: [], admin_sessions: [], news: [], announcements: [], content_translations: [] };
 
 class FakeQuery {
   constructor(table) {
@@ -175,6 +176,9 @@ class FakeQuery {
   select() { return this; }
   eq(col, val) { this.filters.push((r) => r[col] === val); return this; }
   in(col, arr) { this.filters.push((r) => arr.includes(r[col])); return this; }
+  is(col, val) { this.filters.push((r) => (r[col] ?? null) === val); return this; }
+  insert(row) { this.op = "insert"; this.payload = row; return this; }
+  update(row) { this.op = "update"; this.payload = row; return this; }
   lte(col, val) { this.filters.push((r) => r[col] <= val); return this; }
   order() { return this; }
   limit() { return this; }
@@ -194,6 +198,12 @@ class FakeQuery {
       if (existing) Object.assign(existing, this.payload, { updated_at: now });
       else rows.push({ id: `tr-${rows.length + 1}`, created_at: now, updated_at: now, ...this.payload });
       result = [rows.find((r) => keys.every((k) => r[k] === this.payload[k]))];
+    } else if (this.op === "insert") {
+      rows.push({ ...this.payload });
+      result = [rows[rows.length - 1]];
+    } else if (this.op === "update") {
+      result = match();
+      for (const r of result) Object.assign(r, this.payload);
     } else if (this.op === "delete") {
       result = match();
       db[this.table] = rows.filter((r) => !result.includes(r));
@@ -225,6 +235,7 @@ const resetDb = () => {
       author: { name: "Admin Uji" },
     },
   ];
+  db.admin_sessions = [];
   db.announcements = [];
   db.content_translations = [];
 };

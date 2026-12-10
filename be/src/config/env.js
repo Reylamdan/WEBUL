@@ -81,6 +81,48 @@ if (!/^[1-9]\d*[mhd]$/.test(jwtExpiresIn)) {
   errors.push("JWT_EXPIRES_IN tidak valid (contoh: 30m, 8h, atau 7d).");
 }
 
+// ---------- SESI ADMIN (cookie HttpOnly) ----------
+// Masa berlaku cookie dan JWT sama dengan JWT_EXPIRES_IN (jam/hari/menit -> detik).
+const sessionTtlSeconds =
+  Number(jwtExpiresIn.slice(0, -1)) * { m: 60, h: 3600, d: 86400 }[jwtExpiresIn.slice(-1)];
+
+const SAME_SITE_VALUES = ["lax", "strict", "none"];
+const sessionCookieSameSite = (read("SESSION_COOKIE_SAMESITE") || "lax").toLowerCase();
+if (!SAME_SITE_VALUES.includes(sessionCookieSameSite)) {
+  errors.push(`SESSION_COOKIE_SAMESITE tidak valid (pilihan: ${SAME_SITE_VALUES.join(", ")}).`);
+}
+
+// Secure wajib di production. Di luar production default-nya mati agar cookie bekerja di http://localhost.
+const rawCookieSecure = read("SESSION_COOKIE_SECURE").toLowerCase();
+if (rawCookieSecure && !["true", "false"].includes(rawCookieSecure)) {
+  errors.push("SESSION_COOKIE_SECURE harus true atau false.");
+}
+const sessionCookieSecure = rawCookieSecure ? rawCookieSecure === "true" : isProduction;
+if (isProduction && !sessionCookieSecure) {
+  errors.push("SESSION_COOKIE_SECURE tidak boleh false saat NODE_ENV=production.");
+}
+if (sessionCookieSameSite === "none" && !sessionCookieSecure) {
+  errors.push("SESSION_COOKIE_SAMESITE=none mensyaratkan SESSION_COOKIE_SECURE=true.");
+}
+
+// ---------- TRUST_PROXY ----------
+// Hosting belum ditentukan, jadi default-nya MATI. "true" ditolak karena membuat X-Forwarded-For dari
+// siapa pun dipercaya (IP bisa dipalsukan -> rate limit bisa dilewati). Isi dengan JUMLAH hop proxy tepercaya
+// (mis. 1) atau nilai khusus Express: loopback, linklocal, uniquelocal.
+const rawTrustProxy = read("TRUST_PROXY").toLowerCase();
+let trustProxy = false;
+if (rawTrustProxy && rawTrustProxy !== "false") {
+  if (/^\d+$/.test(rawTrustProxy) && Number(rawTrustProxy) >= 1 && Number(rawTrustProxy) <= 10) {
+    trustProxy = Number(rawTrustProxy);
+  } else if (["loopback", "linklocal", "uniquelocal"].includes(rawTrustProxy)) {
+    trustProxy = rawTrustProxy;
+  } else {
+    errors.push(
+      'TRUST_PROXY tidak valid. Isi jumlah hop proxy tepercaya (1-10) atau loopback/linklocal/uniquelocal; "true" tidak diizinkan.'
+    );
+  }
+}
+
 // ---------- GEMINI ----------
 const geminiApiKey = read("GEMINI_API_KEY");
 const geminiModel = read("GEMINI_MODEL");
@@ -426,6 +468,15 @@ module.exports = Object.freeze({
 
   jwtSecret,
   jwtExpiresIn,
+
+  trustProxy,
+  session: Object.freeze({
+    // Awalan __Host- mewajibkan Secure, Path=/ dan tanpa Domain, sehingga cookie tidak bisa ditimpa subdomain lain.
+    cookieName: sessionCookieSecure ? "__Host-lia_admin_session" : "lia_admin_session",
+    cookieSecure: sessionCookieSecure,
+    cookieSameSite: sessionCookieSameSite,
+    ttlSeconds: sessionTtlSeconds,
+  }),
 
   geminiApiKey,
   geminiModel,
