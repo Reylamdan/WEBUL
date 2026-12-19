@@ -32,7 +32,10 @@
     "drive:check": "node scripts/checkGoogleDrive.js",
     "oauth:check": "node scripts/checkGoogleDrive.js",
     "drive:cleanup": "node scripts/cleanupDriveOrphans.js",
-    "test:admin-auth": "node scripts/testAdminAuth.js"
+    "test:admin-auth": "node scripts/testAdminAuth.js",
+    "test:cms": "node scripts/testCmsPages.js",
+    "smoke:cms": "node scripts/smokeCms.js",
+    "seed:cms-demo": "node scripts/seedCmsDemo.js"
   },
   "keywords": [],
   "author": "",

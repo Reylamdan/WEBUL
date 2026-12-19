@@ -60,6 +60,8 @@ const adminTracerStudyRoutes = require("./adminTracerStudyRoutes");
 const googleOAuthRoutes = require("./googleOAuthRoutes");
 const adminVideoRoutes = require("./adminVideoRoutes");
 const publicVideoRoutes = require("./publicVideoRoutes");
+const adminCmsRoutes = require("./adminCmsRoutes");
+const publicCmsRoutes = require("./publicCmsRoutes");
 
 const router = express.Router();
 
@@ -183,5 +185,11 @@ router.use("/tracer-study", publicTracerStudyRoutes);
 
 // Tracer Study khusus admin (data responden, import)
 router.use("/admin/tracer-study", adminTracerStudyRoutes);
+
+// CMS: halaman kustom buatan admin utama + menu dinamis.
+// Admin (khusus admin_utama): /api/admin/cms/pages, /api/admin/cms/menu
+// Publik (hanya halaman published): /api/pages/:slug dan /api/menu
+router.use("/admin/cms", adminCmsRoutes);
+router.use(publicCmsRoutes);
 
 module.exports = router;

@@ -25,6 +25,10 @@ const buildFacilityImagePath = (facilityId, extension) =>
 const buildHomepageImagePath = (photoId, extension) =>
   `homepage/${photoId}/${crypto.randomUUID()}.${extension}`;
 
+// Gambar halaman CMS buatan admin utama. Pageid dipakai agar objek mudah dilacak per halaman.
+const buildCmsImagePath = (pageId, extension) =>
+  `cms/${pageId}/${crypto.randomUUID()}.${extension}`;
+
 const getCoverPublicUrl = (coverPath) => {
   if (!coverPath) return null;
   return supabase.storage.from(BUCKET).getPublicUrl(coverPath).data.publicUrl;
@@ -102,6 +106,7 @@ module.exports = {
   buildProfileImagePath,
   buildFacilityImagePath,
   buildHomepageImagePath,
+  buildCmsImagePath,
   getCoverPublicUrl,
   uploadCoverObject,
   removeCoverObject,

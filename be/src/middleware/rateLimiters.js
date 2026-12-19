@@ -144,6 +144,37 @@ const videoUploadLimiter = rateLimit({
   },
 });
 
+// Pembatas perubahan data CMS (halaman, menu). Per admin; request baca (GET) tidak dihitung.
+const cmsWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 600,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: (req) => req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS",
+  keyGenerator: (req) => `cmswrite:${req.admin.id}`,
+  validate: { keyGeneratorIpFallback: false },
+  message: {
+    success: false,
+    message: "Terlalu banyak perubahan, coba lagi dalam beberapa menit",
+    code: "TOO_MANY_CMS_WRITES",
+  },
+});
+
+// Pembatas unggah gambar halaman CMS. Per admin.
+const cmsMediaUploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => `cmsmedia:${req.admin.id}`,
+  validate: { keyGeneratorIpFallback: false },
+  message: {
+    success: false,
+    message: "Terlalu banyak unggah gambar, coba lagi dalam 15 menit",
+    code: "TOO_MANY_CMS_UPLOADS",
+  },
+});
+
 module.exports = {
   loginLimiter,
   loginAccountLimiter,
@@ -155,4 +186,6 @@ module.exports = {
   fileStreamLimiter,
   googleOAuthLimiter,
   videoUploadLimiter,
+  cmsWriteLimiter,
+  cmsMediaUploadLimiter,
 };

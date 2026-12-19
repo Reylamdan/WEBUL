@@ -17,6 +17,7 @@ const likeToRegExp = (pattern) => {
 };
 
 const UNIQUE = {
+  cms_menu_items: (r) => r.builtin_key || Symbol("tanpa-key"),
   banpt_regulations: (r) => `${r.regulation_number}|${r.regulation_year}`,
   accreditation_study_programs: (r) => [r.program_name, r.education_level, r.sk_number].map((v) => String(v).trim().toLowerCase()).join("|"),
   accreditation_institutions: (r) => String(r.sk_number).trim().toLowerCase(),
@@ -58,15 +59,27 @@ const createFakeSupabase = () => {
       const match = () => rows.filter((r) => this.filters.every((f) => f(r)));
       let result; let count;
       if (this.op === "insert") {
-        const now = uniqueNow();
-        const row = { id: crypto.randomUUID(), created_at: now, updated_at: now, ...this.payload };
+        // payload bisa satu objek atau array (insert massal, satu perintah seperti PostgREST)
+        const payloads = Array.isArray(this.payload) ? this.payload : [this.payload];
         const key = UNIQUE[this.table];
-        if (key && rows.some((r) => key(r) === key(row))) return { data: null, error: { code: "23505", message: "dup" } };
-        rows.push(row); result = [row];
+        const batch = payloads.map((p) => { const now = uniqueNow(); return { id: crypto.randomUUID(), created_at: now, updated_at: now, ...p }; });
+        for (let i = 0; i < batch.length; i += 1) {
+          if (key && (rows.some((r) => key(r) === key(batch[i])) || batch.slice(0, i).some((r) => key(r) === key(batch[i])))) return { data: null, error: { code: "23505", message: "dup" } };
+        }
+        rows.push(...batch); result = batch;
       } else if (this.op === "update") {
         result = match(); for (const r of result) Object.assign(r, this.payload, { updated_at: uniqueNow() });
       } else if (this.op === "delete") {
-        result = match(); db[this.table] = rows.filter((r) => !result.includes(r));
+        result = match();
+        // ON DELETE CASCADE untuk induk menu (cms_menu_items.parent_id -> id), seperti di database sebenarnya
+        if (this.table === "cms_menu_items") {
+          const doomed = new Set(result.map((r) => r.id));
+          let grew = true;
+          while (grew) { grew = false; for (const r of rows) { if (r.parent_id && doomed.has(r.parent_id) && !doomed.has(r.id)) { doomed.add(r.id); grew = true; } } }
+          db[this.table] = rows.filter((r) => !doomed.has(r.id));
+        } else {
+          db[this.table] = rows.filter((r) => !result.includes(r));
+        }
       } else {
         result = [...match()]; count = result.length;
         for (const { col, asc } of [...this.orders].reverse()) {
