@@ -8,11 +8,14 @@ import { Icon } from "@/components/icons";
 import { GlobalSearch, SearchToggle } from "@/components/search/global-search";
 import { SiteTranslator } from "@/components/site-translator";
 import { useContentLang } from "@/lib/content-language";
+import { useCmsNavigation } from "@/lib/cms-menu";
 
 export type MenuNode = {
   id: string;
   label: string;
   href?: string;
+  // Hanya diisi untuk menu buatan admin (CMS): buka tautan di tab baru.
+  newTab?: boolean;
   children?: MenuNode[];
 };
 
@@ -20,8 +23,12 @@ export type NavItem = {
   id: string;
   label: string;
   href?: string;
+  newTab?: boolean;
   items?: MenuNode[];
 };
+
+const newTabProps = (newTab?: boolean) =>
+  newTab ? ({ target: "_blank", rel: "noopener noreferrer" } as const) : {};
 
 export const globalNavigation: NavItem[] = [
   {
@@ -324,6 +331,7 @@ export function GlobalDropdownMenu({
 }) {
   function resolveHref(href?: string) {
     if (!href) return "#";
+    if (/^https?:\/\//i.test(href)) return href;
     if (href.startsWith("/")) return href;
     if (pathname === "/") return href;
     return `/${href}`;
@@ -376,6 +384,7 @@ export function GlobalDropdownMenu({
                   aria-current={pathname === resolveHref(item.href) ? "page" : undefined}
                   className={`menu-link-label${isNodeActive(item) ? " is-active" : ""}`}
                   href={resolveHref(item.href)}
+                  {...newTabProps(item.newTab)}
                   onClick={onNavigate}
                 >
                   {item.label}
@@ -398,6 +407,7 @@ export function GlobalDropdownMenu({
               aria-current={pathname === resolveHref(item.href) ? "page" : undefined}
               className={`menu-link${isNodeActive(item) ? " is-active" : ""}`}
               href={resolveHref(item.href)}
+              {...newTabProps(item.newTab)}
               onClick={onNavigate}
             >
               {item.label}
@@ -420,6 +430,8 @@ export function GlobalDropdownMenu({
 
 export function SiteHeader() {
   const pathname = usePathname();
+  // Menu bawaan + menu buatan admin utama (CMS). Bila backend tak terjangkau, hanya menu bawaan.
+  const navigation = useCmsNavigation(globalNavigation);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lang, setLang] = useContentLang();
@@ -478,6 +490,7 @@ export function SiteHeader() {
 
   function resolveHref(href?: string) {
     if (!href) return "#";
+    if (/^https?:\/\//i.test(href)) return href;
     if (href.startsWith("/")) return href;
     if (pathname === "/") return href;
     return `/${href}`;
@@ -601,7 +614,7 @@ export function SiteHeader() {
           }}
           ref={navRef}
         >
-          {globalNavigation.map((item) => {
+          {navigation.map((item) => {
             const isActive = isItemActive(item);
             return (
               <div
@@ -633,6 +646,7 @@ export function SiteHeader() {
                     <Link
                       className="nav-trigger-link"
                       href={resolveHref(item.href)}
+                      {...newTabProps(item.newTab)}
                       onClick={() => {
                         setMobileMenuOpen(false);
                         setActiveMenu(null);
@@ -654,6 +668,7 @@ export function SiteHeader() {
                   <Link
                     className="nav-trigger"
                     href={resolveHref(item.href ?? "#kabar")}
+                    {...newTabProps(item.newTab)}
                     onClick={() => {
                       setMobileMenuOpen(false);
                       setActiveMenu(null);

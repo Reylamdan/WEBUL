@@ -275,6 +275,28 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
+    groupTitle: "Halaman & Menu",
+    // Khusus admin utama: modul "pengaturan" tidak pernah diberikan ke role lain, dan path /admin/halaman-kustom
+    // di luar peta modul sehingga ditolak untuk non-master (lihat lib/admin-access.ts). Backend juga menolak 403.
+    module: "pengaturan",
+    items: [
+      {
+        id: "halaman-kustom",
+        label: "Halaman Kustom",
+        href: "/admin/halaman-kustom",
+        icon: "panel",
+        section: "Halaman & Menu",
+      },
+      {
+        id: "menu-navigasi",
+        label: "Menu Navigasi",
+        href: "/admin/halaman-kustom/menu",
+        icon: "menu",
+        section: "Halaman & Menu",
+      },
+    ],
+  },
+  {
     groupTitle: "Pengaturan Akun",
     module: "pengaturan",
     items: [

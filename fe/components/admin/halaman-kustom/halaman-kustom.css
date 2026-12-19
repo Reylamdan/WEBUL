@@ -1,0 +1,295 @@
+/* Gaya tambahan modul Halaman Kustom (admin). Gaya dasar (aa-*) ada di app/admin/admin.css. */
+
+.cms-modal-backdrop {
+  z-index: 2000;
+}
+
+.cms-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cms-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cms-fieldset {
+  margin: 0;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-sm);
+}
+
+.cms-fieldset legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-ink);
+}
+
+.cms-radio,
+.cms-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cms-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ----- Halaman editor ----- */
+.cms-editor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cms-editor-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.cms-editor-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cms-editor-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cms-editor-path {
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+/* Tinggi kanvas: mengisi sisa layar, tetapi tidak pernah lebih pendek dari 560px. */
+.cms-editor-canvas {
+  height: calc(100dvh - var(--admin-header-h, 64px) - 290px);
+  min-height: 560px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.cms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.cms-toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cms-save-state {
+  margin-right: 4px;
+  font-size: 12.5px;
+  color: var(--admin-muted);
+}
+
+.cms-save-state.is-dirty {
+  color: var(--admin-warning);
+  font-weight: 600;
+}
+
+.cms-problems {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.cms-problems li {
+  margin-bottom: 3px;
+}
+
+/* ----- Kolom kustom di panel kanan editor ----- */
+.cms-image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cms-image-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  max-height: 160px;
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  background: var(--admin-pale);
+  font-size: 13px;
+}
+
+.cms-image-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+
+.cms-image-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+
+.cms-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cms-field-hint {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.cms-richtext-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Penanda blok kosong di pratinjau (tidak ikut tampil di halaman publik) */
+.cms-block-placeholder {
+  margin: 12px auto;
+  width: min(1120px, calc(100% - 48px));
+  padding: 22px 16px;
+  border: 2px dashed #b9c6ce;
+  border-radius: 10px;
+  background: #f6f9fb;
+  color: #5b6e79;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ----- Riwayat versi ----- */
+.cms-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.cms-version-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+}
+
+.cms-version-list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cms-version-list small {
+  color: var(--admin-muted);
+}
+
+/* ----- Menu navigasi ----- */
+.cms-menu-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cms-menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cms-menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.cms-menu-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cms-menu-info small {
+  color: var(--admin-muted);
+  overflow-wrap: anywhere;
+}
+
+.cms-menu-info .cms-menu-warn {
+  color: var(--admin-warning);
+}
+
+.cms-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Placeholder dan jarak kosong di dalam layout (kolom/section) tidak boleh melebar melewati kolomnya */
+.pb-layout .cms-block-placeholder {
+  width: auto;
+  margin: 0;
+}
+
+/* Jarak kosong tidak terlihat di halaman publik; di editor diberi garis putus-putus agar bisa dipilih */
+.cms-spacer-editor {
+  outline: 1px dashed #b9c6ce;
+  outline-offset: -1px;
+  background: repeating-linear-gradient(45deg, transparent 0 6px, rgb(185 198 206 / 0.18) 6px 12px);
+}
+
+/* Label "Bawaan" pada item menu bawaan website di halaman Menu Navigasi */
+.cms-menu-info .aa-badge {
+  margin-left: 6px;
+  vertical-align: middle;
+}
