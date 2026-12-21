@@ -18,6 +18,7 @@
     "test:curriculum": "node scripts/testCurriculum.js",
     "test:registration-periods": "node scripts/testRegistrationPeriods.js",
     "test:tuition-fees": "node scripts/testTuitionFees.js",
+    "test:images-cloudinary": "node scripts/testImagesCloudinary.js",
     "test:rpl": "node scripts/testRpl.js",
     "test:payment-guide": "node scripts/testPaymentGuide.js",
     "test:resignation": "node scripts/testResignation.js",

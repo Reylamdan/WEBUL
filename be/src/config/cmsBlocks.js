@@ -12,6 +12,7 @@ const { z } = require("zod");
 const { sanitizeArticleHtml, toPlainText } = require("../utils/sanitizeHtml");
 const { htmlToText } = require("../utils/excerpt");
 const { getCoverPublicUrl } = require("../utils/coverStorage");
+const cloudinaryConfig = require("./cloudinary");
 const { PAGE_LIMITS } = require("./cms");
 const { parseYouTubeId, toCanonicalYouTubeUrl } = require("../utils/youtube");
 
@@ -72,10 +73,15 @@ const linkField = (label) =>
       )
   );
 
-// Gambar hanya boleh berupa path hasil upload CMS (dibuat server): cms/<pageId>/<uuid>.<ext>.
+// Gambar hanya boleh berupa path hasil upload CMS (dibuat server). Unggahan baru berupa public_id
+// Cloudinary: <rootFolder>/images/cms/<pageId>/<uuid>. Bentuk lama (Supabase) tetap diterima agar
+// halaman yang sudah dibuat tidak rusak: cms/<pageId>/<uuid>.<ext>.
 // URL bebas ditolak, jadi admin tidak bisa menyisipkan gambar dari domain lain.
 const UUID_PART = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const IMAGE_PATH = new RegExp(`^cms/${UUID_PART}/${UUID_PART}\\.(?:jpg|png|webp)$`);
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const IMAGE_PATH = new RegExp(
+  `^(?:${escapeRegex(cloudinaryConfig.rootFolder)}/images/cms/${UUID_PART}/${UUID_PART}|cms/${UUID_PART}/${UUID_PART}\\.(?:jpg|png|webp))$`
+);
 
 const imagePathField = () =>
   z.preprocess(
