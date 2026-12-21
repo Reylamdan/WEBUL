@@ -1,5 +1,6 @@
 const pageService = require("../services/cmsPageService");
 const menuService = require("../services/cmsMenuService");
+const footerService = require("../services/cmsFooterService");
 
 // GET /api/pages/:slug : hanya halaman published (selain itu 404, tanpa membocorkan draft).
 const getPublicPage = async (req, res) => {
@@ -13,4 +14,10 @@ const getPublicMenu = async (req, res) => {
   return res.json({ success: true, data: menu });
 };
 
-module.exports = { getPublicPage, getPublicMenu };
+// GET /api/footer : konfigurasi footer yang diatur admin ({ configured: false } = pakai footer bawaan).
+const getPublicFooter = async (req, res) => {
+  const footer = await footerService.getPublic();
+  return res.json({ success: true, data: footer });
+};
+
+module.exports = { getPublicPage, getPublicMenu, getPublicFooter };

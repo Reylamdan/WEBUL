@@ -82,6 +82,7 @@ const test = async (name, fn) => {
     db.cms_pages = [];
     db.cms_page_versions = [];
     db.cms_menu_items = [];
+    db.cms_footer_settings = [];
   };
   // Sesi admin sungguhan (baris admin_sessions + JWT ber-sid + CSRF). Objeknya dipertahankan dan
   // diisi ulang setiap kali database direset, supaya helper di bawah selalu memakai sesi yang sah.
@@ -1184,6 +1185,141 @@ const test = async (name, fn) => {
     const live = (await pub("GET", "/menu")).json.data;
     assert.deepEqual(live.topLevel.map((n) => n.label), ["Beranda", "Profil", "PMB", "Top Lama"]);
     assert.equal(live.topLevel[1].children.at(-1).label, "Kerja Sama");
+  });
+
+
+  // ======================================================================
+  console.log("\n13. Footer website: simpan, validasi, konflik, hak akses, publik");
+  await restart();
+  fresh();
+  const footerOk = () => ({
+    about: { text: "Universitas LIA adalah kampus bahasa dan teknologi." },
+    social: [
+      { platform: "instagram", url: "https://www.instagram.com/universitaslia" },
+      { platform: "youtube", url: "https://youtube.com/@universitaslia" },
+    ],
+    columns: [
+      { title: "Universitas", links: [{ label: "Profil", href: "/profil", newTab: false }, { label: "PDDikti", href: "https://pddikti.kemdiktisaintek.go.id", newTab: true }] },
+      { title: "Layanan", links: [{ label: "PMB", href: "/pmb", newTab: false }] },
+    ],
+    contact: {
+      title: "Hubungi kami",
+      lines: [
+        { type: "text", label: "Alamat", value: "Jl. Pengadegan Timur Raya No.3" },
+        { type: "email", label: "Email", value: "humas@universitaslia.ac.id" },
+        { type: "whatsapp", label: "WhatsApp", value: "0858-8103-6948" },
+      ],
+    },
+    bottom: { copyright: "© Universitas LIA. Seluruh hak cipta dilindungi.", links: [{ label: "Kebijakan Privasi", href: "/kebijakan-privasi", newTab: false }] },
+  });
+  const getFooter = () => admin("GET", "/footer");
+  const putFooter = (config, updatedAt, opts = {}) => admin("PUT", "/footer", { body: { config, ...(updatedAt === undefined ? {} : { updatedAt }) }, ...opts });
+  const footerRejects = async (name, mutate, mustInclude) => test(name, async () => {
+    const cfg = footerOk();
+    mutate(cfg);
+    const r = await putFooter(cfg, null);
+    assert.equal(r.status, 400, r.text);
+    if (mustInclude) assert.ok(r.text.includes(mustInclude), r.text);
+  });
+
+  await test("sebelum disimpan: admin melihat config null, publik configured:false", async () => {
+    const r = await getFooter();
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.data.config, null);
+    const p = await pub("GET", "/footer");
+    assert.equal(p.status, 200, p.text);
+    assert.deepEqual(p.json.data, { configured: false, config: null });
+  });
+  let footerVersion;
+  await test("simpan pertama kali -> publik langsung menerima; nilai tak dikirim memakai default (newTab false)", async () => {
+    const cfg = footerOk();
+    delete cfg.columns[1].links[0].newTab;
+    const r = await putFooter(cfg, null);
+    assert.equal(r.status, 200, r.text);
+    footerVersion = r.json.data.updatedAt;
+    assert.ok(footerVersion);
+    assert.equal(r.json.data.config.columns[1].links[0].newTab, false);
+    const p = await pub("GET", "/footer");
+    assert.equal(p.json.data.configured, true);
+    assert.equal(p.json.data.config.contact.lines.length, 3);
+    assert.ok(!p.text.includes("updated_by") && !p.text.includes(MASTER_ID), "tidak membocorkan data admin");
+  });
+  await test("simpan lagi dengan updatedAt benar -> 200 dan updatedAt berganti; updatedAt basi / kosong -> 409", async () => {
+    const stale = footerVersion;
+    const cfg = footerOk();
+    cfg.about.text = "Teks baru";
+    const ok = await putFooter(cfg, stale);
+    assert.equal(ok.status, 200, ok.text);
+    assert.notEqual(ok.json.data.updatedAt, stale);
+    footerVersion = ok.json.data.updatedAt;
+    const lagi = await putFooter(cfg, stale);
+    assert.equal(lagi.status, 409, lagi.text);
+    assert.equal(lagi.json.code, "FOOTER_CONFLICT");
+    assert.equal((await putFooter(cfg, null)).status, 409);
+    assert.equal((await putFooter(cfg)).status, 409);
+    assert.equal((await pub("GET", "/footer")).json.data.config.about.text, "Teks baru");
+  });
+  await footerRejects("tautan javascript: ditolak", (c) => { c.columns[0].links[0].href = "javascript:alert(1)"; }, "Tautan");
+  await footerRejects("tautan data: ditolak", (c) => { c.bottom.links[0].href = "data:text/html,<script>1</script>"; }, "Tautan");
+  await footerRejects("ikon sosial menuju domain lain ditolak", (c) => { c.social[0].url = "https://evil.com/instagram.com"; }, "instagram");
+  await footerRejects("domain mirip platform ditolak (instagram.com.evil.com)", (c) => { c.social[0].url = "https://instagram.com.evil.com/x"; }, "instagram");
+  await footerRejects("sosial http (bukan https) ditolak", (c) => { c.social[0].url = "http://instagram.com/x"; }, "https");
+  await footerRejects("platform sosial dobel ditolak", (c) => { c.social.push({ platform: "instagram", url: "https://instagram.com/lain" }); }, "lebih dari sekali");
+  await footerRejects("platform tidak dikenal ditolak", (c) => { c.social[0].platform = "myspace"; }, "Platform");
+  await footerRejects("lebih dari 4 kolom ditolak", (c) => { c.columns = Array.from({ length: 5 }, (_, i) => ({ title: `K${i}`, links: [] })); }, "maksimal 4");
+  await footerRejects("lebih dari 12 tautan per kolom ditolak", (c) => { c.columns[0].links = Array.from({ length: 13 }, (_, i) => ({ label: `L${i}`, href: "/x" })); }, "maksimal 12");
+  await footerRejects("judul kolom kosong ditolak", (c) => { c.columns[0].title = "   "; }, "wajib diisi");
+  await footerRejects("email kontak tidak valid ditolak", (c) => { c.contact.lines[1].value = "bukan-email"; }, "email");
+  await footerRejects("nomor telepon berisi huruf ditolak", (c) => { c.contact.lines[2].value = "0858-ABCD"; }, "telepon");
+  await footerRejects("jenis kontak tidak dikenal ditolak", (c) => { c.contact.lines[0].type = "html"; }, "Jenis kontak");
+  await footerRejects("field tak dikenal ditolak (mis. html bebas)", (c) => { c.about.html = "<script>alert(1)</script>"; }, "tidak dikenal");
+  await footerRejects("field tak dikenal di level atas ditolak", (c) => { c.customCss = "body{display:none}"; }, "tidak dikenal");
+  await footerRejects("teks about melebihi 400 karakter ditolak", (c) => { c.about.text = "a".repeat(401); }, "maksimal 400");
+  await test("HTML/script di semua teks footer dibuang menjadi teks polos", async () => {
+    const cfg = footerOk();
+    cfg.about.text = "<img src=x onerror=alert(1)>Halo<script>alert(1)</script>";
+    cfg.columns[0].title = "<b>Judul</b>";
+    cfg.columns[0].links[0].label = "<svg onload=alert(1)>Profil";
+    cfg.contact.lines[0].value = "Jl. <i>Mawar</i> 1";
+    cfg.bottom.copyright = "© <script>x</script>LIA";
+    const r = await putFooter(cfg, footerVersion);
+    assert.equal(r.status, 200, r.text);
+    const all = JSON.stringify(r.json.data.config);
+    assert.ok(!/<|onerror|onload/i.test(all), all);
+    assert.equal(r.json.data.config.about.text, "Halo");
+    assert.equal(r.json.data.config.columns[0].title, "Judul");
+    footerVersion = r.json.data.updatedAt;
+  });
+  await test("kolom boleh tanpa tautan; footer minimal (semua kosong) diterima", async () => {
+    const minimal = { about: {}, social: [], columns: [], contact: {}, bottom: {} };
+    const r = await putFooter(minimal, footerVersion);
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.json.data.config.social, []);
+    assert.equal(r.json.data.config.about.text, "");
+    footerVersion = r.json.data.updatedAt;
+  });
+  await test("hanya admin utama: role lain 403, tanpa sesi 401, tanpa CSRF 403 (tulis)", async () => {
+    assert.equal((await admin("GET", "/footer", { session: pmb })).status, 403);
+    assert.equal((await putFooter(footerOk(), footerVersion, { session: pmb })).status, 403);
+    assert.equal((await admin("DELETE", "/footer", { session: pmb })).status, 403);
+    assert.equal((await admin("GET", "/footer", { session: null })).status, 401);
+    assert.equal((await putFooter(footerOk(), footerVersion, { session: null })).status, 401);
+    const noCsrf = await putFooter(footerOk(), footerVersion, { noCsrf: true });
+    assert.equal(noCsrf.status, 403, noCsrf.text);
+  });
+  await test("reset ke bawaan: baris dihapus, publik configured:false, admin config null", async () => {
+    const r = await admin("DELETE", "/footer");
+    assert.equal(r.status, 200, r.text);
+    assert.equal(db.cms_footer_settings.length, 0);
+    assert.deepEqual((await pub("GET", "/footer")).json.data, { configured: false, config: null });
+    assert.equal((await getFooter()).json.data.config, null);
+  });
+  await test("setelah reset, simpan baru tidak butuh updatedAt; kegagalan database tidak membocorkan detail", async () => {
+    assert.equal((await putFooter(footerOk(), null)).status, 200);
+    faults.push({ table: "cms_footer_settings", op: "select", error: { code: "XX000", message: "koneksi db-internal rahasia" } });
+    const r = await getFooter();
+    assert.equal(r.status, 500, r.text);
+    assert.ok(!r.text.includes("rahasia"), r.text);
   });
 
   server.closeAllConnections?.();

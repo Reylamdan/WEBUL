@@ -54,7 +54,22 @@ const MENU_LIMITS = Object.freeze({
 // Jumlah riwayat versi (hasil publish) yang disimpan per halaman. Yang lebih lama dihapus.
 const VERSION_RETENTION = 30;
 
+// Batas isi footer (be/src/validators/cmsFooterValidator.js). Dicerminkan di frontend.
+const FOOTER_LIMITS = Object.freeze({
+  ABOUT_MAX: 400,
+  TITLE_MAX: 60,
+  LINK_LABEL_MAX: 80,
+  COLUMNS_MAX: 4,
+  COLUMN_LINKS_MAX: 12,
+  CONTACT_LABEL_MAX: 40,
+  CONTACT_VALUE_MAX: 200,
+  CONTACT_LINES_MAX: 8,
+  COPYRIGHT_MAX: 200,
+  BOTTOM_LINKS_MAX: 6,
+});
+
 module.exports = {
+  FOOTER_LIMITS,
   CMS_SLUG_MAX_LENGTH,
   CMS_SLUG_FALLBACK,
   RESERVED_PAGE_SLUGS,

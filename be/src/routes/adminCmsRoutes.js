@@ -21,6 +21,8 @@ const {
 } = require("../validators/cmsValidator");
 const pageController = require("../controllers/adminCmsPageController");
 const menuController = require("../controllers/adminCmsMenuController");
+const footerController = require("../controllers/adminCmsFooterController");
+const { saveFooterSchema } = require("../validators/cmsFooterValidator");
 const { uploadPageImage } = require("../controllers/adminCmsMediaController");
 
 const router = express.Router();
@@ -58,6 +60,12 @@ router.get("/menu", menuController.listMenu);
 router.post("/menu", validate(createMenuItemSchema), menuController.createMenuItem);
 // "/menu/order" harus didaftarkan SEBELUM "/menu/:id".
 router.put("/menu/order", validate(reorderMenuSchema), menuController.reorderMenu);
+// ---------- Footer ----------
+router.get("/footer", footerController.getFooter);
+router.put("/footer", validate(saveFooterSchema), footerController.saveFooter);
+router.delete("/footer", footerController.resetFooter);
+
+// ---------- Menu ----------
 router.post("/menu/sync-defaults", validate(syncDefaultMenuSchema), menuController.syncDefaultMenu);
 router.patch("/menu/:id", validate(menuIdParamsSchema, "params"), validate(updateMenuItemSchema), menuController.updateMenuItem);
 router.delete("/menu/:id", validate(menuIdParamsSchema, "params"), menuController.deleteMenuItem);
