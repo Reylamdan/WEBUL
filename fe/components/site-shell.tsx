@@ -9,6 +9,8 @@ import { GlobalSearch, SearchToggle } from "@/components/search/global-search";
 import { SiteTranslator } from "@/components/site-translator";
 import { useContentLang } from "@/lib/content-language";
 import { useCmsNavigation } from "@/lib/cms-menu";
+import { useSiteFooter } from "@/lib/cms-footer";
+import { FooterView } from "@/components/site-footer-view";
 
 export type MenuNode = {
   id: string;
@@ -746,63 +748,9 @@ export function SiteBreadcrumb() {
 
 export function SiteFooter({ className = "" }: { className?: string }) {
   const pathname = usePathname();
+  const config = useSiteFooter();
   if (pathname?.startsWith("/admin")) {
     return null;
   }
-  return (
-    <footer className={`site-footer ${className}`} id="footer">
-      <div className="footer-main content-wrap">
-        <div className="footer-about">
-          <Link aria-label="Universitas LIA, Beranda" className="brand footer-brand" href="/">
-            <Image
-              alt="Universitas LIA"
-              className="brand-logo"
-              height={41}
-              src="/Logo-Universitas-LIA-scaled.png"
-              width={180}
-            />
-          </Link>
-          <p>
-            Universitas LIA adalah titik temu antara teknologi dan kepakaran
-            dalam pengajaran bahasa asing.
-          </p>
-          <div className="social-links">
-            <a aria-label="Instagram" href="#footer">ig</a>
-            <a aria-label="YouTube" href="#footer">▶</a>
-            <a aria-label="LinkedIn" href="#footer">in</a>
-          </div>
-        </div>
-        <div className="footer-column">
-          <h3>Universitas</h3>
-          <Link href="/profil">Profil Universitas</Link>
-          <Link href="/lppm">LPPM</Link>
-          <Link href="/lpm">LPM</Link>
-          <Link href="/alumni">Alumni</Link>
-          <Link href="/laporan-tahunan-rektor">Laporan Tahunan Rektor</Link>
-        </div>
-        <div className="footer-column">
-          <h3>Informasi &amp; layanan</h3>
-          <Link href="/akademik/fakultas">Akademik</Link>
-          <Link href="/pmb">Penerimaan Mahasiswa Baru</Link>
-          <Link href="/pengunduran-diri">Pengunduran Diri</Link>
-          <Link href="/#footer">SIAKAD UL</Link>
-          <Link href="/#footer">Edlink</Link>
-          <Link href="/profil/unit-dan-bagian/upt-perpustakaan">Perpustakaan Universitas LIA</Link>
-        </div>
-        <div className="footer-column footer-contact">
-          <h3>Hubungi kami</h3>
-          <p>Alamat: Jl. Pengadegan Timur Raya No.3</p>
-          <p>Email: humas@universitaslia.ac.id</p>
-          <p>WhatsApp: 0858-8103-6948</p>
-        </div>
-      </div>
-      <div className="footer-bottom content-wrap">
-        <small>© Universitas LIA. Seluruh hak cipta dilindungi.</small>
-        <div>
-          <Link href="/#footer">Kebijakan Privasi</Link>
-          <Link href="/#footer">Peta Situs</Link>
-        </div>
-      </div>
-    </footer>
-  );
+  return <FooterView className={className} config={config} />;
 }

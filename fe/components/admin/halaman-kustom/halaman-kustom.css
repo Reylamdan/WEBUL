@@ -293,3 +293,28 @@
   margin-left: 6px;
   vertical-align: middle;
 }
+
+/* ---- Halaman admin Footer ---- */
+.cms-footer-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.cms-footer-column {
+  margin: 14px 0;
+}
+
+/* Pratinjau footer: dibatasi lebarnya, dan bisa digulir bila layar sempit */
+.cms-footer-preview {
+  overflow-x: auto;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-sm);
+}
+
+.cms-footer-preview .site-footer {
+  min-width: 720px;
+}

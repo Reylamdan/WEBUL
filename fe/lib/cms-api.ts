@@ -149,3 +149,8 @@ export type CmsPublicMenu = {
 export function fetchCmsMenu(): Promise<CmsPublicMenu> {
   return apiGet<CmsPublicMenu>("/menu");
 }
+
+// Footer yang diatur admin. configured:false = pakai footer bawaan di kode.
+export function fetchCmsFooter(): Promise<{ configured: boolean; config: unknown }> {
+  return apiGet<{ configured: boolean; config: unknown }>("/footer");
+}

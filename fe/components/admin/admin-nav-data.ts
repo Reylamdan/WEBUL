@@ -294,6 +294,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: "menu",
         section: "Halaman & Menu",
       },
+      {
+        id: "footer-website",
+        label: "Footer",
+        href: "/admin/halaman-kustom/footer",
+        icon: "globe",
+        section: "Halaman & Menu",
+      },
     ],
   },
   {

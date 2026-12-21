@@ -1,5 +1,6 @@
 // Klien API admin untuk halaman kustom (CMS) dan menu navigasi dinamis. Khusus admin utama:
 // backend menolak role lain dengan 403 (be/README-CMS.md). Bentuk data mengikuti backend.
+import type { FooterConfig } from "@/lib/cms-footer-types";
 import { ApiError, buildUrl, type Paged } from "./api";
 import { getAdminAuthorizationHeaders } from "./admin-auth";
 import type { CmsBlock } from "./cms-api";
@@ -104,6 +105,12 @@ export interface CmsUploadResult {
   imageUrl: string;
   width: number;
   height: number;
+}
+
+// config null = footer belum pernah disimpan (website memakai footer bawaan).
+export interface CmsFooterState {
+  config: FooterConfig | null;
+  updatedAt: string | null;
 }
 
 // Kedalaman maksimal menu; harus sama dengan MENU_LIMITS.MAX_DEPTH di backend (be/src/config/cms.js).
@@ -246,6 +253,12 @@ export const cmsAdminApi = {
 
   reorderMenu: (items: CmsReorderEntry[]) =>
     cmsRequest<{ items: CmsMenuItem[] }>("/menu/order", { method: "PUT", ...json({ items }) }).then((r) => r.data!.items),
+
+  // ---- Footer website ----
+  getFooter: () => cmsRequest<CmsFooterState>("/footer").then((r) => r.data!),
+  saveFooter: (config: FooterConfig, updatedAt: string | null) =>
+    cmsRequest<CmsFooterState>("/footer", { method: "PUT", ...json({ config, updatedAt }) }).then((r) => r.data!),
+  resetFooter: () => cmsRequest<CmsFooterState>("/footer", { method: "DELETE" }).then((r) => r.data!),
 };
 
 // ---------------------------------------------------------------------
