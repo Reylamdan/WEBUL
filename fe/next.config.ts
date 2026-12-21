@@ -10,6 +10,10 @@ const backendOrigin = (process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBL
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Foto dan video dikirim dari Cloudinary. Host-nya diizinkan untuk komponen next/image.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

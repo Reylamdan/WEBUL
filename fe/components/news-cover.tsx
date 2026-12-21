@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-// Gambar cover dari backend (Supabase Storage). Bila URL kosong atau gambar gagal dimuat
+// Gambar cover dari backend (Cloudinary). Bila URL kosong atau gambar gagal dimuat
 // (dihapus, bucket tidak publik, jaringan), tampilkan `fallback` alih-alih ikon gambar rusak.
 export function NewsCover({
   src,
