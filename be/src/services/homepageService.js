@@ -2,7 +2,7 @@ const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { getCoverPublicUrl } = require("../utils/coverStorage");
-const { MEDIA_TABLE } = require("./videoStorageService");
+const { MEDIA_TABLE, videoUrlOf, thumbnailUrlOf } = require("./videoStorageService");
 
 const SETTINGS_TABLE = "homepage_settings";
 const PHOTOS_TABLE = "homepage_photos";
@@ -284,8 +284,8 @@ const serializeMedia = (row) =>
   row
     ? {
         id: row.id,
-        url: row.secure_url,
-        thumbnailUrl: row.thumbnail_url,
+        url: videoUrlOf(row),
+        thumbnailUrl: thumbnailUrlOf(row),
         format: row.format,
         bytes: row.bytes,
         duration: row.duration,

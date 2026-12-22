@@ -14,7 +14,7 @@ cp .env.example .env     # isi variabel wajib
 npm run dev              # http://localhost:5000
 ```
 Variabel wajib: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET` (≥32 karakter), `FRONTEND_URL` (origin FE, dipisah koma bila lebih dari satu; wajib di produksi).
-Opsional: `GROQ_*`/`GEMINI_*` (terjemahan & asisten), `GOOGLE_*` (dokumen di Google Drive), `BACKEND_PUBLIC_URL` (wajib bila FE dan API beda domain). Lihat `.env.example`.
+Opsional: `GEMINI_*` (asisten), `GOOGLE_*` (dokumen di Google Drive), `BACKEND_PUBLIC_URL` (wajib bila FE dan API beda domain). Lihat `.env.example`.
 
 ## Endpoint publik yang dipakai FE
 `GET /api/news` (`?category=&lang=en`), `/api/news/categories`, `/api/news/:slug` · `GET /api/announcements` (`?category=&lang=en`), `/categories`, `/:slug` · `GET /api/academic-calendar`, `/categories` ·

@@ -101,9 +101,8 @@ const putHeroImage = async (req, res) => {
   const oldPath = current?.hero_image_path ?? null;
 
   const processed = await validateAndReencode(req.file);
-  const newPath = buildProfileImagePath("facility-hero", processed.extension);
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildProfileImagePath("facility-hero"), processed.buffer, processed.mimeType);
 
   const { data: updated, error } = await supabase
     .from(SETTINGS_TABLE)
@@ -297,9 +296,8 @@ const putFacilityImage = async (req, res) => {
 
   const oldPath = facility.image_path;
   const processed = await validateAndReencode(req.file);
-  const newPath = buildFacilityImagePath(facility.id, processed.extension);
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildFacilityImagePath(facility.id), processed.buffer, processed.mimeType);
 
   const { data: updated, error } = await supabase
     .from(FACILITIES_TABLE)

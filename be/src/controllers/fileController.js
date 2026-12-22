@@ -3,7 +3,8 @@
 // Drive tidak pernah dibuka ke publik: backend menarik file dengan Service Account lalu
 // mengalirkannya (streaming) ke klien, setelah otorisasi diperiksa.
 //
-//   publik : GET /api/accreditation/study-programs/:id/document
+//   publik : GET /api/accreditation/institutions/:id/document
+//            GET /api/accreditation/study-programs/:id/document
 //            GET /api/banpt-regulations/:id/document
 //            GET /api/banpt-regulations/:id/attachments/:attachmentId
 //            GET /api/lpm-archives/:id/document
@@ -208,6 +209,19 @@ const publicStudyProgramDocument = async (req, res) => {
   });
 };
 
+const publicInstitutionDocument = async (req, res) => {
+  const file = await accreditationService.getDocumentFile(
+    accreditationService.ENTITIES.institution,
+    req.validated.params.id,
+    { publishedOnly: true }
+  );
+
+  return streamDriveFile(req, res, file, {
+    download: wantsDownload(req.query),
+    cacheControl: PUBLIC_CACHE,
+  });
+};
+
 const publicRegulationDocument = async (req, res) => {
   const file = await regulationService.getDriveFile(
     req.validated.params.id,
@@ -295,6 +309,14 @@ const publicLpmRtmRtlReportDocument = async (req, res) => {
 // ---------- ADMIN (TOKEN) ----------
 
 const resolveByToken = (payload) => {
+  if (payload.kind === KINDS.institutionDocument) {
+    return accreditationService.getDocumentFile(
+      accreditationService.ENTITIES.institution,
+      payload.recordId,
+      { publishedOnly: false }
+    );
+  }
+
   if (payload.kind === KINDS.studyProgramDocument) {
     return accreditationService.getDocumentFile(
       accreditationService.ENTITIES.studyProgram,
@@ -379,6 +401,7 @@ const adminFileByToken = async (req, res) => {
 };
 
 module.exports = {
+  publicInstitutionDocument,
   publicStudyProgramDocument,
   publicRegulationDocument,
   publicRegulationAttachment,

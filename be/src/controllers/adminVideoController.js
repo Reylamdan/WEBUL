@@ -3,12 +3,13 @@ const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { validateVideo } = require("../utils/videoValidator");
 const env = require("../config/env");
-const cloudinaryConfig = require("../config/cloudinary");
 const {
   MEDIA_TABLE,
   uploadVideoObject,
   removeVideoQuietly,
   removeNewVideoQuietly,
+  videoUrlOf,
+  thumbnailUrlOf,
 } = require("../services/videoStorageService");
 
 const videoNotFound = () => new AppError("Video tidak ditemukan", 404, "VIDEO_NOT_FOUND");
@@ -48,8 +49,8 @@ const serializeVideo = (row) => {
     module: row.owner_module,
     recordId: row.record_id,
     publicId: row.public_id,
-    secureUrl: row.secure_url,
-    thumbnailUrl: row.thumbnail_url,
+    secureUrl: videoUrlOf(row),
+    thumbnailUrl: thumbnailUrlOf(row),
     resourceType: row.resource_type || "video",
     format: row.format,
     bytes: row.bytes,
@@ -106,8 +107,6 @@ const getVideoById = async (req, res) => {
 const uploadVideo = async (req, res) => {
   const { module, recordId } = req.validated.params;
 
-  if (!cloudinaryConfig.isConfigured()) throw cloudinaryConfig.notConfigured();
-
   if (!req.file) {
     throw new AppError("File video wajib diisi", 400, "FILE_REQUIRED");
   }
@@ -134,11 +133,11 @@ const uploadVideo = async (req, res) => {
   }
 
   // Validasi isi buffer video (magic bytes, ekstensi, MIME, ukuran)
-  const maxBytes = env.cloudinaryVideo?.maxBytes;
+  const maxBytes = env.video.maxBytes;
   const processed = validateVideo(req.file, maxBytes);
 
-  // Unggah ke Cloudinary
-  const uploaded = await uploadVideoObject(module, recordId, processed.buffer);
+  // Unggah ke Google Drive
+  const uploaded = await uploadVideoObject(module, recordId, processed);
 
   // Simpan metadata ke tabel media_videos
   const payload = {
@@ -164,7 +163,7 @@ const uploadVideo = async (req, res) => {
     .single();
 
   if (insertError) {
-    // Kompensasi penghapusan aset di Cloudinary jika penyimpanan DB gagal
+    // Kompensasi penghapusan file jika penyimpanan DB gagal
     await removeNewVideoQuietly(uploaded.publicId, "uploadVideo: DB insert gagal");
     throwDbError("media_videos: simpan video", insertError);
   }
@@ -179,8 +178,6 @@ const uploadVideo = async (req, res) => {
 // Mengganti video lama dengan video baru (pola Compare-and-Set)
 const replaceVideo = async (req, res) => {
   const { module, recordId } = req.validated.params;
-
-  if (!cloudinaryConfig.isConfigured()) throw cloudinaryConfig.notConfigured();
 
   if (!req.file) {
     throw new AppError("File video wajib diisi", 400, "FILE_REQUIRED");
@@ -200,11 +197,11 @@ const replaceVideo = async (req, res) => {
   if (getError) throwDbError("media_videos: ambil untuk ganti", getError);
   if (!current) throw videoNotFound();
 
-  const maxBytes = env.cloudinaryVideo?.maxBytes;
+  const maxBytes = env.video.maxBytes;
   const processed = validateVideo(req.file, maxBytes);
 
-  // Unggah video baru terlebih dahulu ke Cloudinary
-  const uploaded = await uploadVideoObject(module, recordId, processed.buffer);
+  // Unggah video baru terlebih dahulu ke Google Drive
+  const uploaded = await uploadVideoObject(module, recordId, processed);
 
   // Update record dengan CAS terhadap id dan public_id saat ini
   const patch = {
@@ -240,7 +237,7 @@ const replaceVideo = async (req, res) => {
     throw videoConflict();
   }
 
-  // Hapus video lama di Cloudinary setelah DB berhasil dialihkan
+  // Hapus video lama setelah DB berhasil dialihkan
   await removeVideoQuietly(current.public_id, "replaceVideo: hapus video lama");
 
   return res.json({
@@ -277,7 +274,7 @@ const deleteVideo = async (req, res) => {
   if (deleteError) throwDbError("media_videos: hapus record", deleteError);
   if (!deleted) throw videoConflict();
 
-  // Bersihkan aset di Cloudinary
+  // Bersihkan file
   await removeVideoQuietly(current.public_id, "deleteVideo: hapus aset video");
 
   return res.json({

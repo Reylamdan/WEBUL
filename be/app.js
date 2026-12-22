@@ -48,6 +48,8 @@ app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
+    // Gambar/video punya pembatas sendiri (routes/mediaRoutes), agar tidak menghabiskan jatah API.
+    skip: (req) => ["GET", "HEAD"].includes(req.method) && req.path.startsWith("/media/"),
     standardHeaders: "draft-7",
     legacyHeaders: false,
     message: {

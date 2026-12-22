@@ -136,24 +136,6 @@ if (
   );
 }
 
-// ---------- GROQ ----------
-const groqApiKey = read("GROQ_API_KEY");
-const groqModel = read("GROQ_MODEL");
-
-if (groqModel && !/^[a-z0-9][a-z0-9._\-/]{1,63}$/i.test(groqModel)) {
-  errors.push("GROQ_MODEL tidak valid.");
-}
-
-// ---------- PROVIDER TERJEMAHAN ----------
-const TRANSLATION_PROVIDERS = ["groq", "gemini"];
-const translationProvider = (read("TRANSLATION_PROVIDER") || "groq").toLowerCase();
-
-if (!TRANSLATION_PROVIDERS.includes(translationProvider)) {
-  errors.push(
-    `TRANSLATION_PROVIDER tidak valid (pilihan: ${TRANSLATION_PROVIDERS.join(", ")}).`
-  );
-}
-
 // ---------- BACKEND_PUBLIC_URL ----------
 const rawBackendPublicUrl = read("BACKEND_PUBLIC_URL");
 let backendPublicUrl = "";
@@ -368,24 +350,11 @@ const googleDrive = Object.freeze({
   deleteMode: googleDeleteMode,
 });
 
-// ---------- CLOUDINARY (video) ----------
-const cloudinaryCloudName = read("CLOUDINARY_CLOUD_NAME");
-const cloudinaryApiKey = read("CLOUDINARY_API_KEY");
-const cloudinaryApiSecret = read("CLOUDINARY_API_SECRET");
-const cloudinaryRootFolder = read("CLOUDINARY_ROOT_FOLDER") || "universitas-lia";
-
-const cloudinary = Object.freeze({
-  enabled: Boolean(cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret),
-  cloudName: cloudinaryCloudName,
-  apiKey: cloudinaryApiKey,
-  apiSecret: cloudinaryApiSecret,
-  rootFolder: cloudinaryRootFolder.replace(/^\/+|\/+$/g, ""),
-});
-
-// Kosong = pakai default di videoValidator.js
-const cloudinaryVideo = Object.freeze({
-  maxBytes: Number(read("CLOUDINARY_VIDEO_MAX_BYTES")) || undefined,
-  maxDurationSeconds: Number(read("CLOUDINARY_VIDEO_MAX_DURATION_SECONDS")) || undefined,
+// ---------- VIDEO ----------
+// Batas video. Kosong = pakai default di videoValidator.js.
+const video = Object.freeze({
+  maxBytes: Number(read("VIDEO_MAX_BYTES")) || undefined,
+  maxDurationSeconds: Number(read("VIDEO_MAX_DURATION_SECONDS")) || undefined,
 });
 
 // ---------- HENTIKAN SERVER JIKA ADA YANG SALAH ----------
@@ -460,8 +429,7 @@ module.exports = Object.freeze({
   googleDrive,
   googleOAuth,
 
-  cloudinary,
-  cloudinaryVideo,
+  video,
 
   supabaseUrl,
   supabaseServiceRoleKey,
@@ -481,8 +449,5 @@ module.exports = Object.freeze({
   geminiApiKey,
   geminiModel,
 
-  groqApiKey,
-  groqModel,
 
-  translationProvider,
 });

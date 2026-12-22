@@ -26,6 +26,7 @@ const AUDIENCE = "lia-file-access";
 const ISSUER = "universitas-lia-api";
 
 const KINDS = {
+  institutionDocument: "institution_document",
   studyProgramDocument: "study_program_document",
   regulationDocument: "regulation_document",
   regulationAttachment: "regulation_attachment",
@@ -83,6 +84,9 @@ const verifyFileToken = (token) => {
 
 // Path publik untuk setiap jenis file.
 const PUBLIC_PATHS = {
+  [KINDS.institutionDocument]: ({ recordId }) =>
+    `/api/accreditation/institutions/${recordId}/document`,
+
   [KINDS.studyProgramDocument]: ({ recordId }) =>
     `/api/accreditation/study-programs/${recordId}/document`,
 

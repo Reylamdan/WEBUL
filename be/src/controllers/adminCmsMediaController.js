@@ -13,8 +13,7 @@ const uploadPageImage = async (req, res) => {
   if (!req.file) throw new AppError("File gambar wajib diisi (field: image)", 400, "FILE_REQUIRED");
 
   const processed = await validateAndReencode(req.file);
-  const imagePath = buildCmsImagePath(id, processed.extension);
-  await uploadCoverObject(imagePath, processed.buffer, processed.mimeType);
+  const imagePath = await uploadCoverObject(buildCmsImagePath(id), processed.buffer, processed.mimeType);
 
   return res.status(201).json({
     success: true,

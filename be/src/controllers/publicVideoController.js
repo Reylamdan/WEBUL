@@ -1,7 +1,7 @@
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
-const { MEDIA_TABLE } = require("../services/videoStorageService");
+const { MEDIA_TABLE, videoUrlOf, thumbnailUrlOf } = require("../services/videoStorageService");
 
 const videoNotFound = () => new AppError("Video tidak ditemukan", 404, "VIDEO_NOT_FOUND");
 
@@ -11,8 +11,8 @@ const serializePublicVideo = (row) => {
     id: row.id,
     module: row.owner_module,
     recordId: row.record_id,
-    secureUrl: row.secure_url,
-    thumbnailUrl: row.thumbnail_url,
+    secureUrl: videoUrlOf(row),
+    thumbnailUrl: thumbnailUrlOf(row),
     format: row.format,
     bytes: row.bytes,
     duration: row.duration,

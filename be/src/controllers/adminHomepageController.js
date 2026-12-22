@@ -63,9 +63,8 @@ const putPhotoImage = asyncHandler(async (req, res) => {
   if (!current) throw new AppError("Foto beranda tidak ditemukan", 404, "HOMEPAGE_PHOTO_NOT_FOUND");
 
   const processed = await validateAndReencode(req.file);
-  const newPath = buildHomepageImagePath(id, processed.extension);
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildHomepageImagePath(id), processed.buffer, processed.mimeType);
 
   let photo;
   try {
@@ -95,7 +94,7 @@ const deletePhotoImage = asyncHandler(async (req, res) => {
 
 // ---------- VIDEO ----------
 // Metadata video diurus di sini; FILE video diunggah lewat
-// /api/admin/videos/homepage-videos/:id (modul Cloudinary yang sudah ada).
+// /api/admin/videos/homepage-videos/:id (modul video yang sudah ada).
 
 const listVideos = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await service.adminListVideos(req.validated.query) });

@@ -7,7 +7,7 @@ const {
   isSupportedVideoUpload,
 } = require("../utils/videoValidator");
 
-const getMaxBytes = () => (env.cloudinaryVideo && env.cloudinaryVideo.maxBytes) || DEFAULT_MAX_VIDEO_SIZE;
+const getMaxBytes = () => env.video.maxBytes || DEFAULT_MAX_VIDEO_SIZE;
 
 const upload = multer({
   storage: multer.memoryStorage(),

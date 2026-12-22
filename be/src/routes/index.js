@@ -6,7 +6,6 @@ const adminNewsRoutes = require("./adminNewsRoutes");
 const adminAnnouncementRoutes = require("./adminAnnouncementRoutes");
 const publicAnnouncementRoutes = require("./publicAnnouncementRoutes");
 const publicNewsRoutes = require("./publicNewsRoutes");
-const adminTranslationRoutes = require("./adminTranslationRoutes");
 const adminAccreditationRoutes = require("./adminAccreditationRoutes");
 const publicAccreditationRoutes = require("./publicAccreditationRoutes");
 const adminBanptRegulationRoutes = require("./adminBanptRegulationRoutes");
@@ -24,6 +23,7 @@ const publicHomepageRoutes = require("./publicHomepageRoutes");
 const adminLpmRtmRtlReportRoutes = require("./adminLpmRtmRtlReportRoutes");
 const publicLpmRtmRtlReportRoutes = require("./publicLpmRtmRtlReportRoutes");
 const fileRoutes = require("./fileRoutes");
+const mediaRoutes = require("./mediaRoutes");
 const adminAcademicCalendarRoutes = require("./adminAcademicCalendarRoutes");
 const publicAcademicCalendarRoutes = require("./publicAcademicCalendarRoutes");
 const adminAgendaEventRoutes = require("./adminAgendaEventRoutes");
@@ -75,7 +75,6 @@ router.use("/admin/news", adminNewsRoutes);
 router.use("/admin/announcements", adminAnnouncementRoutes);
 router.use("/announcements", publicAnnouncementRoutes);
 router.use("/news", publicNewsRoutes);
-router.use("/admin/translations", adminTranslationRoutes);
 
 router.use("/admin/accreditation", adminAccreditationRoutes);
 router.use("/accreditation", publicAccreditationRoutes);
@@ -107,11 +106,12 @@ router.use("/lpm-activities", publicLpmActivityRoutes);
 router.use("/admin/lpm-benchmarkings", adminLpmBenchmarkingRoutes);
 router.use("/lpm-benchmarkings", publicLpmBenchmarkingRoutes);
 
-// Video (Cloudinary)
+// Video (Google Drive)
 router.use("/admin/videos", adminVideoRoutes);
 router.use("/videos", publicVideoRoutes);
 
 router.use("/files", fileRoutes);
+router.use("/media", mediaRoutes);
 
 router.use("/admin/academic-calendar", adminAcademicCalendarRoutes);
 router.use("/academic-calendar", publicAcademicCalendarRoutes);

@@ -7,7 +7,7 @@
 // Penyimpanan dokumen:
 //   - studyProgram : Google Drive (kolom document_drive_file_id). Dokumen LAMA di Supabase Storage
 //                    (kolom document_path) tetap terbaca & dikelola sampai diganti/dihapus.
-//   - institution  : tetap Supabase Storage (di luar cakupan perpindahan ke Drive).
+//   - institution  : sama seperti studyProgram.
 // ID file Drive, path storage, dan checksum TIDAK PERNAH dikirim ke klien.
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
@@ -20,8 +20,6 @@ const {
   computeDaysUntilExpiry,
 } = require("../utils/accreditationExpiry");
 const {
-  buildDocumentPath,
-  uploadDocumentObject,
   removeDocumentObjectQuietly,
   createDocumentSignedUrl,
 } = require("../utils/documentStorage");
@@ -45,7 +43,9 @@ const ENTITIES = {
     folder: "institutions",
     label: "Akreditasi institusi",
     notFoundCode: "ACCREDITATION_INSTITUTION_NOT_FOUND",
-    columns: `id, institution_name, ${COMMON_COLUMNS}`,
+    columns: `id, institution_name, ${COMMON_COLUMNS}, document_drive_file_id, document_md5`,
+    driveCategory: "accreditationInstitution",
+    fileKind: KINDS.institutionDocument,
     searchColumns: ["institution_name", "sk_number", "rank"],
     // camelCase body -> kolom database
     bodyMap: {
@@ -385,7 +385,7 @@ const cleanupOldDocument = async (entity, current, context) => {
   await removeDocumentObjectQuietly(current.document_path, context);
 };
 
-// Program studi -> Google Drive. Dokumen lama yang masih di Supabase otomatis berpindah ke Drive
+// Unggah ke Google Drive. Dokumen lama yang masih di Supabase otomatis berpindah ke Drive
 // pada penggantian ini (document_path dikosongkan, objek Supabase lama dihapus setelah DB beralih).
 const setDriveDocument = async (entity, record, processed) => {
   const stored = await uploadDriveFile({
@@ -417,35 +417,7 @@ const setDriveDocument = async (entity, record, processed) => {
   return serialize(entity, data, { admin: true });
 };
 
-// Institusi -> tetap Supabase Storage (perilaku lama).
-const setSupabaseDocument = async (entity, record, processed) => {
-  const oldPath = record.document_path;
-  const newPath = buildDocumentPath(entity.folder, record.id, processed.extension);
-
-  await uploadDocumentObject(newPath, processed.buffer, processed.mimeType);
-
-  const { data, error } = await casDocumentUpdate(entity, record.id, record, {
-    document_path: newPath,
-    document_name: processed.displayName,
-    document_mime: processed.mimeType,
-    document_size: processed.size,
-  });
-
-  if (error) {
-    await removeDocumentObjectQuietly(newPath, `${entity.table}: kompensasi setelah DB gagal`);
-    throwDbError(`${entity.table}: simpan dokumen`, error);
-  }
-  if (!data) {
-    await removeDocumentObjectQuietly(newPath, `${entity.table}: kompensasi karena CAS gagal`);
-    throw documentConflict();
-  }
-
-  if (oldPath) await removeDocumentObjectQuietly(oldPath, `${entity.table}: hapus dokumen lama`);
-  return serialize(entity, data, { admin: true });
-};
-
-const adminSetDocument = (entity, record, processed) =>
-  usesDrive(entity) ? setDriveDocument(entity, record, processed) : setSupabaseDocument(entity, record, processed);
+const adminSetDocument = setDriveDocument;
 
 const adminRemoveDocument = async (entity, record) => {
   if (!record.document_path && !record.document_drive_file_id) throw documentNotFound();

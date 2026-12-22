@@ -61,6 +61,18 @@ const referencedIds = async () => {
       if (!data || data.length < 1000) break;
     }
   }
+  const lpmTables = ["lpm_archives", "lpm_benchmarkings", "lpm_audit_reports", "lpm_rtm_rtl_reports"];
+  for (const table of lpmTables) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from(table).select("file_drive_file_id").order("id", { ascending: true }).range(from, from + 999);
+      if (error) {
+        if (error.code === "PGRST103") break;
+        throw new Error(`Gagal membaca ${table}: ${error.message}`);
+      }
+      for (const row of data || []) if (row.file_drive_file_id) ids.add(row.file_drive_file_id);
+      if (!data || data.length < 1000) break;
+    }
+  }
   return ids;
 };
 
@@ -76,6 +88,8 @@ const reconcile = async () => {
       scanned += 1;
       if (f.appProperties && f.appProperties.role === "drive-check") continue;
       if (referenced.has(f.id)) continue;
+      // Gambar/video dirujuk dari banyak tabel & blok CMS: tidak direkonsiliasi (hanya lewat antrean).
+      if (f.appProperties && f.appProperties.media) continue;
       if (Date.now() - new Date(f.createdTime).getTime() < graceMs()) continue;
       orphans.push(f);
     }

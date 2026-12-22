@@ -110,9 +110,8 @@ const putHeroImage = async (req, res) => {
   const oldPath = current?.hero_image_path ?? null;
 
   const processed = await validateAndReencode(req.file);
-  const newPath = buildProfileImagePath("hero", processed.extension);
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildProfileImagePath("hero"), processed.buffer, processed.mimeType);
 
   const { data: updated, error } = await supabase
     .from(SETTINGS_TABLE)
@@ -170,9 +169,8 @@ const putAboutImage = async (req, res) => {
   const oldPath = current?.about_image_path ?? null;
 
   const processed = await validateAndReencode(req.file);
-  const newPath = buildProfileImagePath("about", processed.extension);
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildProfileImagePath("about"), processed.buffer, processed.mimeType);
 
   const { data: updated, error } = await supabase
     .from(SETTINGS_TABLE)

@@ -34,11 +34,10 @@ const putCover = async (req, res) => {
 
   // Validasi isi gambar (format, dimensi, megapixel, animasi) + re-encode tanpa metadata.
   const processed = await validateAndReencode(req.file);
-  const newPath = buildCoverPath(news.id, processed.extension);
   const oldPath = news.cover_image_path;
 
   // Upload gambar baru terlebih dahulu.
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildCoverPath(news.id), processed.buffer, processed.mimeType);
 
   // Update database menggunakan compare-and-set berdasarkan path gambar sebelumnya.
   let query = supabase.from("news").update({ cover_image_path: newPath }).eq("id", news.id);

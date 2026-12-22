@@ -1,5 +1,5 @@
 // Lapisan penyimpanan dokumen di Google Drive, dipakai service akreditasi & regulasi BAN-PT.
-// Cover berita TIDAK memakai modul ini (tetap Supabase Storage lewat utils/coverStorage.js).
+// Gambar & video memakai utils/mediaStorage.js.
 //
 // Prinsip yang sama dengan storage Supabase sebelumnya:
 //   - Nama/lokasi file ditentukan server; nama dari pengguna hanya jadi nama tampilan.
@@ -13,6 +13,7 @@ const AppError = require("./AppError");
 // Folder per kategori di bawah GOOGLE_DRIVE_ROOT_FOLDER_ID (dibuat otomatis jika belum ada).
 const CATEGORIES = {
   accreditationStudyProgram: { folderName: "akreditasi-program-studi" },
+  accreditationInstitution: { folderName: "akreditasi-institusi" },
   banptRegulation: { folderName: "regulasi-banpt" },
   lpmArchive: { folderName: "lpm-manajemen-arsip" },
   lpmBenchmarking: { folderName: "lpm-benchmarking" },

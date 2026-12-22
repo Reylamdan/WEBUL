@@ -23,10 +23,9 @@ const putImage = async (req, res) => {
   if (!req.file) throw new AppError("File gambar wajib diisi", 400, "FILE_REQUIRED");
 
   const processed = await validateAndReencode(req.file);
-  const newPath = buildOrganizationImagePath(unit.id, processed.extension);
   const oldPath = unit.image_path;
 
-  await uploadCoverObject(newPath, processed.buffer, processed.mimeType);
+  const newPath = await uploadCoverObject(buildOrganizationImagePath(unit.id), processed.buffer, processed.mimeType);
 
   // Compare-and-set terhadap path lama agar upload bersamaan tidak saling menimpa.
   let query = supabase.from(TABLE).update({ image_path: newPath, updated_at: new Date().toISOString() }).eq("id", unit.id);

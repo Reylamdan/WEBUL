@@ -52,6 +52,19 @@ const fileStreamLimiter = rateLimit({
   },
 });
 
+// Gambar & video website (satu halaman bisa memuat banyak sekaligus).
+const mediaStreamLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Terlalu banyak permintaan media, coba lagi beberapa saat lagi",
+    code: "TOO_MANY_FILE_REQUESTS",
+  },
+});
+
 // Pembatas khusus login.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -184,6 +197,7 @@ module.exports = {
   documentUploadLimiter,
   regulationUploadLimiter,
   fileStreamLimiter,
+  mediaStreamLimiter,
   googleOAuthLimiter,
   videoUploadLimiter,
   cmsWriteLimiter,

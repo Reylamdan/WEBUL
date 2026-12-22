@@ -793,7 +793,6 @@ const reset = () => {
     assert.equal((await call("GET", "/", { token: null })).status, 200);
     assert.equal((await call("GET", "/api/admin/news", { token: null })).status, 401);
     assert.equal((await call("GET", "/api/admin/announcements", { token: null })).status, 401);
-    assert.equal((await call("GET", "/api/admin/translations/news/" + MISSING, { token: null })).status, 401);
     assert.equal((await call("PUT", `/api/admin/news/${MISSING}/cover`, { token: null })).status, 401);
     assert.equal((await call("GET", "/api/announcements", { token: null })).status, 200);
     assert.equal((await call("GET", "/api/news", { token: null })).status, 200);
