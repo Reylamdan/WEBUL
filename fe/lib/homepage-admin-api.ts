@@ -168,7 +168,7 @@ export const homepageAdminApi = {
   deleteVideo: (id: string) =>
     adminRequest<{ message: string }>(`${base}/videos/${enc(id)}`, { method: "DELETE" }),
 
-  /** Unggah file video ke Cloudinary (MP4/WebM). POST jika belum ada file, PUT untuk mengganti. */
+  /** Unggah file video ke Google Drive (MP4/WebM). POST jika belum ada file, PUT untuk mengganti. */
   uploadVideoFile: (id: string, file: File, replace: boolean) => {
     const body = new FormData();
     body.append("video", file);

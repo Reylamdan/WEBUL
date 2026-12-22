@@ -28,7 +28,7 @@ export function BeritaJelajahi() {
   const categoryOptions = [ALL, ...(categories.data ?? [])];
 
   const { data, error, loading } = useApi(`berita-list:${lang}:${category ?? ""}:${debouncedQuery}`, () =>
-    newsApi.list({ page: 1, limit: PAGE_LIMIT, search: debouncedQuery || undefined, category, lang }),
+    newsApi.list({ page: 1, limit: PAGE_LIMIT, search: debouncedQuery || undefined, category }),
   );
   const items = data?.items ?? [];
 
@@ -112,7 +112,6 @@ export function BeritaJelajahi() {
                     {[
                       formatDate(item.publishedAt, lang),
                       item.author?.name,
-                      lang === "en" && item.translated === false ? "Indonesian only" : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}

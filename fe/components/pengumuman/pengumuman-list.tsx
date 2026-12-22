@@ -14,7 +14,7 @@ const PAGE_LIMIT = 50;
 
 function AnnouncementDetail({ slug, fallback }: { slug: string; fallback: string | null }) {
   const [lang] = useContentLang();
-  const { data, error, loading } = useApi(`pengumuman-detail:${lang}:${slug}`, () => announcementApi.detail(slug, lang));
+  const { data, error, loading } = useApi(`pengumuman-detail:${lang}:${slug}`, () => announcementApi.detail(slug));
 
   if (loading) return <p className="pengumuman-modal-desc">Memuat detail pengumuman...</p>;
   if (error) {
@@ -55,7 +55,7 @@ export function PengumumanList() {
   const categoryOptions = [ALL, ...(categories.data ?? [])];
 
   const { data, error, loading } = useApi(`pengumuman-list:${lang}:${category ?? ""}:${debouncedQuery}`, () =>
-    announcementApi.list({ page: 1, limit: PAGE_LIMIT, search: debouncedQuery || undefined, category, lang }),
+    announcementApi.list({ page: 1, limit: PAGE_LIMIT, search: debouncedQuery || undefined, category }),
   );
   const items = data?.items ?? [];
 
@@ -147,7 +147,7 @@ export function PengumumanList() {
                 {item.excerpt && <p className="pengumuman-card-desc">{item.excerpt}</p>}
               </div>
               <div className="pengumuman-card-meta">
-                <span>{[formatDate(item.publishedAt, lang), lang === "en" && item.translated === false ? "Indonesian only" : ""].filter(Boolean).join(" · ")}</span>
+                <span>{[formatDate(item.publishedAt, lang)].filter(Boolean).join(" · ")}</span>
               </div>
             </article>
           ))}

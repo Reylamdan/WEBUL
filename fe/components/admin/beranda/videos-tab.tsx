@@ -107,7 +107,7 @@ function VideoModal({
         </div>
 
         <div style={{ padding: "14px 16px", background: "#f8fafc", border: "1px dashed var(--admin-line, #cbd5e1)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>File video (MP4 / WebM — disimpan di Cloudinary)</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>File video (MP4 / WebM — disimpan di Google Drive)</span>
           {hasVideo && item?.video && (
             <video controls poster={item.video.thumbnailUrl ?? undefined} preload="metadata" src={item.video.url} style={{ width: "100%", maxHeight: 240, borderRadius: 8, background: "#000" }} />
           )}
@@ -297,7 +297,7 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
         <ConfirmDelete
           busy={delBusy}
           error={delError}
-          message={<>Anda yakin ingin menghapus video <strong>&ldquo;{deleting.title}&rdquo;</strong>? File videonya di Cloudinary juga ikut dihapus.</>}
+          message={<>Anda yakin ingin menghapus video <strong>&ldquo;{deleting.title}&rdquo;</strong>? File videonya di Google Drive juga ikut dihapus.</>}
           onCancel={() => setDeleting(null)}
           onConfirm={confirmDelete}
           title="Hapus Video?"

@@ -12,7 +12,7 @@ export const BERITA_FEATURED_PARAMS = { page: 1, limit: 4 } as const;
 
 export function BeritaSorotan() {
   const [lang] = useContentLang();
-  const { data } = useApi(`berita-featured:${lang}`, () => newsApi.list({ ...BERITA_FEATURED_PARAMS, lang }));
+  const { data } = useApi(`berita-featured:${lang}`, () => newsApi.list({ ...BERITA_FEATURED_PARAMS }));
   const item = data?.items[0];
 
   // Tanpa berita (memuat, kosong, atau gagal) bagian sorotan tidak ditampilkan;

@@ -60,7 +60,7 @@ function Story({
 
 export function NewsSection() {
   const [lang] = useContentLang();
-  const { data, error, loading } = useApi(`landing-news:${lang}`, () => newsApi.list({ page: 1, limit: 3, lang }));
+  const { data, error, loading } = useApi(`landing-news:${lang}`, () => newsApi.list({ page: 1, limit: 3 }));
   const stories = data?.items ?? [];
   const [featured, ...rest] = stories;
 

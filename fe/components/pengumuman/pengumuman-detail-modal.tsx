@@ -8,7 +8,7 @@ import { useDetailParam } from "@/lib/use-detail-param";
 
 function AnnouncementDeepLink({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [lang] = useContentLang();
-  const { data, error, loading } = useApi(`pengumuman-deeplink:${lang}:${slug}`, () => announcementApi.detail(slug, lang));
+  const { data, error, loading } = useApi(`pengumuman-deeplink:${lang}:${slug}`, () => announcementApi.detail(slug));
 
   return (
     <ContentModal

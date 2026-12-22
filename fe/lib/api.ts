@@ -113,11 +113,8 @@ export function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): P
 
 // ---------- Bahasa konten ----------
 
-// Bahasa konten dinamis (berita & pengumuman). Backend hanya menerjemahkan konten yang sudah disetujui admin;
-// selain itu respons tetap bahasa Indonesia dan ditandai `translated: false`.
+// Bahasa tampilan. Terjemahan dikerjakan Google Translate di browser (components/site-translator.tsx).
 export type ContentLang = "id" | "en";
-
-const langParam = (lang?: ContentLang) => (lang === "en" ? "en" : undefined);
 
 // ---------- Format ----------
 
@@ -171,8 +168,6 @@ export interface NewsItem {
   publishedAt: string | null;
   author: { name: string } | null;
   category: string | null;
-  // Hanya ada pada respons ?lang=en: true bila teks berasal dari terjemahan yang disetujui admin.
-  translated?: boolean;
   contentHtml?: string;
 }
 
@@ -184,7 +179,6 @@ export interface AnnouncementItem {
   publishedAt: string | null;
   author: { id: string; name: string } | null;
   category: string | null;
-  translated?: boolean;
   contentHtml?: string;
 }
 
@@ -335,18 +329,18 @@ export interface AssistantHistoryMessage {
 }
 
 export const newsApi = {
-  list: (params: { page?: number; limit?: number; search?: string; category?: string; lang?: ContentLang }) =>
-    apiGet<Paged<NewsItem>>("/news", { ...params, lang: langParam(params.lang) }),
-  detail: (slug: string, lang?: ContentLang) =>
-    apiGet<{ news: NewsItem }>(`/news/${encodeURIComponent(slug)}`, { lang: langParam(lang) }).then((d) => d.news),
+  list: (params: { page?: number; limit?: number; search?: string; category?: string }) =>
+    apiGet<Paged<NewsItem>>("/news", params),
+  detail: (slug: string) =>
+    apiGet<{ news: NewsItem }>(`/news/${encodeURIComponent(slug)}`).then((d) => d.news),
   categories: () => apiGet<{ categories: string[] }>("/news/categories").then((d) => d.categories),
 };
 
 export const announcementApi = {
-  list: (params: { page?: number; limit?: number; search?: string; category?: string; lang?: ContentLang }) =>
-    apiGet<Paged<AnnouncementItem>>("/announcements", { ...params, lang: langParam(params.lang) }),
-  detail: (slug: string, lang?: ContentLang) =>
-    apiGet<{ announcement: AnnouncementItem }>(`/announcements/${encodeURIComponent(slug)}`, { lang: langParam(lang) }).then(
+  list: (params: { page?: number; limit?: number; search?: string; category?: string }) =>
+    apiGet<Paged<AnnouncementItem>>("/announcements", params),
+  detail: (slug: string) =>
+    apiGet<{ announcement: AnnouncementItem }>(`/announcements/${encodeURIComponent(slug)}`).then(
       (d) => d.announcement,
     ),
   categories: () => apiGet<{ categories: string[] }>("/announcements/categories").then((d) => d.categories),

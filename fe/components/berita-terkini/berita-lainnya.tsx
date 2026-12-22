@@ -10,7 +10,7 @@ import { BERITA_FEATURED_PARAMS } from "./berita-sorotan";
 
 export function BeritaLainnya() {
   const [lang] = useContentLang();
-  const { data } = useApi(`berita-featured:${lang}`, () => newsApi.list({ ...BERITA_FEATURED_PARAMS, lang }));
+  const { data } = useApi(`berita-featured:${lang}`, () => newsApi.list({ ...BERITA_FEATURED_PARAMS }));
   // Berita pertama sudah tampil sebagai sorotan.
   const items = data?.items.slice(1) ?? [];
 

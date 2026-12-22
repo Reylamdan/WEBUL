@@ -42,7 +42,7 @@ function UpdateItem({
 export function UpdatesSection() {
   const [lang] = useContentLang();
   const announcements = useApi(`landing-announcements:${lang}`, () =>
-    announcementApi.list({ page: 1, limit: 2, lang }),
+    announcementApi.list({ page: 1, limit: 2 }),
   );
   const events = useApi("landing-agenda", () => agendaApi.list({ page: 1, limit: 2, from: todayIso() }));
 

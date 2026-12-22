@@ -9,10 +9,10 @@ import { useApi } from "@/lib/use-api";
 
 function NewsDetail({ slug, onClose }: { slug: string; onClose: () => void }) {
   const [lang] = useContentLang();
-  const { data, error, loading } = useApi(`berita-detail:${lang}:${slug}`, () => newsApi.detail(slug, lang));
+  const { data, error, loading } = useApi(`berita-detail:${lang}:${slug}`, () => newsApi.detail(slug));
 
   const meta = data
-    ? [formatDate(data.publishedAt, lang), data.author?.name, lang === "en" && data.translated === false ? "Indonesian only" : ""]
+    ? [formatDate(data.publishedAt, lang), data.author?.name]
         .filter(Boolean)
         .join(" · ")
     : "";
