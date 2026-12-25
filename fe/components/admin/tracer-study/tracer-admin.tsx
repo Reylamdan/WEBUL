@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { TracerStudy } from "@/components/alumni/tracer-study";
 import { errorMessage } from "@/lib/api";
@@ -285,7 +286,7 @@ export function TracerAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="tracer">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Tracer Study</h1>
@@ -322,7 +323,8 @@ export function TracerAdmin() {
         </p>
       )}
 
-      <div className="tsa-panel">
+      <nav className="ul-switch" aria-label="Bagian tracer study"><a href="#ul-responses">Kiriman alumni</a><a href="#ul-charts">Grafik survei</a></nav>
+      <div className="tsa-panel" id="ul-responses">
         <div className="tsa-section-head">
           <h2 className="tsa-section-title">Data kiriman alumni</h2>
           <small className="tsa-muted">
@@ -409,7 +411,8 @@ export function TracerAdmin() {
               : "Belum ada alumni yang mengisi form Tracer Study di halaman website."}
           </p>
         ) : (
-          <div className="aa-table-wrap">
+          <Register title="Respons alumni">
+            <div className="aa-table-wrap">
             <table className="aa-table tsa-table">
               <thead>
                 <tr>
@@ -470,6 +473,7 @@ export function TracerAdmin() {
               </tbody>
             </table>
           </div>
+          </Register>
         )}
 
         {pagination && pagination.totalPages > 1 && (
@@ -488,7 +492,7 @@ export function TracerAdmin() {
       </div>
 
       {/* Statistik seluruh data: komponen yang sama dengan halaman publik. */}
-      <details className="tsa-manage" open>
+      <details className="tsa-manage" id="ul-charts" open>
         <summary>
           Statistik seluruh data
           <small className="tsa-muted"> · dihitung dari data yang diisi alumni lewat form</small>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -163,7 +164,7 @@ export function PagesAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="pages">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Halaman Kustom</h1>
@@ -226,7 +227,8 @@ export function PagesAdmin() {
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada halaman yang cocok. Klik &quot;Buat Halaman&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register title="Indeks halaman">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -238,19 +240,19 @@ export function PagesAdmin() {
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <tr data-record="" key={item.id}>
+                  <td data-label="Halaman">
                     <strong>{item.title}</strong>
                     <small>{item.publicPath}</small>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <StatusBadge page={item} />
                   </td>
-                  <td>
+                  <td data-label="Diperbarui">
                     {formatDate(item.draftUpdatedAt)}
                     {item.publishedAt && <small>Terbit: {formatDate(item.publishedAt)}</small>}
                   </td>
-                  <td className="aa-actions">
+                  <td data-label="Aksi" className="aa-actions">
                     {item.isPublished && (
                       <Link className="aa-link" href={item.publicPath} rel="noopener" target="_blank">
                         Lihat
@@ -268,6 +270,7 @@ export function PagesAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

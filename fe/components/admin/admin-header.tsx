@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight, House } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -107,13 +108,14 @@ export function AdminHeader({
 
   // Cari menu aktif untuk breadcrumb
   let currentItem: AdminNavItem | null = null;
-  let currentGroup = "Dashboard";
+  let currentGroup = "";
+  const route = pathname.replace(/kegiatan-mahasiswa$/, "ukm");
 
   for (const group of getAllowedNavGroups(admin)) {
-    for (const item of group.items) {
-      if (item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))) {
+    for (const item of [...group.items].sort((a, b) => b.href.length - a.href.length)) {
+      if (item.href === route || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))) {
         currentItem = item;
-        currentGroup = group.groupTitle;
+        currentGroup = group.items.length === 1 ? "" : group.module === "lpm" ? "Penjaminan Mutu" : group.groupTitle;
         break;
       }
     }
@@ -134,14 +136,13 @@ export function AdminHeader({
 
         {/* Judul halaman ada di isi halaman (h1); topbar cukup menunjukkan posisi. */}
         <nav aria-label="Breadcrumb" className="admin-header-breadcrumb">
-          <span>Admin</span>
-          <span className="admin-breadcrumb-sep">/</span>
-          <span>{currentGroup}</span>
+          <Link href="/admin" aria-label="Halaman awal"><House size={16} /></Link>
+          {currentGroup && <><ChevronRight size={14} /><span>{currentGroup}</span></>}
           {currentItem && (
             <>
-              <span className="admin-breadcrumb-sep">/</span>
+              <ChevronRight size={14} />
               <span aria-current="page" className="admin-breadcrumb-active">
-                {currentItem.label}
+                {currentItem.href === route ? currentItem.label : "Editor halaman"}
               </span>
             </>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage } from "@/lib/api";
@@ -330,7 +331,7 @@ export function KegiatanLpmAdmin() {
   const nextOrder = items.length ? Math.max(...items.map((i) => i.sortOrder)) + 1 : 1;
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="kegiatan-lpm">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Kegiatan LPM</h1>
@@ -411,7 +412,8 @@ export function KegiatanLpmAdmin() {
         </div>
       </section>
 
-      <section className="aa-table-wrap">
+      <Register title="Agenda dan dokumentasi">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -452,9 +454,9 @@ export function KegiatanLpmAdmin() {
               </tr>
             ) : (
               items.map((item) => (
-                <tr key={item.id}>
-                  <td style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 700 }}>{item.sortOrder}</td>
-                  <td>
+                <tr data-record="" key={item.id}>
+                  <td data-label="Urutan" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 700 }}>{item.sortOrder}</td>
+                  <td data-label="Kegiatan">
                     <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{item.title}</div>
                     {item.description && (
                       <div
@@ -473,15 +475,15 @@ export function KegiatanLpmAdmin() {
                       </div>
                     )}
                   </td>
-                  <td style={{ fontSize: 13 }}>{formatDateIndo(item.activityDate)}</td>
-                  <td style={{ fontSize: 12 }}>
+                  <td data-label="Tanggal" style={{ fontSize: 13 }}>{formatDateIndo(item.activityDate)}</td>
+                  <td data-label="Tautan" style={{ fontSize: 12 }}>
                     {item.linkUrl ? (
                       <code style={{ wordBreak: "break-all" }}>{item.linkUrl}</code>
                     ) : (
                       <span style={{ color: "var(--admin-muted)" }}>—</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                       <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                         {item.status === "published" ? "Dipublikasikan" : "Draf"}
@@ -496,7 +498,7 @@ export function KegiatanLpmAdmin() {
                       </button>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Aksi">
                     <div className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                         Edit
@@ -512,6 +514,7 @@ export function KegiatanLpmAdmin() {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {totalPages > 1 && (
         <footer className="aa-pagination">

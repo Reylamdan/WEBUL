@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -342,7 +343,7 @@ export function FasilitasAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="fasilitas">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Fasilitas Kampus</h1>
@@ -356,6 +357,7 @@ export function FasilitasAdmin() {
           </button>
         )}
       </header>
+      <Contents title="Informasi fasilitas" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Fasilitas" className="aa-tabs">
@@ -416,7 +418,8 @@ export function FasilitasAdmin() {
           ) : items.length === 0 ? (
             <p className="aa-empty">Belum ada fasilitas kampus. Klik &quot;+ Tambah Fasilitas&quot; untuk membuat yang pertama.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Direktori fasilitas">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -428,8 +431,8 @@ export function FasilitasAdmin() {
                 </thead>
                 <tbody>
                   {items.map((facility) => (
-                    <tr key={facility.id}>
-                      <td>
+                    <tr data-record="" key={facility.id}>
+                      <td data-label="Fasilitas">
                         <div className="aa-event-cell">
                           {facility.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -457,13 +460,13 @@ export function FasilitasAdmin() {
                           </div>
                         </div>
                       </td>
-                      <td>{facility.sortOrder}</td>
-                      <td>
+                      <td data-label="Urutan">{facility.sortOrder}</td>
+                      <td data-label="Status">
                         <span className={`aa-badge aa-badge-${facility.status}`}>
                           {facility.status === "published" ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="aa-actions">
+                      <td data-label="Aksi" className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => toggleStatus(facility)} type="button">
                           {facility.status === "published" ? "Jadikan Draft" : "Publish"}
                         </button>
@@ -479,6 +482,7 @@ export function FasilitasAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
 
           {pagination && pagination.totalPages > 1 && (

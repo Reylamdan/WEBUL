@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -572,7 +573,7 @@ export function CaraPembayaranAdmin() {
   }
 
   return (
-    <section className="aa-page pmb-admin-editor">
+    <section className="aa-page pmb-admin-editor" data-module="cara-pembayaran">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Cara Pembayaran (Panduan VA & Bank)</h1>
@@ -601,6 +602,7 @@ export function CaraPembayaranAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Cara Pembayaran" className="aa-tabs">
@@ -668,7 +670,8 @@ export function CaraPembayaranAdmin() {
           ) : (channelsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada kanal pembayaran. Tambahkan yang pertama!</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Panduan pembayaran">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -682,20 +685,20 @@ export function CaraPembayaranAdmin() {
                 </thead>
                 <tbody>
                   {(channelsList.data?.items || []).map((ch, idx) => (
-                    <tr key={ch.id}>
-                      <td style={{ textAlign: "center", fontWeight: 700 }}>
+                    <tr data-record="" key={ch.id}>
+                      <td data-label="No" style={{ textAlign: "center", fontWeight: 700 }}>
                         {String(ch.sortOrder || idx + 1).padStart(2, "0")}
                       </td>
-                      <td>
+                      <td data-label="Nama Kanal & ID">
                         <strong>{ch.name}</strong>
                         <div style={{ fontSize: "0.8rem", color: "#64748b" }}>ID: {ch.channelId}</div>
                       </td>
-                      <td>
+                      <td data-label="Jumlah Langkah">
                         <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>
                           {ch.steps?.length || 0} Langkah Instruksi
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Catatan Tambahan">
                         {ch.note ? (
                           <span style={{ fontSize: "0.8rem", color: "#b45309" }} title={ch.note}>
                             Ada catatan khusus
@@ -706,7 +709,7 @@ export function CaraPembayaranAdmin() {
                           <span style={{ fontSize: "0.8rem", color: "#94a3b8" }}>-</span>
                         )}
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${ch.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                           onClick={() => handleToggleChannelStatus(ch)}
@@ -716,7 +719,7 @@ export function CaraPembayaranAdmin() {
                           {ch.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -741,6 +744,7 @@ export function CaraPembayaranAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}
@@ -774,7 +778,8 @@ export function CaraPembayaranAdmin() {
           ) : (stepsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada langkah SiAkad.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Panduan pembayaran">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -787,17 +792,17 @@ export function CaraPembayaranAdmin() {
                 </thead>
                 <tbody>
                   {(stepsList.data?.items || []).map((s, idx) => (
-                    <tr key={s.id}>
-                      <td style={{ textAlign: "center", fontWeight: 700 }}>
+                    <tr data-record="" key={s.id}>
+                      <td data-label="Langkah" style={{ textAlign: "center", fontWeight: 700 }}>
                         {s.sortOrder || idx + 1}
                       </td>
-                      <td>
+                      <td data-label="Judul Langkah">
                         <strong>{s.title}</strong>
                       </td>
-                      <td>
+                      <td data-label="Keterangan Instruksi">
                         <span style={{ fontSize: "0.875rem", color: "#475569" }}>{s.description}</span>
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${s.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                           onClick={() => handleToggleStepStatus(s)}
@@ -807,7 +812,7 @@ export function CaraPembayaranAdmin() {
                           {s.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -832,6 +837,7 @@ export function CaraPembayaranAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}

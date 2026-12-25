@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Open_Sans } from "next/font/google";
 import "./admin.css";
+import "./studio.css";
 
 // Open Sans dipakai di seluruh area admin (termasuk halaman login).
 const openSans = Open_Sans({

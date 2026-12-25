@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, type TuitionFeeItem } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -311,8 +312,8 @@ function WaveModal({
                 </thead>
                 <tbody>
                   {form.fees.map((fee, idx) => (
-                    <tr key={idx}>
-                      <td>
+                    <tr data-record="" key={idx}>
+                      <td data-label="Program Studi">
                         <input
                           onChange={(e) => handleUpdateFee(idx, "program", e.target.value)}
                           placeholder="Nama Program Studi"
@@ -322,7 +323,7 @@ function WaveModal({
                           value={fee.program}
                         />
                       </td>
-                      <td>
+                      <td data-label="Nominal UKT (Rp)">
                         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                           <input
                             min={0}
@@ -340,7 +341,7 @@ function WaveModal({
                           </span>
                         </div>
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Aksi" style={{ textAlign: "center" }}>
                         <button
                           aria-label={`Hapus program studi ${fee.program || idx + 1}`}
                           className="aa-btn aa-btn-danger"
@@ -527,7 +528,7 @@ export function BiayaKuliahAdmin() {
   const defaultPrograms = settingsForm.studyPrograms || DEFAULT_STUDY_PROGRAMS;
 
   return (
-    <section className="aa-page pmb-admin-editor">
+    <section className="aa-page pmb-admin-editor" data-module="biaya-kuliah">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Biaya Kuliah (UKT)</h1>
@@ -545,6 +546,7 @@ export function BiayaKuliahAdmin() {
           </button>
         )}
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Biaya Kuliah" className="aa-tabs">
@@ -616,7 +618,8 @@ export function BiayaKuliahAdmin() {
                 : "Belum ada gelombang biaya kuliah. Tambahkan yang pertama!"}
             </p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Gelombang dan tarif">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -636,14 +639,14 @@ export function BiayaKuliahAdmin() {
                     const maxAmount = amounts.length ? Math.max(...amounts) : 0;
 
                     return (
-                      <tr key={item.id}>
-                        <td>
+                      <tr data-record="" key={item.id}>
+                        <td data-label="Gelombang">
                           <strong>{item.name}</strong>
                         </td>
-                        <td>
+                        <td data-label="Periode Tanggal">
                           <span>{item.period}</span>
                         </td>
-                        <td>
+                        <td data-label="Rincian UKT">
                           <div style={{ fontSize: "0.85rem" }}>
                             <span style={{ fontWeight: 600 }}>{feesCount} Program Studi</span>
                             {feesCount > 0 && (
@@ -655,8 +658,8 @@ export function BiayaKuliahAdmin() {
                             )}
                           </div>
                         </td>
-                        <td style={{ textAlign: "center" }}>{item.sortOrder}</td>
-                        <td style={{ textAlign: "center" }}>
+                        <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
+                        <td data-label="Status" style={{ textAlign: "center" }}>
                           <button
                             className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                             onClick={() => handleToggleStatus(item)}
@@ -667,7 +670,7 @@ export function BiayaKuliahAdmin() {
                             {item.status === "published" ? "Published" : "Draft"}
                           </button>
                         </td>
-                        <td style={{ textAlign: "right" }}>
+                        <td data-label="Aksi" style={{ textAlign: "right" }}>
                           <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                             <button
                               aria-label={`Edit ${item.name}`}
@@ -695,6 +698,7 @@ export function BiayaKuliahAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
 
           {pagination && pagination.totalPages > 1 && (

@@ -12,6 +12,7 @@ import {
   type AdminProfile,
 } from "@/lib/admin-auth";
 import { canAccessPath, getHomePath } from "@/lib/admin-access";
+import { Launchpad } from "./workspace";
 import { AdminHeader } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminFooter } from "./admin-footer";
@@ -138,7 +139,7 @@ export function AdminShell({
       <AdminGate />
 
       <div className={`admin-root-layout${collapsed ? " is-collapsed" : ""}`}>
-        {/* Sidebar Navigation */}
+        <a className="ul-skip" href="#ul-main">Langsung ke konten</a>
         <AdminSidebar
           admin={admin}
           collapsed={collapsed}
@@ -151,8 +152,11 @@ export function AdminShell({
         <div className="admin-main-wrapper">
           <AdminHeader admin={admin} onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
 
-          <main className="admin-main-content">
-            <div className="admin-content-container">{children}</div>
+          <main id="ul-main" tabIndex={-1} className="admin-main-content">
+            <div className="admin-content-container">
+              {pathname === "/admin/beranda" && <Launchpad admin={admin} />}
+              {children}
+            </div>
           </main>
 
           <AdminFooter />

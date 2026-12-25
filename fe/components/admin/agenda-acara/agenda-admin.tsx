@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, ListLoading, FilterReset } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage, formatDate } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -305,7 +306,7 @@ export function AgendaAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="agenda">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Agenda Acara</h1>
@@ -338,6 +339,14 @@ export function AgendaAdmin() {
           <option value="draft">Draft</option>
         </select>
       </div>
+      {(searchInput || category || status) && (
+        <FilterReset onReset={() => {
+          setSearchInput("");
+          setCategory("");
+          setStatus("");
+          setPage(1);
+        }} />
+      )}
 
       {notice && (
         <p aria-live="polite" className="aa-notice" onClick={() => setNotice(null)} role="status">
@@ -355,13 +364,12 @@ export function AgendaAdmin() {
           {errorMessage(list.error)}
         </p>
       ) : list.loading && !list.data ? (
-        <p aria-live="polite" className="aa-empty">
-          Memuat acara...
-        </p>
+        <ListLoading label="Memuat acara..." />
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada acara yang cocok. Klik &quot;Tambah Acara&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register summary={items.filter(item => item.status === "published").length + " dari " + items.length + " terbit di halaman ini"} title="Jadwal acara">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -374,8 +382,8 @@ export function AgendaAdmin() {
             </thead>
             <tbody>
               {items.map((event) => (
-                <tr key={event.id}>
-                  <td>
+                <tr data-record="" key={event.id}>
+                  <td data-label="Acara">
                     <div className="aa-event-cell">
                       {event.imageUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -384,20 +392,20 @@ export function AgendaAdmin() {
                       <div>
                     <strong>{event.title}</strong>
                     {(event.location || event.startTime) && (
-                      <small>{[event.startTime, event.location].filter(Boolean).join(" · ")}</small>
+                      <small>{event.startTime && <b>{event.startTime} </b>}{event.location}</small>
                     )}
                       </div>
                     </div>
                   </td>
-                  <td>{event.category.name}</td>
-                  <td>
-                    {formatDate(event.startDate)}
+                  <td data-label="Kategori">{event.category.name}</td>
+                  <td data-label="Tanggal">
+                    <time className="ul-date" dateTime={event.startDate}>{formatDate(event.startDate)}</time>
                     {event.endDate !== event.startDate && <small>s.d. {formatDate(event.endDate)}</small>}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={`aa-badge aa-badge-${event.status}`}>{event.status === "published" ? "Published" : "Draft"}</span>
                   </td>
-                  <td className="aa-actions">
+                  <td data-label="Aksi" className="aa-actions">
                     <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(event)} type="button">
                       {event.status === "published" ? "Jadikan Draft" : "Publish"}
                     </button>
@@ -413,6 +421,7 @@ export function AgendaAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

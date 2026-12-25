@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -283,7 +284,7 @@ export function StrukturAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="struktur">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Struktur Organisasi</h1>
@@ -341,7 +342,8 @@ export function StrukturAdmin() {
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada data yang cocok. Klik &quot;Tambah Data&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register title="Unit organisasi">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -354,8 +356,8 @@ export function StrukturAdmin() {
             </thead>
             <tbody>
               {items.map((unit) => (
-                <tr key={unit.id}>
-                  <td>
+                <tr data-record="" key={unit.id}>
+                  <td data-label="Judul">
                     <div className="aa-event-cell">
                       {unit.imageUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -367,12 +369,12 @@ export function StrukturAdmin() {
                       </div>
                     </div>
                   </td>
-                  <td>{unit.category.name}</td>
-                  <td>{unit.sortOrder}</td>
-                  <td>
+                  <td data-label="Kategori">{unit.category.name}</td>
+                  <td data-label="Urutan">{unit.sortOrder}</td>
+                  <td data-label="Status">
                     <span className={`aa-badge aa-badge-${unit.status}`}>{unit.status === "published" ? "Published" : "Draft"}</span>
                   </td>
-                  <td className="aa-actions">
+                  <td data-label="Aksi" className="aa-actions">
                     <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(unit)} type="button">
                       {unit.status === "published" ? "Jadikan Draft" : "Publish"}
                     </button>
@@ -388,6 +390,7 @@ export function StrukturAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

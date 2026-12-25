@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, ListLoading, FilterReset } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { announcementApi, errorMessage, formatDate } from "@/lib/api";
@@ -256,7 +257,7 @@ export function PengumumanAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="pengumuman">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Pengumuman</h1>
@@ -293,6 +294,14 @@ export function PengumumanAdmin() {
           <option value="draft">Draft</option>
         </select>
       </div>
+      {(searchInput || category || status) && (
+        <FilterReset onReset={() => {
+          setSearchInput("");
+          setCategory("");
+          setStatus("");
+          setPage(1);
+        }} />
+      )}
 
       {notice && (
         <p aria-live="polite" className="aa-notice" onClick={() => setNotice(null)} role="status">
@@ -310,13 +319,12 @@ export function PengumumanAdmin() {
           {errorMessage(list.error)}
         </p>
       ) : list.loading && !list.data ? (
-        <p aria-live="polite" className="aa-empty">
-          Memuat pengumuman...
-        </p>
+        <ListLoading label="Memuat pengumuman..." />
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada pengumuman yang cocok. Klik &quot;Tambah Pengumuman&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register summary={items.filter(item => item.status === "published").length + " dari " + items.length + " terbit di halaman ini"} title="Daftar pengumuman">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -329,20 +337,20 @@ export function PengumumanAdmin() {
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <tr data-record="" key={item.id}>
+                  <td data-label="Pengumuman">
                     <strong>{item.title}</strong>
                     {item.author && <small>Oleh {item.author.name}</small>}
                   </td>
-                  <td>{item.category ?? "—"}</td>
-                  <td>
+                  <td data-label="Kategori">{item.category ?? "—"}</td>
+                  <td data-label="Tanggal">
                     {item.publishedAt ? formatDate(item.publishedAt) : formatDate(item.createdAt)}
                     <small>{item.publishedAt ? "Dipublikasikan" : "Dibuat"}</small>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Published" : "Draft"}</span>
                   </td>
-                  <td className="aa-actions">
+                  <td data-label="Aksi" className="aa-actions">
                     {item.status === "published" && (
                       <Link className="aa-link" href={announcementDetailHref(item.slug)} rel="noopener" target="_blank">
                         Lihat
@@ -363,6 +371,7 @@ export function PengumumanAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

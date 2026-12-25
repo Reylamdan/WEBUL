@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -735,7 +736,7 @@ export function RplAdmin() {
   };
 
   return (
-    <section className="aa-page pmb-admin-editor">
+    <section className="aa-page pmb-admin-editor" data-module="rpl">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Jalur RPL (Rekognisi Pembelajaran Lampau)</h1>
@@ -764,6 +765,7 @@ export function RplAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Tabs Menu */}
       <nav aria-label="Tab Menu Jalur RPL" className="aa-tabs">
@@ -838,7 +840,8 @@ export function RplAdmin() {
           ) : (stepsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada alur pendaftaran. Tambahkan yang pertama!</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Data jalur RPL">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -851,17 +854,17 @@ export function RplAdmin() {
                 </thead>
                 <tbody>
                   {(stepsList.data?.items || []).map((s, idx) => (
-                    <tr key={s.id}>
-                      <td style={{ textAlign: "center", fontWeight: 700 }}>
+                    <tr data-record="" key={s.id}>
+                      <td data-label="Tahap" style={{ textAlign: "center", fontWeight: 700 }}>
                         {String(s.sortOrder || idx + 1).padStart(2, "0")}
                       </td>
-                      <td>
+                      <td data-label="Judul Alur">
                         <strong>{s.title}</strong>
                       </td>
-                      <td>
+                      <td data-label="Keterangan / Instruksi">
                         <span style={{ color: "#475569", fontSize: "0.875rem" }}>{s.description}</span>
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${s.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                           onClick={() => handleToggleStepStatus(s)}
@@ -871,7 +874,7 @@ export function RplAdmin() {
                           {s.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -896,6 +899,7 @@ export function RplAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}
@@ -938,7 +942,8 @@ export function RplAdmin() {
           ) : (reqsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada data syarat atau dokumen yang sesuai.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Data jalur RPL">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -951,8 +956,8 @@ export function RplAdmin() {
                 </thead>
                 <tbody>
                   {(reqsList.data?.items || []).map((r) => (
-                    <tr key={r.id}>
-                      <td>
+                    <tr data-record="" key={r.id}>
+                      <td data-label="Kategori">
                         <span
                           style={{
                             display: "inline-block",
@@ -967,11 +972,11 @@ export function RplAdmin() {
                           {r.type === "syarat" ? "Syarat" : "Dokumen"}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Uraian Persyaratan / Dokumen">
                         <span style={{ fontSize: "0.9rem" }}>{r.title}</span>
                       </td>
-                      <td style={{ textAlign: "center" }}>{r.sortOrder}</td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Urutan" style={{ textAlign: "center" }}>{r.sortOrder}</td>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${r.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                           onClick={() => handleToggleReqStatus(r)}
@@ -981,7 +986,7 @@ export function RplAdmin() {
                           {r.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -1006,6 +1011,7 @@ export function RplAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}
@@ -1038,7 +1044,8 @@ export function RplAdmin() {
               </button>
             </div>
 
-            <div className="aa-table-wrap">
+            <Register title="Data jalur RPL">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -1050,13 +1057,13 @@ export function RplAdmin() {
                 </thead>
                 <tbody>
                   {(schedulesList.data || []).map((s) => (
-                    <tr key={s.id}>
-                      <td>
+                    <tr data-record="" key={s.id}>
+                      <td data-label="Hari">
                         <strong>{s.day}</strong>
                       </td>
-                      <td>{s.hours}</td>
-                      <td style={{ textAlign: "center" }}>{s.sortOrder}</td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Jam Kuliah">{s.hours}</td>
+                      <td data-label="Urutan" style={{ textAlign: "center" }}>{s.sortOrder}</td>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -1088,6 +1095,7 @@ export function RplAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           </div>
 
           {/* Section 2: Biaya */}
@@ -1115,7 +1123,8 @@ export function RplAdmin() {
               </button>
             </div>
 
-            <div className="aa-table-wrap">
+            <Register title="Data jalur RPL">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -1127,13 +1136,13 @@ export function RplAdmin() {
                 </thead>
                 <tbody>
                   {(feesList.data || []).map((f) => (
-                    <tr key={f.id}>
-                      <td>
+                    <tr data-record="" key={f.id}>
+                      <td data-label="Jenis Biaya">
                         <strong>{f.type}</strong>
                       </td>
-                      <td>{f.amount}</td>
-                      <td style={{ textAlign: "center" }}>{f.sortOrder}</td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Nominal">{f.amount}</td>
+                      <td data-label="Urutan" style={{ textAlign: "center" }}>{f.sortOrder}</td>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -1165,6 +1174,7 @@ export function RplAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           </div>
         </div>
       )}

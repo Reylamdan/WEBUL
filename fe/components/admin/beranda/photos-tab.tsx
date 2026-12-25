@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import type { HomepagePlacement } from "@/lib/homepage-api";
@@ -249,7 +250,8 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
 
       {error && <p className="aa-error">{error}</p>}
 
-      <section className="aa-table-wrap">
+      <Register title="Galeri foto">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -282,8 +284,8 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
               </tr>
             ) : (
               visible.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <tr data-record="" key={item.id}>
+                  <td data-label="Foto">
                     {item.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img alt={item.title} className="aa-thumb" src={item.imageUrl} />
@@ -291,13 +293,13 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
                       <span style={{ fontSize: 11, color: "#b45309" }}>Belum ada gambar</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label="Judul">
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{item.title}</div>
                     {item.caption && <div style={{ color: "var(--admin-muted)", fontSize: 12.5, marginTop: 2 }}>{item.caption}</div>}
                   </td>
-                  <td style={{ fontSize: 13 }}>{placementLabel(item.placement)}</td>
-                  <td style={{ textAlign: "center" }}>{item.sortOrder}</td>
-                  <td>
+                  <td data-label="Letak" style={{ fontSize: 13 }}>{placementLabel(item.placement)}</td>
+                  <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
+                  <td data-label="Status">
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                       <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                         {item.status === "published" ? "Dipublikasikan" : "Draf"}
@@ -307,7 +309,7 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
                       </button>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Aksi">
                     <div className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                         Edit
@@ -323,6 +325,7 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {creating && <PhotoModal item={null} onClose={() => setCreating(false)} onSaved={saved} />}
       {editing && <PhotoModal item={editing} onClose={() => setEditing(null)} onSaved={saved} />}

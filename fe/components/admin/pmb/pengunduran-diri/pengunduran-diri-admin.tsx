@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -264,7 +265,7 @@ export function PengunduranDiriAdmin() {
   }
 
   return (
-    <section className="aa-page pmb-admin-editor">
+    <section className="aa-page pmb-admin-editor" data-module="pengunduran-diri">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Pengunduran Diri (Syarat & Ketentuan)</h1>
@@ -284,6 +285,7 @@ export function PengunduranDiriAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Pengunduran Diri" className="aa-tabs">
@@ -344,7 +346,8 @@ export function PengunduranDiriAdmin() {
           ) : (termsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada syarat & ketentuan pengunduran diri.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Ketentuan pengunduran diri">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -358,19 +361,19 @@ export function PengunduranDiriAdmin() {
                 </thead>
                 <tbody>
                   {(termsList.data?.items || []).map((t, idx) => (
-                    <tr key={t.id}>
-                      <td style={{ textAlign: "center", fontWeight: 700 }}>
+                    <tr data-record="" key={t.id}>
+                      <td data-label="No" style={{ textAlign: "center", fontWeight: 700 }}>
                         {String(t.sortOrder || idx + 1).padStart(2, "0")}
                       </td>
-                      <td>
+                      <td data-label="Label Alasan">
                         <strong>{t.title || "-"}</strong>
                       </td>
-                      <td>
+                      <td data-label="Isi Syarat & Ketentuan">
                         <span style={{ fontSize: "0.875rem", color: "#334155" }}>
                           {t.description}
                         </span>
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Refund" style={{ textAlign: "center" }}>
                         {t.refundPercentage !== null && t.refundPercentage !== undefined ? (
                           <span
                             style={{
@@ -389,7 +392,7 @@ export function PengunduranDiriAdmin() {
                           <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>-</span>
                         )}
                       </td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${t.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                           onClick={() => handleToggleTermStatus(t)}
@@ -399,7 +402,7 @@ export function PengunduranDiriAdmin() {
                           {t.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.5rem" }}>
                           <button
                             className="aa-btn aa-btn-secondary"
@@ -424,6 +427,7 @@ export function PengunduranDiriAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}

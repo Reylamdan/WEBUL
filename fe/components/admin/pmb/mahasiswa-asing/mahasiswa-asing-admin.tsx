@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -258,7 +259,7 @@ export function MahasiswaAsingAdmin() {
   }
 
   return (
-    <section className="aa-page pmb-admin-editor">
+    <section className="aa-page pmb-admin-editor" data-module="mahasiswa-asing">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Mahasiswa Asing (Syarat & Ketentuan)</h1>
@@ -278,6 +279,7 @@ export function MahasiswaAsingAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Mahasiswa Asing" className="aa-tabs">
@@ -338,7 +340,8 @@ export function MahasiswaAsingAdmin() {
           ) : (requirementsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada dokumen persyaratan mahasiswa asing.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Dokumen persyaratan">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -352,14 +355,14 @@ export function MahasiswaAsingAdmin() {
                 </thead>
                 <tbody>
                   {requirementsList.data?.items.map((item, idx) => (
-                    <tr key={item.id}>
-                      <td style={{ textAlign: "center", color: "#666" }}>{idx + 1}</td>
-                      <td>
+                    <tr data-record="" key={item.id}>
+                      <td data-label="No" style={{ textAlign: "center", color: "#666" }}>{idx + 1}</td>
+                      <td data-label="Label / Judul">
                         <strong>{item.title || "—"}</strong>
                       </td>
-                      <td style={{ whiteSpace: "pre-line" }}>{item.description}</td>
-                      <td style={{ textAlign: "center" }}>{item.sortOrder}</td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Isi Dokumen Persyaratan" style={{ whiteSpace: "pre-line" }}>{item.description}</td>
+                      <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${item.status === "published" ? "aa-badge-success" : "aa-badge-warning"}`}
                           onClick={() => handleToggleRequirementStatus(item)}
@@ -370,7 +373,7 @@ export function MahasiswaAsingAdmin() {
                           {item.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                         <button
                           className="aa-btn aa-btn-sm aa-btn-secondary"
                           onClick={() => setEditingRequirement(item)}
@@ -392,6 +395,7 @@ export function MahasiswaAsingAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}

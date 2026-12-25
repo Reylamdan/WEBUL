@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -324,7 +325,7 @@ export function KurikulumAdmin() {
   const pagination = programsList.data?.pagination;
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="kurikulum">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Kurikulum & Program Studi</h1>
@@ -342,6 +343,7 @@ export function KurikulumAdmin() {
           </button>
         )}
       </header>
+      <Contents title="Isi kurikulum" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Kurikulum" className="aa-tabs">
@@ -413,7 +415,8 @@ export function KurikulumAdmin() {
                 : "Belum ada program studi kurikulum. Tambahkan yang pertama!"}
             </p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Program studi">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -427,26 +430,26 @@ export function KurikulumAdmin() {
                 </thead>
                 <tbody>
                   {programs.map((item) => (
-                    <tr key={item.id}>
-                      <td>
+                    <tr data-record="" key={item.id}>
+                      <td data-label="Program Studi">
                         <strong>{item.name}</strong>
                         <small>{item.href}</small>
                       </td>
-                      <td style={{ maxWidth: 280 }}>
+                      <td data-label="Fokus Pembelajaran" style={{ maxWidth: 280 }}>
                         <span style={{ fontSize: 13 }}>{item.focus}</span>
                       </td>
-                      <td style={{ maxWidth: 320 }}>
+                      <td data-label="Komponen Kurikulum" style={{ maxWidth: 320 }}>
                         <span style={{ fontSize: 13, color: "var(--admin-ink-muted, #475569)" }}>
                           {item.components}
                         </span>
                       </td>
-                      <td>{item.sortOrder}</td>
-                      <td>
+                      <td data-label="Urutan">{item.sortOrder}</td>
+                      <td data-label="Status">
                         <span className={`aa-badge aa-badge-${item.status}`}>
                           {item.status === "published" ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="aa-actions">
+                      <td data-label="Aksi" className="aa-actions">
                         <button
                           className="aa-btn aa-btn-sm"
                           onClick={() => toggleStatus(item)}
@@ -474,6 +477,7 @@ export function KurikulumAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
 
           {pagination && pagination.totalPages > 1 && (

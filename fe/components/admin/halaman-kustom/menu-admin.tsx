@@ -1,5 +1,6 @@
 "use client";
 
+import { Contents } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { globalNavigation } from "@/components/site-shell";
@@ -366,7 +367,7 @@ export function MenuAdmin() {
     });
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="menu">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Menu Navigasi</h1>
@@ -400,6 +401,7 @@ export function MenuAdmin() {
           </button>
         </div>
       </header>
+      <Contents title="Struktur menu" />
 
       {!menu.loading && menu.data && !managed && (
         <div className="aa-card-box">

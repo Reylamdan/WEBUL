@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import type { HomepageContent, HomepageIcon, ProgramColor } from "@/lib/homepage-api";
@@ -77,18 +78,19 @@ function SectionCard<K extends ContentKey>({
   }
 
   return (
-    <section className="aa-card-box" style={{ gap: 12 }}>
+    <section className="aa-card-box lia-section">
       <button
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        style={{ all: "unset", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
+        className="lia-section-toggle"
         type="button"
       >
         <span>
           <strong style={{ fontSize: 16 }}>{title}</strong>
           <span style={{ display: "block", fontSize: 12.5, color: "var(--admin-muted)", marginTop: 2 }}>{description}</span>
         </span>
-        <span style={{ fontSize: 18 }}>{open ? "−" : "+"}</span>
+        {dirty && <small>Belum disimpan</small>}
+        <ChevronDown size={18} />
       </button>
 
       {open && (
@@ -181,7 +183,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <SectionCard {...common} description="Judul besar, deskripsi, dan tombol di bagian paling atas." sectionKey="hero" title="Hero" value={content.hero}>
+      <SectionCard {...common} description="Judul besar, deskripsi, dan tombol di bagian paling atas." sectionKey="hero" title="Judul utama" value={content.hero}>
         {(d, set) => (
           <>
             <div className="aa-row">

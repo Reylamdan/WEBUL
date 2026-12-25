@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { errorMessage, formatDate } from "@/lib/api";
@@ -471,7 +472,7 @@ export function AssistantKnowledgeAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="assistant-knowledge">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Knowledge AI Assistant</h1>
@@ -482,11 +483,11 @@ export function AssistantKnowledgeAdmin() {
         </button>
       </header>
 
-      <p className="ak-info">
+      <details className="ak-info"><summary>Sumber jawaban dan masa berlaku</summary><p>
         <strong>Cara kerja:</strong> AI hanya memakai knowledge berstatus <strong>Published</strong> yang belum melewati tanggal
         &quot;Berlaku sampai&quot;. Berita, pengumuman, kalender akademik, dan akreditasi dibaca otomatis dari modulnya masing-masing,
         jadi <strong>tidak perlu</strong> ditulis ulang di sini. Jangan memasukkan data pribadi atau informasi yang belum pasti.
-      </p>
+      </p></details>
 
       <div className="aa-filters ak-filters">
         <input
@@ -533,7 +534,8 @@ export function AssistantKnowledgeAdmin() {
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada knowledge yang cocok. Klik &quot;Tambah Knowledge&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register title="Basis pengetahuan">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -549,8 +551,8 @@ export function AssistantKnowledgeAdmin() {
               {items.map((item) => {
                 const validity = validityOf(item.validUntil);
                 return (
-                  <tr key={item.id}>
-                    <td>
+                  <tr data-record="" key={item.id}>
+                    <td data-label="Knowledge">
                       <div className="ak-title-cell">
                         <strong>{item.title}</strong>
                         {item.keywords.length > 0 && (
@@ -566,8 +568,8 @@ export function AssistantKnowledgeAdmin() {
                         )}
                       </div>
                     </td>
-                    <td>{item.category}</td>
-                    <td>
+                    <td data-label="Kategori">{item.category}</td>
+                    <td data-label="Berlaku sampai">
                       {item.validUntil ? formatDate(item.validUntil) : "Tanpa batas"}
                       {validity === "expired" && (
                         <>
@@ -582,16 +584,16 @@ export function AssistantKnowledgeAdmin() {
                         </>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Published" : "Draft"}</span>
                     </td>
-                    <td>
+                    <td data-label="Diperbarui">
                       {formatDate(item.updatedAt)}
                       {(item.updatedBy?.name || item.createdBy?.name) && (
                         <small style={{ display: "block" }}>Oleh {item.updatedBy?.name ?? item.createdBy?.name}</small>
                       )}
                     </td>
-                    <td className="aa-actions">
+                    <td data-label="Aksi" className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(item)} type="button">
                         {item.status === "published" ? "Jadikan Draft" : "Publish"}
                       </button>
@@ -608,6 +610,7 @@ export function AssistantKnowledgeAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

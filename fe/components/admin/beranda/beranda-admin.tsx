@@ -1,5 +1,6 @@
 "use client";
 
+import { TextCursorInput, Images, Film } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { AdminIcon } from "@/components/admin/admin-icons";
@@ -15,6 +16,8 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "videos", label: "Video" },
 ];
 
+const tabIcons = { content: TextCursorInput, photos: Images, videos: Film };
+
 export function BerandaAdmin() {
   const [tab, setTab] = useState<Tab>("content");
   const [notice, setNotice] = useState<string | null>(null);
@@ -25,14 +28,11 @@ export function BerandaAdmin() {
   }
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="beranda">
       <header className="aa-header">
         <div>
-          <h1 className="aa-title">Beranda</h1>
-          <p className="aa-subtitle">
-            Kelola isi halaman beranda: teks &amp; tautan tiap bagian, foto, dan video. Berita, pengumuman, dan agenda
-            di beranda diambil otomatis dari menu masing-masing.
-          </p>
+          <h2 className="aa-title">Editor beranda</h2>
+          <p className="aa-subtitle">Atur teks, tautan, dan media yang tampil di halaman utama.</p>
         </div>
         <Link
           className="aa-btn"
@@ -45,8 +45,11 @@ export function BerandaAdmin() {
         </Link>
       </header>
 
+
       <div className="aa-tabs" role="tablist">
-        {TABS.map((item) => (
+        {TABS.map((item) => {
+          const Icon = tabIcons[item.id];
+          return (
           <button
             aria-selected={tab === item.id}
             className={`aa-tab${tab === item.id ? " is-active" : ""}`}
@@ -55,9 +58,10 @@ export function BerandaAdmin() {
             role="tab"
             type="button"
           >
-            {item.label}
+            <Icon size={17} />{item.label}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       {notice && (

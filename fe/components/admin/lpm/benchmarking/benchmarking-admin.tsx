@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
@@ -16,12 +17,7 @@ const FILE_ACCEPT =
   ".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-const CARD_STYLE: React.CSSProperties = {
-  background: "#ffffff",
-  padding: "14px 18px",
-  borderRadius: 10,
-  border: "1px solid var(--admin-border, #e2e8ed)",
-};
+
 const INPUT_STYLE: React.CSSProperties = {
   width: "100%",
   padding: "9px 12px",
@@ -540,7 +536,7 @@ export function BenchmarkingAdmin() {
   const withFileCount = items.filter((i) => i.file).length;
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="benchmarking">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Benchmarking LPM</h1>
@@ -570,18 +566,18 @@ export function BenchmarkingAdmin() {
         </div>
       </header>
 
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
-        <div style={CARD_STYLE}>
+      <section className="ul-totals" aria-label="Ringkasan data">
+        <div className="ul-metric">
           <div style={{ fontSize: 12, color: "var(--admin-muted)", fontWeight: 600, textTransform: "uppercase" }}>Total Data</div>
           <div style={{ fontSize: 24, fontWeight: 800, marginTop: 4 }}>{total}</div>
         </div>
-        <div style={CARD_STYLE}>
+        <div className="ul-metric">
           <div style={{ fontSize: 12, color: "#166534", fontWeight: 600, textTransform: "uppercase" }}>Dipublikasikan (halaman ini)</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: "#15803d", marginTop: 4 }}>
             {publishedCount} <span style={{ fontSize: 14, color: "var(--admin-muted)", fontWeight: 500 }}>/ {items.length}</span>
           </div>
         </div>
-        <div style={CARD_STYLE}>
+        <div className="ul-metric">
           <div style={{ fontSize: 12, color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>Memiliki Dokumen (halaman ini)</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: "var(--admin-blue)", marginTop: 4 }}>
             {withFileCount} <span style={{ fontSize: 14, color: "var(--admin-muted)", fontWeight: 500 }}>/ {items.length}</span>
@@ -655,7 +651,8 @@ export function BenchmarkingAdmin() {
         </div>
       </section>
 
-      <section className="aa-table-wrap">
+      <Register title="Dokumen benchmarking">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -700,9 +697,9 @@ export function BenchmarkingAdmin() {
                 const previewUrl = resolveApiUrl(item.file?.url);
                 const downloadUrl = resolveApiUrl(item.file?.downloadUrl);
                 return (
-                  <tr key={item.id}>
-                    <td style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>{firstItem + idx}</td>
-                    <td>
+                  <tr data-record="" key={item.id}>
+                    <td data-label="No" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>{firstItem + idx}</td>
+                    <td data-label="Kegiatan">
                       {item.label && (
                         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.04em", color: "var(--admin-blue)" }}>
                           {item.label}
@@ -726,12 +723,12 @@ export function BenchmarkingAdmin() {
                         </div>
                       )}
                     </td>
-                    <td style={{ fontSize: 13 }}>{item.institution || "-"}</td>
-                    <td>
+                    <td data-label="Institusi" style={{ fontSize: 13 }}>{item.institution || "-"}</td>
+                    <td data-label="Tanggal">
                       <div style={{ fontWeight: 700 }}>{item.year}</div>
                       <small>{formatDateIndo(item.date)}</small>
                     </td>
-                    <td>
+                    <td data-label="Dokumen">
                       {item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -772,7 +769,7 @@ export function BenchmarkingAdmin() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                         <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                           {item.status === "published" ? "Dipublikasikan" : "Draf"}
@@ -787,7 +784,7 @@ export function BenchmarkingAdmin() {
                         </button>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Aksi">
                       <div className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                           Edit
@@ -804,6 +801,7 @@ export function BenchmarkingAdmin() {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {totalPages > 1 && (
         <footer className="aa-pagination">

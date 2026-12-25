@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -457,7 +458,7 @@ export function RectorReportAdmin() {
   }, [items]);
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="rector-report">
       {/* Header Utama */}
       <header className="aa-header">
         <div>
@@ -492,6 +493,7 @@ export function RectorReportAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Isi laporan" />
 
       {/* Tabs */}
       <nav aria-label="Tab Menu" className="aa-tabs">
@@ -687,7 +689,8 @@ export function RectorReportAdmin() {
           </section>
 
           {/* Tabel Data Laporan */}
-          <section className="aa-table-wrap">
+          <Register title="Dokumen tahunan">
+            <section className="aa-table-wrap">
             <table className="aa-table">
               <thead>
                 <tr>
@@ -729,13 +732,13 @@ export function RectorReportAdmin() {
                   </tr>
                 ) : (
                   items.map((item, idx) => (
-                    <tr key={item.id}>
-                      <td style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>
+                    <tr data-record="" key={item.id}>
+                      <td data-label="No" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>
                         {firstItem + idx}
                       </td>
 
                       {/* Sampul Thumbnail */}
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Sampul" style={{ textAlign: "center" }}>
                         {item.coverUrl ? (
                           <div
                             style={{
@@ -779,7 +782,7 @@ export function RectorReportAdmin() {
                       </td>
 
                       {/* Tahun */}
-                      <td>
+                      <td data-label="Tahun">
                         <span
                           style={{
                             display: "inline-block",
@@ -796,7 +799,7 @@ export function RectorReportAdmin() {
                       </td>
 
                       {/* Judul & Deskripsi */}
-                      <td>
+                      <td data-label="Judul & Keterangan">
                         <div style={{ fontWeight: 700, color: "var(--admin-ink-dark)", fontSize: "14px", lineHeight: 1.4 }}>
                           {item.title}
                         </div>
@@ -824,7 +827,7 @@ export function RectorReportAdmin() {
                       </td>
 
                       {/* Berkas Dokumen */}
-                      <td>
+                      <td data-label="Tautan Berkas">
                         {item.fileUrl ? (
                           <a
                             className="aa-btn aa-btn-sm"
@@ -844,7 +847,7 @@ export function RectorReportAdmin() {
                       </td>
 
                       {/* Status */}
-                      <td>
+                      <td data-label="Status">
                         <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                           <span
                             className={`aa-badge ${
@@ -869,7 +872,7 @@ export function RectorReportAdmin() {
                       </td>
 
                       {/* Aksi */}
-                      <td>
+                      <td data-label="Aksi">
                         <div className="aa-actions">
                           <button
                             className="aa-btn aa-btn-sm"
@@ -895,6 +898,7 @@ export function RectorReportAdmin() {
               </tbody>
             </table>
           </section>
+          </Register>
 
           {/* Pagination */}
           {totalPages > 1 && (

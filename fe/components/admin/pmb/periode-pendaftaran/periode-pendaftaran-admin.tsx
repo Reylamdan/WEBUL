@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, type RegistrationActivity } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -411,7 +412,7 @@ export function PeriodePendaftaranAdmin() {
   const pagination = wavesList.data?.pagination;
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="periode-pendaftaran">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Periode Pendaftaran PMB</h1>
@@ -429,6 +430,7 @@ export function PeriodePendaftaranAdmin() {
           </button>
         )}
       </header>
+      <Contents title="Bagian informasi" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Periode Pendaftaran" className="aa-tabs">
@@ -500,7 +502,8 @@ export function PeriodePendaftaranAdmin() {
                 : "Belum ada gelombang pendaftaran. Tambahkan yang pertama!"}
             </p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Periode penerimaan">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -513,12 +516,12 @@ export function PeriodePendaftaranAdmin() {
                 </thead>
                 <tbody>
                   {waves.map((item) => (
-                    <tr key={item.id}>
-                      <td style={{ minWidth: 180 }}>
+                    <tr data-record="" key={item.id}>
+                      <td data-label="Gelombang & Keterangan" style={{ minWidth: 180 }}>
                         <strong>{item.name}</strong>
                         {item.label && <small>{item.label}</small>}
                       </td>
-                      <td style={{ maxWidth: 380 }}>
+                      <td data-label="Tahapan Kegiatan" style={{ maxWidth: 380 }}>
                         {item.activities && item.activities.length > 0 ? (
                           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                             {item.activities.map((act, aIdx) => (
@@ -552,13 +555,13 @@ export function PeriodePendaftaranAdmin() {
                           </span>
                         )}
                       </td>
-                      <td>{item.sortOrder}</td>
-                      <td>
+                      <td data-label="Urutan">{item.sortOrder}</td>
+                      <td data-label="Status">
                         <span className={`aa-badge aa-badge-${item.status}`}>
                           {item.status === "published" ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="aa-actions">
+                      <td data-label="Aksi" className="aa-actions">
                         <button
                           className="aa-btn aa-btn-sm"
                           onClick={() => toggleStatus(item)}
@@ -586,6 +589,7 @@ export function PeriodePendaftaranAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
 
           {pagination && pagination.totalPages > 1 && (

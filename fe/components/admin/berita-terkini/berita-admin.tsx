@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, ListLoading, FilterReset } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { errorMessage, formatDate, newsApi, resolveApiUrl } from "@/lib/api";
@@ -478,7 +479,7 @@ export function BeritaAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="berita">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Berita Terkini</h1>
@@ -511,6 +512,14 @@ export function BeritaAdmin() {
           <option value="draft">Draft</option>
         </select>
       </div>
+      {(searchInput || category || status) && (
+        <FilterReset onReset={() => {
+          setSearchInput("");
+          setCategory("");
+          setStatus("");
+          setPage(1);
+        }} />
+      )}
 
       {notice && (
         <p aria-live="polite" className="aa-notice" onClick={() => setNotice(null)} role="status">
@@ -528,13 +537,12 @@ export function BeritaAdmin() {
           {errorMessage(list.error)}
         </p>
       ) : list.loading && !list.data ? (
-        <p aria-live="polite" className="aa-empty">
-          Memuat berita...
-        </p>
+        <ListLoading label="Memuat berita..." />
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada berita yang cocok. Klik &quot;Tambah Berita&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register summary={items.filter(item => item.status === "published").length + " dari " + items.length + " terbit di halaman ini"} title="Daftar artikel">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -549,9 +557,10 @@ export function BeritaAdmin() {
               {items.map((news) => {
                 const cover = resolveApiUrl(news.coverImageUrl);
                 return (
-                  <tr key={news.id}>
-                    <td>
+                  <tr data-record="" key={news.id}>
+                    <td data-label="Berita">
                       <div className="aa-news-cell">
+                        {!cover && <span className="ul-no-cover">Tanpa foto</span>}
                         {cover && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img alt="" className="aa-thumb" loading="lazy" src={cover} />
@@ -562,15 +571,15 @@ export function BeritaAdmin() {
                         </div>
                       </div>
                     </td>
-                    <td>{news.category ?? "—"}</td>
-                    <td>
+                    <td data-label="Kategori">{news.category ?? "—"}</td>
+                    <td data-label="Tanggal">
                       {news.publishedAt ? formatDate(news.publishedAt) : formatDate(news.createdAt)}
                       <small>{news.publishedAt ? "Dipublikasikan" : "Dibuat"}</small>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`aa-badge aa-badge-${news.status}`}>{news.status === "published" ? "Published" : "Draft"}</span>
                     </td>
-                    <td className="aa-actions">
+                    <td data-label="Aksi" className="aa-actions">
                       {news.status === "published" && (
                         <Link className="aa-link" href={newsDetailHref(news.slug)} rel="noopener" target="_blank">
                           Lihat
@@ -592,6 +601,7 @@ export function BeritaAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

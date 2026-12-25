@@ -1,0 +1,244 @@
+.admin-app {
+  --admin-radius: 9px;
+  --admin-radius-sm: 6px;
+  --admin-sidebar-w: 256px;
+  --admin-header-h: 68px;
+  --admin-shadow-sm: none;
+  --admin-shadow-md: 0 6px 18px #17252e18;
+  --paper: var(--admin-surface);
+  --rule: 1px solid var(--admin-line);
+  --ul-blue: var(--admin-blue);
+}
+.admin-app .admin-main-wrapper { background: var(--paper); min-width: 0 }
+.admin-app .admin-main-content { min-width: 0; padding: clamp(16px, 3vw, 52px); background: var(--paper) }
+.admin-app .admin-content-container { max-width: 1520px; container: desk / inline-size }
+.ul-skip { position: fixed; top: -10rem; z-index: 9999; background: white; padding: 12px }
+.ul-skip:focus { top: 0 }
+
+.admin-app .admin-sidebar { border-right: var(--rule); background: white }
+.admin-app .admin-sidebar-brand { border-bottom: 0; padding-inline: 22px 14px }
+.admin-app .admin-brand-logo { height: 34px }
+.admin-app .admin-brand-badge { display: none }
+.admin-app .admin-sidebar-search { padding: 12px 16px 16px }
+.admin-app .admin-sidebar-search-box { background: var(--admin-pale); border: 1px solid transparent; border-radius: 7px }
+.admin-app .admin-sidebar-search-box:focus-within { border-color: var(--ul-blue) }
+.admin-app .admin-sidebar-nav { padding: 0 13px 14px; scrollbar-width: thin }
+.admin-app .admin-nav-group { padding: 0; margin: 2px 0; border: 0 }
+.admin-app .admin-nav-group:nth-child(6), .admin-app .admin-nav-group:nth-child(10) { border-top: 1px solid var(--admin-border); padding-top: 10px; margin-top: 10px }
+.admin-app .admin-sidebar :is(.admin-group-title,.admin-nav-link) {
+  width:100%; min-height: 42px; padding: 9px 12px; gap: 12px; align-items: center;
+  text-transform: none; text-align:left; letter-spacing: 0; font-size: 13px; font-weight: 600;
+  line-height: 1.4; color: var(--admin-ink); border-radius: 7px; justify-content: flex-start;
+}
+.admin-app .admin-group-title > svg,.admin-app .admin-nav-icon { color: var(--admin-muted); flex-shrink:0 }
+.admin-app .admin-group-chevron { margin-inline-start:auto }
+.admin-app .admin-group-title:disabled { opacity: 1; cursor: default; color: var(--ul-blue) }
+.admin-app .admin-sidebar :is(.admin-group-title,.admin-nav-link):hover { background: var(--admin-pale) }
+.admin-app .admin-sidebar .admin-nav-link.is-active { color: var(--admin-blue-dark); background: var(--admin-blue-light); font-weight: 700 }
+.admin-app .admin-nav-link.is-active::before { display:none }
+.admin-app .admin-nav-link.is-active .admin-nav-icon { color: var(--ul-blue) }
+.ul-index,.ul-register-head,.ul-register-head button,.ul-contents strong { display:flex; justify-content: space-between; gap: 9px; align-items: center }
+.ul-index { margin: 0 23px 8px; color:var(--admin-muted); font-size:11px }
+.ul-index strong,.ul-contents strong { letter-spacing:.12em; text-transform:uppercase; font-size:10px }
+.ul-index button,.ul-register-head button,.ul-contents button { color:var(--ul-blue); background:none; border:0; padding:4px 0; cursor:pointer }
+.ul-index button:hover,.ul-contents button:hover { text-decoration:underline }
+.admin-app .admin-sidebar-nav .admin-group-list[data-nested=true] { margin: 2px 0 7px 21px; padding-left: 11px; border-left:1px solid var(--admin-line) }
+.admin-app .admin-sidebar-nav [data-nested=true] .admin-nav-link { font-weight:500; min-height:35px; padding:7px 10px }
+.admin-app .admin-sidebar-nav [data-nested=true] .admin-nav-icon { display:none }
+.admin-app .admin-nav-label { white-space:normal }
+@media(min-width:1024px) {
+  .is-collapsed .ul-index { display:none }
+  .admin-app .is-collapsed .admin-sidebar .admin-group-list[data-nested=true] { padding:0; margin:0; border:0 }
+  .admin-app .is-collapsed .admin-sidebar .admin-nav-link { justify-content:center }
+  .admin-app .is-collapsed .admin-sidebar [data-nested=true] .admin-nav-icon { display:flex }
+}
+.admin-app .admin-header { background:white; border-bottom: 1px solid var(--admin-border); box-shadow:none }
+.admin-app .admin-header-breadcrumb { gap:10px; font-size:13px }
+.admin-app .admin-header-breadcrumb a { display:flex; color: var(--admin-muted) }
+.admin-app .admin-header-breadcrumb svg { color:var(--admin-muted); flex-shrink:0 }
+.admin-app .admin-user-avatar { background:var(--admin-blue-light); color:var(--admin-blue-dark); border-radius:50%; font-weight:700 }
+.admin-app .admin-profile-menu { padding:6px }
+.admin-app .admin-footer { background:white; border-top:1px solid var(--admin-border) }
+.ul-launch { margin-bottom: 32px; border-bottom: 1px solid var(--admin-border) }
+.lia-welcome { position:relative; isolation:isolate; background:var(--admin-blue-hover); padding: 38px 34% 40px 32px; overflow:hidden; border-radius: 10px }
+.lia-welcome small { color:var(--ul-blue); text-transform: uppercase; letter-spacing:.16em; font-size:11px; font-weight:700 }
+.lia-welcome h1 { color:var(--admin-blue-dark); font-size:clamp(23px,3cqi,34px); margin:6px 0 0; font-weight:700; line-height:1.25; letter-spacing:-.04em; overflow-wrap:anywhere }
+.lia-lines { position:absolute; bottom:0; right:2%; width:35%; max-height:100%; z-index:-1; color:var(--ul-blue); opacity:.8 }
+.ul-launch nav { display:flex; flex-wrap:wrap; padding: 15px 0; gap: 12px 0 }
+.ul-launch a { display:flex; gap:10px; align-items:center; padding:4px 22px; font-size:13px; color:var(--admin-ink); font-weight:600; border-right: 1px solid var(--admin-border) }
+.ul-launch a:first-child { padding-left:0 }
+.ul-launch a:last-child { border-right:0 }
+.ul-launch a:hover,.ul-launch a svg { color:var(--ul-blue) }
+.ul-launch a svg:last-child { color:var(--admin-muted); width:13px }
+
+.admin-app .aa-page { gap: 18px; min-width: 0 }
+.admin-app .aa-page > * { min-width: 0 }
+
+.admin-app .aa-header { padding:0 0 6px; border:0; align-items:center }
+.admin-app .aa-header > div:first-child { flex:1 1 340px }
+.admin-app .aa-title { color:var(--admin-ink-dark); font-size:clamp(24px,3cqi,31px); font-weight:700; letter-spacing:-.038em; line-height:1.25 }
+.admin-app .aa-subtitle { max-width:76ch; margin-top:7px; font-size:13px; line-height:1.65 }
+.admin-app .aa-tabs { background:transparent; flex-direction:row; display:flex; padding:0; gap:24px; border-bottom:1px solid var(--admin-border); flex-wrap:nowrap; overflow-x:auto }
+.admin-app .aa-tab { display:inline-flex; align-items:center; gap:9px; flex:none; padding:10px 2px 13px; color:var(--admin-muted); background:transparent; border:0; border-radius:0; font-size:13px; font-weight:600; border-bottom: 2px solid transparent }
+.admin-app .aa-tab:is(:hover,.is-active) { color:var(--ul-blue); border-bottom-color:var(--ul-blue); background:transparent }
+.admin-app .aa-page[data-module=beranda] { counter-reset: section }
+.admin-app .aa-card-box.lia-section { counter-increment:section; border:0; border-bottom:1px solid var(--admin-border); padding:0 0 12px; gap:16px }
+.lia-section-toggle { display:flex; align-items:center; padding:10px 8px; text-align:left; background:transparent; border:0; width:100%; cursor:pointer; gap:16px; border-radius:6px; color:var(--admin-ink) }
+.lia-section-toggle:hover { background:var(--admin-blue-hover) }
+.lia-section-toggle::before { content:counter(section,decimal-leading-zero); display:grid; place-items:center; color:var(--ul-blue); background:var(--admin-blue-light); font-size:12px; font-weight:700; flex:0 0 36px; height:36px; border-radius:50% }
+.lia-section-toggle > span { flex:1 }
+.lia-section-toggle svg { color:var(--admin-muted); flex:none }
+.lia-section-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
+.lia-section-toggle small { color:var(--admin-warning) }
+.admin-app .lia-section > div { padding-inline:clamp(4px,5cqi,60px) }
+
+.ul-contents:not([hidden]) { display: flex; align-items: baseline; gap: 16px; overflow-x: auto; color: var(--admin-blue); padding: 4px 0 12px; border-bottom: var(--rule); white-space: nowrap; font-size: 13px }
+.ul-contents strong { color: var(--admin-ink) }
+.admin-app .aa-page :is(h2,.aa-section-title) { scroll-margin-top: 90px }
+.admin-app .aa-card-box { padding: 20px 0; border: none; border-top: var(--rule); border-radius: 0; box-shadow: none }
+.admin-app .aa-section-title { color: var(--admin-blue-dark); font-size: 18px; letter-spacing: -.02em }
+.admin-app .aa-btn { min-height: 39px; border-radius: 6px; font-weight: 600; padding-inline: 15px; box-shadow: none; gap: 7px }
+.admin-app .aa-btn-sm { min-height: 32px; padding-inline: 10px; font-size: 12px }
+.admin-app .aa-btn-primary { background: var(--admin-blue); color: white }
+.admin-app .aa-btn-primary:hover:not(:disabled) { background: var(--admin-blue-dark) }
+.admin-app .aa-btn-danger:not(:hover) { color: var(--admin-danger); background: white; border-color: var(--admin-line) }
+.admin-app :is(button,a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+.admin-app .aa-field { gap: 7px; font-size: 13px; min-width: 0 }
+.admin-app .aa-filters { padding: 0; background: transparent; border: 0 }
+.admin-app :is(.aa-field,.aa-filters) :is(input:not([type=checkbox],[type=radio]),select,textarea) { background-color: white; border: 1px solid var(--admin-line); border-radius: 6px; min-width: 0; font-size: 14px; font-weight: 400 }
+.admin-app .aa-field textarea { line-height: 1.75 }
+.admin-app .aa-image-box { background: var(--admin-pale); border: 1px dashed var(--admin-muted); padding: 16px }
+.admin-app .aa-image-empty { font-weight: 500; padding: 24px }
+.admin-app .aa-modal { border-radius: 4px; border-top: 4px solid var(--admin-blue); padding: clamp(16px,3vw,32px); max-height: 92dvh; overflow: auto }
+.admin-app .aa-modal-title { color: var(--admin-blue-dark); font-size: 21px; line-height: 1.3 }
+.admin-app .aa-modal-actions { border-top: var(--rule); padding-top: 16px; flex-wrap: wrap; background: white }
+.admin-app :is(.aa-notice,.aa-error) { border-radius: 0; border-width: 0 0 0 3px; border-style: solid; padding: 13px 16px }
+.admin-app .aa-empty { padding: 42px 20px; border: 1px dashed var(--admin-line); text-align: center; background: var(--admin-blue-hover); border-radius: 0 }
+.admin-app .aa-empty[aria-live]::before { content: ""; display: block; margin: 0 auto 12px; width: 44px; height: 3px; background: var(--ul-blue) }
+.ul-register { min-width: 0; max-width: 100%; container: register / inline-size }
+.ul-register-head { padding: 6px 0 12px; border:0; color: var(--admin-ink) }
+.ul-register-head button { font-size: 12px; padding: 6px 10px; border: var(--rule); border-radius: 6px }
+.ul-register-head button[aria-pressed=true] { background: var(--admin-blue-light); border-color: var(--ul-blue) }
+.admin-app .ul-register .aa-table-wrap { border: 1px solid var(--admin-border); border-radius: 9px }
+.admin-app .aa-table th { background: var(--admin-pale); letter-spacing: .055em; text-transform: uppercase; font-weight: 700; font-size: 11px; color: var(--admin-blue-dark); padding: 12px }
+.admin-app .aa-table td { padding: 16px 12px; font-size: 13px; font-variant-numeric: tabular-nums; border-color: var(--admin-border) }
+.admin-app .aa-table td strong { font-size: 14px; font-weight: 600 }
+.admin-app .ul-register[data-compact=true] td { padding-block: 6px !important }
+.admin-app .ul-register[data-compact=true] .aa-thumb { width: 42px; height: 34px }
+.admin-app .aa-actions { white-space: normal }
+.admin-app .aa-actions .aa-btn { margin-block: 2px }
+.admin-app .aa-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 2px; padding: 4px 8px; font-size: 11px; font-weight: 600 }
+.admin-app .aa-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.admin-app .aa-pagination { padding-block: 8px; font-size: 13px; flex-wrap: wrap }
+.admin-app [data-module=berita] .aa-thumb,.ul-no-cover { width: 92px; height: 62px; border-radius: 2px; flex-shrink: 0; object-fit: cover }
+.ul-no-cover { display: grid; place-items: center; background: var(--admin-pale); font-size: 11px; color: var(--admin-muted) }
+.ul-date { display: block; border-left: 3px solid var(--ul-blue); padding-inline: 9px; font-weight: 700; color: var(--admin-blue-dark) }
+.admin-app :is([data-module=agenda],[data-module=kalender]) .aa-table small { display: block; padding-top: 4px }
+.admin-app :is([data-module^=laporan],[data-module=manajemen-arsip],[data-module=benchmarking],[data-module=kegiatan-lpm],[data-module=akreditasi],[data-module=rector-report]) .aa-table td { vertical-align: top }
+.admin-app .ul-register a.aa-btn:not(.aa-btn-primary) { color: var(--admin-blue); border: 0; text-decoration: underline; text-underline-offset: 3px }
+.admin-app [data-module=admin-accounts] .aa-table td:first-child { color: var(--admin-blue-dark); font-weight: 700 }
+.admin-app .ak-chips { gap: 8px }
+.admin-app .ak-chip { border-radius: 6px }
+.admin-app .ak-info,.admin-app .tsa-selection { border-radius: 0; border-left: 3px solid var(--ul-blue) }
+.admin-app .tsa-filters { padding: 15px; background: var(--admin-pale) }
+.admin-app .tsa-fieldset { border: var(--rule); border-radius: 6px }
+.admin-app .cms-menu-row { border-radius: 0; box-shadow: none; border-width: 0 0 1px; padding-block: 12px }
+.admin-app .cms-menu-list .cms-menu-list { border-left: 2px solid var(--admin-line); padding-left: 14px }
+.admin-app .cms-footer-preview { border: var(--rule); border-radius: 0; overflow: auto }
+.admin-app .cms-editor-top { padding: 12px; background: var(--admin-pale); border-radius: 0; border-bottom: 2px solid var(--ul-blue); flex-wrap: wrap }
+.admin-app .cms-editor-canvas { border-radius: 0; min-width: 0 }
+.admin-app .admin-root-layout:has(.ul-focus[aria-pressed=true]) :is(.admin-sidebar,.admin-header,.admin-footer) { display: none }
+.admin-app .admin-root-layout:has(.ul-focus[aria-pressed=true]) .admin-main-wrapper { margin: 0; width: 100% }
+.admin-app .admin-main-content:has(.cms-editor-page) { padding: 8px }
+.admin-app .admin-content-container:has(.cms-editor-page) { max-width: none; container-type: normal }
+.admin-app .bt-editor { border-radius: 2px }
+.admin-app .bt-toolbar { background: var(--admin-blue-hover); padding: 8px; gap: 4px }
+.admin-app .bt-area { line-height: 1.8; padding: 20px }
+.admin-app .admin-login-page { background: white }
+.admin-app .admin-login-card { padding: 0; display: grid; grid-template-columns: 44% 56%; gap: 0; justify-items: center }
+.ul-identity { position: relative; isolation:isolate; width: 100%; height: 100%; background: var(--admin-blue-hover); display: flex; flex-direction: column; justify-content: center; padding: 12%; gap: 32px }
+.ul-identity .lia-lines { width:85%; right:7%; max-height:23%; bottom:4% }
+.ul-identity p { color: var(--admin-blue-dark); font-size: clamp(26px,3vw,52px); font-weight: 700; line-height: 1.15; letter-spacing: -.04em }
+.admin-app .admin-login-panel { border: 0; box-shadow: none; border-radius: 0 }
+.admin-app .admin-login-panel :is(input,button[type=submit]) { border-radius: 6px }
+.admin-app .admin-portal-bg { background: var(--admin-blue-hover) }
+@container desk (min-width: 880px) {
+  .admin-app [data-module=password] { display: grid; grid-template-columns: minmax(240px,1fr) 2fr; align-items: start; gap: 40px }
+  .admin-app [data-module=password] .aa-header { border: 0; border-left: 4px solid var(--ul-blue); padding: 0 20px }
+  .admin-app [data-module=password] .aa-card-box { padding: 0; border: none }
+}
+@container register (max-width: 760px) {
+  .admin-app .aa-table:has(tr[data-record]) { display: block; min-width: 0 !important }
+  .admin-app .aa-table:has(tr[data-record]) thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  .admin-app .aa-table:has(tr[data-record]) tbody,.admin-app tr[data-record] { display: block; width: 100% }
+  .admin-app tr[data-record] { padding-block: 10px; border-bottom: var(--rule) }
+  .admin-app tr[data-record] td { display: block; padding: 5px 0; white-space: normal; width: 100% !important; min-width: 0 !important; border: 0; text-align: left; overflow-wrap: anywhere }
+  .admin-app tr[data-record] td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--admin-muted); margin-bottom: 3px }
+}
+@container desk (max-width: 760px) {
+  .admin-app .aa-filters,.admin-app .aa-row { grid-template-columns: 1fr !important; flex-wrap: wrap }
+  .admin-app .aa-header .aa-btn { flex-grow: 1 }
+  .admin-app .aa-modal-actions .aa-btn { flex: 1 1 auto }
+  .admin-app .aa-page :is(.aa-field,.aa-card-box,.aa-tabs,.aa-filters) { max-width: 100% }
+  .ul-launch nav { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); width:100% }
+  .ul-launch a { padding:4px; border:0; font-size:12px; gap:6px }
+  .ul-launch a svg:last-child { display:none }
+  .lia-welcome { padding:24px 18px 76px }
+  .lia-welcome .lia-lines { width:175px }
+}
+@media(max-width:760px) {
+  .admin-app .admin-login-card { display: flex; gap: 12px }
+  .ul-identity { height: auto; padding: 32px; align-items: center }
+  .ul-identity p,.ul-identity .lia-lines { display: none }
+  .admin-app .admin-login-panel { padding: 24px }
+  .admin-app .admin-header-breadcrumb { min-width: 0; overflow: hidden }
+  .admin-app .admin-header-breadcrumb > :not(.admin-breadcrumb-active) { display: none }
+  .admin-app .admin-breadcrumb-active { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+}
+
+.ul-summary { display: block; margin-top: 3px; color: var(--admin-muted) }
+.ul-directory { padding: 16px; background: var(--admin-pale) }
+
+.ul-totals,.ul-switch { display: flex; flex-wrap: wrap; border-bottom: var(--rule) }
+.ul-metric { flex: 1 1 190px; padding: 10px 18px; border-left: 2px solid var(--admin-line) }
+.ul-metric:first-child { border-color: var(--ul-blue) }
+.ul-metric > div:first-child { font-size: 11px !important; letter-spacing: .03em }
+.ul-criteria { display: flex; flex-direction: column; gap: 12px; background: var(--admin-pale); padding: 15px }
+.ul-switch a { color: var(--admin-blue-dark); padding: 10px 18px; border-bottom: 2px solid var(--ul-blue); font-weight: 600 }
+.ul-switch a:hover { background: var(--admin-blue-hover) }
+.admin-app :is(.tsa-panel,.tsa-manage) { scroll-margin-top: 86px; padding: 0; border: 0; box-shadow: none }
+.admin-app .ak-info summary { font-weight: 600; cursor: pointer; color: var(--admin-blue-dark) }
+.admin-app .ak-info p { margin: 10px 0 0; line-height: 1.7 }
+.admin-app [data-module=tracer] .aa-table :is(td,th):first-child { position: sticky; left: 0; background: var(--admin-pale); z-index: 1 }
+.admin-app .aa-table [title]:not(button,a) { text-decoration: underline dotted; text-underline-offset: 4px; cursor: help }
+@container desk (max-width: 600px) {
+  .admin-app .ul-criteria > div { flex-wrap: wrap; grid-template-columns: 1fr !important }
+  .admin-app .ul-criteria :is(input,select) { min-width: 0 !important; max-width: 100% }
+  .admin-app .ul-metric { display: flex; justify-content: space-between; align-items: center; flex-basis: 100%; gap: 10px }
+}
+
+.admin-app .aa-filters input[type=search] {
+  padding-left: 40px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2364747e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:14px center;
+}
+.admin-app .aa-filters :is(input,select):focus-visible { border-color:var(--ul-blue) }
+.lia-reset { display:flex; gap:8px; align-items:center; align-self:flex-start; color:var(--ul-blue); font-weight:600; font-size:13px; border:none; cursor:pointer; background:none }
+.lia-reset:hover { text-decoration:underline }
+.lia-loading { border:1px solid var(--admin-border); border-radius:8px; overflow:hidden }
+.lia-loading span { display:block; padding:12px 18px; background:var(--admin-pale); color:var(--admin-muted); font-size:13px }
+.lia-loading > div { display:grid; grid-template-columns: 48px 2fr 1fr 64px; align-items:center; gap:16px; padding:17px; border-top:1px solid var(--admin-border) }
+.lia-loading i { height:10px; border-radius:4px; background:var(--admin-border) }
+.lia-loading i:first-child { height:36px }
+.lia-loading i:last-child { height:21px; background:var(--admin-blue-light) }
+.lia-loading > div:nth-child(odd) i:nth-child(2) { width:70% }
+@media (prefers-reduced-motion:no-preference) {
+  .lia-loading i { animation:lia-pulse 1s ease-in-out infinite alternate }
+  @keyframes lia-pulse { to { opacity:.45 } }
+}
+@media(max-width:480px) {
+  .lia-loading > div { grid-template-columns:36px 1fr 52px }
+  .lia-loading i:nth-child(3) { display:none }
+  .lia-section-toggle { padding-inline:0; gap:10px }
+  .lia-section-toggle small { max-width:70px }
+}

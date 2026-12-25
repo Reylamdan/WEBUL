@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { authenticateAdmin } from "@/lib/admin-auth";
 import { closeGate } from "@/lib/admin-gate";
 import { getHomePath } from "@/lib/admin-access";
+import { CampusLines } from "../workspace";
 import { AdminLoginHeader } from "./admin-login-header";
 
 /** Tujuan setelah login ditentukan role (lihat getHomePath): menu pertama yang boleh diakses admin itu. */
@@ -124,7 +125,7 @@ export function AdminLoginForm() {
       className={`admin-login-page${phase === "leaving" ? " is-leaving" : ""}`}
     >
       <div className="admin-login-card">
-        <AdminLoginHeader />
+        <div className="ul-identity"><AdminLoginHeader /><p>Pengelolaan situs<br/>Universitas LIA</p><CampusLines /></div>
 
         <div className="admin-login-stage">
           <section

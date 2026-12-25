@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage, type ProfileContent } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -328,7 +329,7 @@ export function ProfileAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="profile">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Halaman Profil</h1>
@@ -342,6 +343,7 @@ export function ProfileAdmin() {
           </button>
         )}
       </header>
+      <Contents title="Isi profil" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu Profil" className="aa-tabs">
@@ -617,7 +619,8 @@ export function ProfileAdmin() {
           ) : cardItems.length === 0 ? (
             <p className="aa-empty">Belum ada kartu profil. Klik &quot;+ Tambah Kartu&quot; untuk membuat kartu pertama.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Tautan profil">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -630,21 +633,21 @@ export function ProfileAdmin() {
                 </thead>
                 <tbody>
                   {cardItems.map((card) => (
-                    <tr key={card.id}>
-                      <td>
+                    <tr data-record="" key={card.id}>
+                      <td data-label="Judul &amp; Deskripsi">
                         <strong>{card.title}</strong>
                         <small>{card.description}</small>
                       </td>
-                      <td>
+                      <td data-label="Tautan (URL)">
                         <code style={{ fontSize: 12.5, color: "var(--admin-blue)" }}>{card.href}</code>
                       </td>
-                      <td>{card.sortOrder}</td>
-                      <td>
+                      <td data-label="Urutan">{card.sortOrder}</td>
+                      <td data-label="Status">
                         <span className={`aa-badge aa-badge-${card.status}`}>
                           {card.status === "published" ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="aa-actions">
+                      <td data-label="Aksi" className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => toggleCardStatus(card)} type="button">
                           {card.status === "published" ? "Jadikan Draft" : "Publish"}
                         </button>
@@ -660,6 +663,7 @@ export function ProfileAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
 
           {cardPagination && cardPagination.totalPages > 1 && (

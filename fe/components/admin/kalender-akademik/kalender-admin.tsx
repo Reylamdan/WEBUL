@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, formatDate, todayIso, type CalendarCategory } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -248,7 +249,7 @@ export function KalenderAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="kalender">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Kalender Akademik</h1>
@@ -308,7 +309,8 @@ export function KalenderAdmin() {
       ) : items.length === 0 ? (
         <p className="aa-empty">Belum ada agenda akademik yang cocok. Klik &quot;+ Tambah Agenda&quot; untuk membuat yang pertama.</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register title="Jadwal akademik">
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -323,18 +325,18 @@ export function KalenderAdmin() {
               {items.map((event) => {
                 const isOngoing = today && event.startDate <= today && event.endDate >= today;
                 return (
-                  <tr key={event.id}>
-                    <td style={{ minWidth: 160, whiteSpace: "nowrap" }}>
+                  <tr data-record="" key={event.id}>
+                    <td data-label="Jadwal Pelaksanaan" style={{ minWidth: 160, whiteSpace: "nowrap" }}>
                       <strong>{dateRange(event)}</strong>
                       {isOngoing && (
                         <small style={{ color: "#1b6b35", fontWeight: 600 }}>● Sedang berlangsung</small>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Agenda &amp; Deskripsi">
                       <strong>{event.title}</strong>
                       {event.description && <small>{event.description}</small>}
                     </td>
-                    <td>
+                    <td data-label="Kategori">
                       <span
                         style={{
                           display: "inline-block",
@@ -349,12 +351,12 @@ export function KalenderAdmin() {
                         {event.category.name}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`aa-badge aa-badge-${event.status}`}>
                         {event.status === "published" ? "Published" : "Draft"}
                       </span>
                     </td>
-                    <td className="aa-actions">
+                    <td data-label="Aksi" className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => toggleStatus(event)} type="button">
                         {event.status === "published" ? "Jadikan Draft" : "Publish"}
                       </button>
@@ -371,6 +373,7 @@ export function KalenderAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {pagination && pagination.totalPages > 1 && (

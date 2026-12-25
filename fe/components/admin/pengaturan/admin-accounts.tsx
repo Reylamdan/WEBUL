@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import {
@@ -165,7 +166,9 @@ function ManagePasswordModal({
 }
 
 export function AdminAccountsAdmin() {
+  const [query, setQuery] = useState("");
   const [accounts, setAccounts] = useState<AdminAccount[] | null>(null);
+  const visibleAccounts = accounts?.filter(account => [account.name, account.email, account.roleLabel].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [target, setTarget] = useState<AdminAccount | null>(null);
@@ -196,7 +199,7 @@ export function AdminAccountsAdmin() {
   }, []);
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="admin-accounts">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Akun & Password Admin</h1>
@@ -221,7 +224,11 @@ export function AdminAccountsAdmin() {
       {accounts === null ? (
         <p className="aa-page-info">Memuat daftar akun...</p>
       ) : (
-        <div className="aa-table-wrap">
+        <Register title="Akun dan hak akses">
+          <label className="aa-field ul-directory">Cari akun
+            <input type="search" value={query} placeholder="Nama, email, atau role" onChange={event => setQuery(event.target.value)} />
+          </label>
+          <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
@@ -235,22 +242,23 @@ export function AdminAccountsAdmin() {
               </tr>
             </thead>
             <tbody>
-              {accounts.map((account) => (
-                <tr key={account.id}>
-                  <td>
+              {visibleAccounts?.length === 0 && <tr><td colSpan={7}>Tidak ada akun yang cocok.</td></tr>}
+              {visibleAccounts?.map((account) => (
+                <tr data-record="" key={account.id}>
+                  <td data-label="Nama">
                     {account.name}
                     {account.isSelf ? " (Anda)" : ""}
                   </td>
-                  <td>{account.email}</td>
-                  <td>{account.roleLabel}</td>
-                  <td>
+                  <td data-label="Email">{account.email}</td>
+                  <td data-label="Role">{account.roleLabel}</td>
+                  <td data-label="Status">
                     <span className={`aa-badge ${account.isActive ? "aa-badge-published" : "aa-badge-draft"}`}>
                       {account.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td>{formatDate(account.lastLoginAt)}</td>
-                  <td>{formatDate(account.passwordChangedAt)}</td>
-                  <td>
+                  <td data-label="Login terakhir">{formatDate(account.lastLoginAt)}</td>
+                  <td data-label="Password diubah">{formatDate(account.passwordChangedAt)}</td>
+                  <td data-label="Aksi">
                     {account.isSelf ? (
                       <a className="aa-btn aa-btn-secondary aa-btn-sm" href="/admin/pengaturan/password-saya">
                         Ubah password saya
@@ -270,6 +278,7 @@ export function AdminAccountsAdmin() {
             </tbody>
           </table>
         </div>
+        </Register>
       )}
 
       {target ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl, type Paged } from "@/lib/api";
@@ -1061,7 +1062,8 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
         </div>
       </section>
 
-      <section className="aa-table-wrap">
+      <Register title="Sertifikat dan masa berlaku">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -1106,10 +1108,10 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
               </tr>
             ) : (
               items.map((item, idx) => (
-                <tr key={item.id}>
-                  <td style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>{firstItem + idx}</td>
+                <tr data-record="" key={item.id}>
+                  <td data-label="No" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>{firstItem + idx}</td>
 
-                  <td>
+                  <td data-label="Unit">
                     <div style={{ fontWeight: 700, color: "var(--admin-ink-dark)", fontSize: 14, lineHeight: 1.4 }}>
                       {itemTitle(item)}
                     </div>
@@ -1124,7 +1126,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                     )}
                   </td>
 
-                  <td>
+                  <td data-label="Peringkat">
                     <span
                       style={{
                         display: "inline-block",
@@ -1141,23 +1143,23 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                     </span>
                   </td>
 
-                  <td>
+                  <td data-label="Nomor SK">
                     <div style={{ fontSize: 12.5, lineHeight: 1.4, wordBreak: "break-word" }}>{item.skNumber}</div>
                     <small style={{ color: "var(--admin-muted)" }}>Keputusan: {formatDate(item.decisionDate)}</small>
                   </td>
 
-                  <td>
+                  <td data-label="Masa Berlaku">
                     <div style={{ fontSize: 12.5, marginBottom: 4 }}>
                       {formatDate(item.validFrom)} – {item.validUntil ? formatDate(item.validUntil) : "…"}
                     </div>
                     <ExpiryBadge item={item} />
                   </td>
 
-                  <td>
+                  <td data-label="Dokumen SK">
                     <DocumentCell document={item.document} onManage={() => setUploading(item)} />
                   </td>
 
-                  <td>
+                  <td data-label="Status">
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                       <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                         {item.status === "published" ? "Dipublikasikan" : "Draf"}
@@ -1173,7 +1175,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                     </div>
                   </td>
 
-                  <td>
+                  <td data-label="Aksi">
                     <div className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                         Edit
@@ -1189,6 +1191,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {totalPages > 1 && (
         <footer className="aa-pagination">
@@ -1254,7 +1257,7 @@ export function AkreditasiAdmin() {
   ];
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="akreditasi">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Akreditasi</h1>
@@ -1275,7 +1278,7 @@ export function AkreditasiAdmin() {
         </Link>
       </header>
 
-      <div role="tablist" style={{ display: "flex", gap: 6, borderBottom: "1px solid var(--admin-border, #e2e8ed)" }}>
+      <div role="tablist" className="aa-tabs" aria-label="Jenis akreditasi">
         {tabs.map(({ key, label }) => {
           const active = tab === key;
           return (
@@ -1284,17 +1287,7 @@ export function AkreditasiAdmin() {
               key={key}
               onClick={() => setTab(key)}
               role="tab"
-              style={{
-                padding: "10px 16px",
-                background: "transparent",
-                border: "none",
-                borderBottom: active ? "2px solid var(--admin-blue, #1d4ed8)" : "2px solid transparent",
-                color: active ? "var(--admin-blue, #1d4ed8)" : "var(--admin-muted)",
-                fontWeight: active ? 700 : 500,
-                fontSize: 14,
-                cursor: "pointer",
-                marginBottom: -1,
-              }}
+              className={active ? "aa-tab is-active" : "aa-tab"}
               type="button"
             >
               {label}

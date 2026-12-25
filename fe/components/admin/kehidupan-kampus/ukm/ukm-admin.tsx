@@ -1,5 +1,6 @@
 "use client";
 
+import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
 import { useApi, useDebouncedValue } from "@/lib/use-api";
@@ -341,7 +342,7 @@ export function UkmAdmin() {
   }
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="ukm">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Kegiatan Mahasiswa / UKM</h1>
@@ -361,6 +362,7 @@ export function UkmAdmin() {
           )}
         </div>
       </header>
+      <Contents title="Informasi UKM" />
 
       {/* Navigasi Tab */}
       <nav aria-label="Tab Menu UKM" className="aa-tabs">
@@ -433,7 +435,8 @@ export function UkmAdmin() {
           ) : (itemsList.data?.items?.length ?? 0) === 0 ? (
             <p className="aa-empty">Belum ada data UKM / kegiatan mahasiswa.</p>
           ) : (
-            <div className="aa-table-wrap">
+            <Register title="Direktori UKM">
+              <div className="aa-table-wrap">
               <table className="aa-table">
                 <thead>
                   <tr>
@@ -448,17 +451,17 @@ export function UkmAdmin() {
                 </thead>
                 <tbody>
                   {itemsList.data?.items.map((item, idx) => (
-                    <tr key={item.id}>
-                      <td style={{ textAlign: "center", color: "#666" }}>{idx + 1}</td>
-                      <td>
+                    <tr data-record="" key={item.id}>
+                      <td data-label="No" style={{ textAlign: "center", color: "#666" }}>{idx + 1}</td>
+                      <td data-label="Bidang">
                         <span className="aa-badge aa-badge-info">
                           {item.categoryLabel || item.category}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Nama UKM">
                         <strong>{item.title}</strong>
                       </td>
-                      <td>
+                      <td data-label="Deskripsi &amp; Informasi">
                         <p style={{ margin: 0, fontSize: "0.9rem" }}>{item.description}</p>
                         {item.meta && (
                           <small style={{ color: "#666", display: "block", marginTop: 4 }}>
@@ -466,8 +469,8 @@ export function UkmAdmin() {
                           </small>
                         )}
                       </td>
-                      <td style={{ textAlign: "center" }}>{item.sortOrder}</td>
-                      <td style={{ textAlign: "center" }}>
+                      <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
+                      <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
                           className={`aa-badge ${item.status === "published" ? "aa-badge-success" : "aa-badge-warning"}`}
                           onClick={() => handleToggleStatus(item)}
@@ -478,7 +481,7 @@ export function UkmAdmin() {
                           {item.status === "published" ? "Published" : "Draft"}
                         </button>
                       </td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <td data-label="Aksi" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                         <button
                           className="aa-btn aa-btn-sm aa-btn-secondary"
                           onClick={() => setEditingItem(item)}
@@ -500,6 +503,7 @@ export function UkmAdmin() {
                 </tbody>
               </table>
             </div>
+            </Register>
           )}
         </>
       )}

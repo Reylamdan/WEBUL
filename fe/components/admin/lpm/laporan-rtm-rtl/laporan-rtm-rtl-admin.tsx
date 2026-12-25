@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
@@ -462,7 +463,7 @@ export function LaporanRtmRtlAdmin() {
   const lastItem = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="laporan-rtm-rtl">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Laporan Tahunan RTM & RTL</h1>
@@ -494,7 +495,7 @@ export function LaporanRtmRtlAdmin() {
       )}
       {error && <p className="aa-error">{error}</p>}
 
-      <section style={{ background: "#ffffff", padding: 16, borderRadius: 12, border: "1px solid var(--admin-border, #e2e8ed)", display: "flex", flexDirection: "column", gap: 12 }}>
+      <section className="ul-criteria">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
           <input
             onChange={(e) => {
@@ -528,7 +529,8 @@ export function LaporanRtmRtlAdmin() {
         </div>
       </section>
 
-      <section className="aa-table-wrap">
+      <Register title="Arsip RTM dan RTL">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -571,9 +573,9 @@ export function LaporanRtmRtlAdmin() {
                 const previewUrl = resolveApiUrl(item.file?.url);
                 const downloadUrl = resolveApiUrl(item.file?.downloadUrl);
                 return (
-                  <tr key={item.id}>
-                    <td style={{ textAlign: "center", fontWeight: 800, fontSize: 15 }}>{item.year}</td>
-                    <td>
+                  <tr data-record="" key={item.id}>
+                    <td data-label="Tahun" style={{ textAlign: "center", fontWeight: 800, fontSize: 15 }}>{item.year}</td>
+                    <td data-label="Laporan">
                       <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{item.title}</div>
                       {item.description && (
                         <div
@@ -592,7 +594,7 @@ export function LaporanRtmRtlAdmin() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Dokumen">
                       {item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -633,7 +635,7 @@ export function LaporanRtmRtlAdmin() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                         <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                           {item.status === "published" ? "Dipublikasikan" : "Draf"}
@@ -648,7 +650,7 @@ export function LaporanRtmRtlAdmin() {
                         </button>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Aksi">
                       <div className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                           Edit
@@ -665,6 +667,7 @@ export function LaporanRtmRtlAdmin() {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {totalPages > 1 && (
         <footer className="aa-pagination">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Contents } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FooterView } from "@/components/site-footer-view";
@@ -231,7 +232,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
   const setLines = (lines: FooterContactLine[]) => patch({ contact: { ...draft.contact, lines } });
 
   return (
-    <section className="aa-page">
+    <section className="aa-page" data-module="footer">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Footer Website</h1>
@@ -254,6 +255,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
           </button>
         </div>
       </header>
+      <Contents title="Bagian footer" />
 
       {!stored && (
         <p className="aa-notice" role="status">

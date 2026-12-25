@@ -1,5 +1,6 @@
 "use client";
 
+import { FocusMode } from "@/components/admin/workspace";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -215,6 +216,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
   return (
     <section className="cms-editor-page">
       <header className="cms-editor-top">
+        <FocusMode />
         <Link className="aa-btn aa-btn-sm" href="/admin/halaman-kustom">
           ← Daftar Halaman
         </Link>

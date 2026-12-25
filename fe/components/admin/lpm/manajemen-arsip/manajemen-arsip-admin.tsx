@@ -1,5 +1,6 @@
 "use client";
 
+import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
@@ -749,7 +750,7 @@ export function ManajemenArsipAdmin() {
   const lastItem = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="aa-page">
+    <div className="aa-page" data-module="manajemen-arsip">
       {/* Header Utama */}
       <header className="aa-header">
         <div>
@@ -963,7 +964,8 @@ export function ManajemenArsipAdmin() {
       </section>
 
       {/* Tabel Data Arsip */}
-      <section className="aa-table-wrap">
+      <Register title="Berkas LPM">
+        <section className="aa-table-wrap">
         <table className="aa-table">
           <thead>
             <tr>
@@ -1016,14 +1018,14 @@ export function ManajemenArsipAdmin() {
                 const downloadUrl = resolveApiUrl(item.file?.downloadUrl);
 
                 return (
-                  <tr key={item.id}>
+                  <tr data-record="" key={item.id}>
                     {/* No Urut */}
-                    <td style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>
+                    <td data-label="No" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>
                       {firstItem + idx}
                     </td>
 
                     {/* Judul & Deskripsi */}
-                    <td>
+                    <td data-label="Dokumen Arsip">
                       <div style={{ fontWeight: 700, color: "var(--admin-ink-dark)", fontSize: "14px", lineHeight: 1.4 }}>
                         {item.title}
                       </div>
@@ -1046,7 +1048,7 @@ export function ManajemenArsipAdmin() {
                     </td>
 
                     {/* Kategori */}
-                    <td>
+                    <td data-label="Kategori">
                       <span
                         style={{
                           display: "inline-block",
@@ -1064,13 +1066,13 @@ export function ManajemenArsipAdmin() {
                     </td>
 
                     {/* Tahun & Tanggal */}
-                    <td>
+                    <td data-label="Tahun & Tgl">
                       <div style={{ fontWeight: 700, color: "var(--admin-ink)" }}>{item.year}</div>
                       <small>{formatDateIndo(item.date)}</small>
                     </td>
 
                     {/* Berkas Dokumen */}
-                    <td>
+                    <td data-label="Berkas File">
                       {item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1161,7 +1163,7 @@ export function ManajemenArsipAdmin() {
                     </td>
 
                     {/* Status Badge & Toggle */}
-                    <td>
+                    <td data-label="Status">
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                         <span
                           className={`aa-badge ${
@@ -1191,7 +1193,7 @@ export function ManajemenArsipAdmin() {
                     </td>
 
                     {/* Aksi */}
-                    <td>
+                    <td data-label="Aksi">
                       <div className="aa-actions">
                         <button
                           className="aa-btn aa-btn-sm"
@@ -1218,6 +1220,7 @@ export function ManajemenArsipAdmin() {
           </tbody>
         </table>
       </section>
+      </Register>
 
       {/* Pagination */}
       {totalPages > 1 && (
