@@ -3,7 +3,7 @@
 import { FocusMode } from "@/components/admin/workspace";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApi } from "@/lib/use-api";
 import type { CmsBlock } from "@/lib/cms-api";
 import {
@@ -37,7 +37,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
   const [page, setPage] = useState(initialPage);
   const pageRef = useRef(initialPage);
 
-  // Blok yang menjadi isi AWAL kanvas Puck; berubah hanya saat memulihkan versi (editor di-remount).
+  // Blok yang menjadi isi AWAL kanvas Puck; berubah saat memulihkan versi atau halaman disembunyikan.
   const [initialBlocks, setInitialBlocks] = useState<CmsBlock[]>(initialPage.draft.blocks);
   const [editorKey, setEditorKey] = useState(0);
   const blocksRef = useRef<CmsBlock[]>(initialPage.draft.blocks);
@@ -54,6 +54,19 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
   const [conflict, setConflict] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
+
+  // Next (cacheComponents) menyembunyikan halaman lama, bukan membuangnya. Iframe Puck tidak aman
+  // dipakai ulang, jadi kanvas dilepas saat halaman disembunyikan dan dipasang baru saat tampil lagi.
+  const [canvasReady, setCanvasReady] = useState(false);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sengaja: pasang ulang kanvas setiap halaman tampil
+    setCanvasReady(true);
+    return () => {
+      const unsaved = snapshotOf(blocksRef.current) !== savedSnapshotRef.current;
+      setInitialBlocks(unsaved ? blocksRef.current : pageRef.current.draft.blocks);
+      setCanvasReady(false);
+    };
+  }, []);
 
   // Peringatan bawaan browser saat menutup/memuat ulang tab dengan perubahan yang belum disimpan.
   useEffect(() => {
@@ -270,13 +283,15 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
       <EditorToolbar model={toolbar} />
 
       <div className="cms-editor-canvas">
-        <PuckCanvas
-          initialBlocks={initialBlocks}
-          key={editorKey}
-          onBlocksChange={handleBlocksChange}
-          pageId={page.id}
-          title={page.draft.title}
-        />
+        {canvasReady && (
+          <PuckCanvas
+            initialBlocks={initialBlocks}
+            key={editorKey}
+            onBlocksChange={handleBlocksChange}
+            pageId={page.id}
+            title={page.draft.title}
+          />
+        )}
       </div>
 
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onSubmit={handleSettings} page={page} />}

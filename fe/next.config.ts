@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+    experimental: {
+    proxyTimeout: 300_000, // 5 menit
+    // Bawaan 10MB. Video maksimal 50MB, dilebihkan sedikit untuk overhead form.
+    proxyClientMaxBodySize: "55mb",
+  },
   turbopack: {
     rules: {
       "*.css": {
