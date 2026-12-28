@@ -7,8 +7,11 @@ const {
   removeDriveFilesQuietly,
 } = require("../utils/driveStorage");
 const { KINDS, buildFileLinks } = require("../utils/fileAccess");
+const { getCoverPublicUrl, removeCoverObjectQuietly } = require("../utils/coverStorage");
+const lpmExtras = require("./lpmExtrasService");
 
 const TABLE = "lpm_benchmarkings";
+const MODULE_KEY = "lpm-benchmarkings";
 
 const COLUMNS = [
   "id",
@@ -120,7 +123,7 @@ const driveLinks = (row, admin) => {
   };
 };
 
-const serialize = (row, { admin }) => {
+const serialize = (row, { admin, extras = {} }) => {
   const item = {
     id: row.id,
     title: row.title,
@@ -129,6 +132,8 @@ const serialize = (row, { admin }) => {
     date: row.date,
     year: row.date ? Number(String(row.date).slice(0, 4)) : null,
     description: row.description || "",
+    coverUrl: getCoverPublicUrl(extras.coverPath || null),
+    fileUrl: extras.fileUrl ?? null,
     fileName: row.file_name,
     fileType: getFileType(row.file_mime_type, row.file_name),
     fileSize: row.file_size ?? null,
@@ -219,9 +224,10 @@ const paginatedList = async ({ page, limit, build, admin, context }) => {
   if (error) throwDbError(`${context}: daftar`, error);
 
   const total = count ?? 0;
+  const extrasMap = await lpmExtras.getExtrasMap(MODULE_KEY);
 
   return {
-    items: (data || []).map((row) => serialize(row, { admin })),
+    items: (data || []).map((row) => serialize(row, { admin, extras: extrasMap[row.id] })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 };
@@ -257,7 +263,8 @@ const publicGet = async (id) => {
   if (error) throwDbError(`public ${TABLE}: detail`, error);
   if (!data) throw notFound();
 
-  return serialize(data, { admin: false });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, data.id);
+  return serialize(data, { admin: false, extras });
 };
 
 // ---------- ADMIN ----------
@@ -276,18 +283,12 @@ const adminGet = async (id) => {
   const row = await findRow(id, `${TABLE}: detail`);
   if (!row) throw notFound();
 
-  return serialize(row, { admin: true });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, id);
+  return serialize(row, { admin: true, extras });
 };
 
-// Selalu draft: dokumen belum ada saat dibuat.
 const adminCreate = async (body) => {
-  if (body.status === "published") {
-    throw new AppError(
-      "Unggah dokumen terlebih dahulu sebelum mempublikasikan benchmarking",
-      400,
-      "DOCUMENT_REQUIRED_TO_PUBLISH"
-    );
-  }
+  const status = body.status || "draft";
 
   const { data, error } = await supabase
     .from(TABLE)
@@ -297,15 +298,20 @@ const adminCreate = async (body) => {
       label: body.label || "",
       date: body.date,
       description: body.description || "",
-      status: "draft",
-      published_at: null,
+      status,
+      published_at: status === "published" ? new Date().toISOString() : null,
     })
     .select(COLUMNS)
     .single();
 
   if (error) throw mapWriteError(`${TABLE}: buat`, error);
 
-  return serialize(data, { admin: true });
+  let extras = {};
+  if (body.fileUrl !== undefined) {
+    extras = await lpmExtras.setExtras(MODULE_KEY, data.id, { fileUrl: body.fileUrl ?? null });
+  }
+
+  return serialize(data, { admin: true, extras });
 };
 
 const adminUpdate = async (id, body) => {
@@ -320,8 +326,6 @@ const adminUpdate = async (id, body) => {
 
   if (body.status !== undefined) {
     if (body.status === "published") {
-      requireDocumentToPublish(hasDocument(current));
-
       if (!current.published_at) {
         patch.published_at = new Date().toISOString();
       }
@@ -334,7 +338,7 @@ const adminUpdate = async (id, body) => {
 
   patch.updated_at = new Date().toISOString();
 
-  // Compare-and-set pada file: cegah publish jika dokumen dihapus bersamaan.
+  // Compare-and-set pada file: cegah konflik jika dokumen diubah bersamaan.
   let query = supabase.from(TABLE).update(patch).eq("id", id);
 
   query = current.file_drive_file_id
@@ -353,7 +357,12 @@ const adminUpdate = async (id, body) => {
     throw conflict();
   }
 
-  return serialize(data, { admin: true });
+  const extras =
+    body.fileUrl !== undefined
+      ? await lpmExtras.setExtras(MODULE_KEY, id, { fileUrl: body.fileUrl ?? null })
+      : await lpmExtras.getExtras(MODULE_KEY, id);
+
+  return serialize(data, { admin: true, extras });
 };
 
 const adminDelete = async (id) => {
@@ -379,6 +388,10 @@ const adminDelete = async (id) => {
   }
 
   await cleanupFiles([current.file_drive_file_id], `${TABLE}: hapus data`);
+  const oldExtras = await lpmExtras.deleteExtras(MODULE_KEY, id);
+  if (oldExtras && oldExtras.coverPath) {
+    await removeCoverObjectQuietly(oldExtras.coverPath, `${TABLE}: hapus cover`);
+  }
 };
 
 // ---------- DOKUMEN (GOOGLE DRIVE) ----------
@@ -523,7 +536,34 @@ const listFilterOptions = async ({ admin }) => {
   return { years: [...years].sort((a, b) => b - a) };
 };
 
+const findForCover = async (id) => {
+  const row = await findRow(id, `${TABLE}: ambil untuk cover`);
+  if (!row) throw notFound();
+  return row;
+};
+
+const adminSetCover = async (id, coverPath) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath });
+  if (prev.coverPath && prev.coverPath !== coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover lama`);
+  }
+  return serialize(row, { admin: true, extras: next });
+};
+
+const adminRemoveCover = async (id) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath: null });
+  if (prev.coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover`);
+  }
+  return serialize(row, { admin: true, extras: next });
+};
+
 module.exports = {
+  MODULE_KEY,
   publicList,
   publicGet,
   adminList,
@@ -534,6 +574,9 @@ module.exports = {
   loadForUpload,
   adminSetDocument,
   adminRemoveDocument,
+  findForCover,
+  adminSetCover,
+  adminRemoveCover,
   getDriveFile,
   listFilterOptions,
 };

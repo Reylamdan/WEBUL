@@ -19,6 +19,28 @@ const descriptionSchema = z.preprocess(
 
 const statusSchema = z.enum(["draft", "published"]);
 
+const fileUrlSchema = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim() : v),
+  z
+    .union([z.literal(""), z.null(), z.string().max(500)])
+    .refine(
+      (v) =>
+        v === "" ||
+        v === null ||
+        (/^\/(?!\/)[^\s\\]*$/.test(v)) ||
+        (() => {
+          try {
+            const protocol = new URL(v).protocol;
+            return protocol === "https:" || protocol === "http:";
+          } catch {
+            return false;
+          }
+        })(),
+      { message: "Tautan file harus berupa path internal (/...) atau URL http(s)" }
+    )
+    .transform((v) => (v === "" ? null : v))
+);
+
 const idParamsSchema = z.strictObject({
   id: z.string().uuid("ID laporan tidak valid"),
 });
@@ -38,6 +60,7 @@ const createReportSchema = z.strictObject({
   year: yearSchema,
   title: titleSchema,
   description: descriptionSchema,
+  fileUrl: fileUrlSchema.default(null),
   status: statusSchema.default("draft"),
 });
 
@@ -46,6 +69,7 @@ const updateReportSchema = z
     year: yearSchema.optional(),
     title: titleSchema.optional(),
     description: descriptionSchema.optional(),
+    fileUrl: fileUrlSchema.optional(),
     status: statusSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

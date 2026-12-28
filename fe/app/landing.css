@@ -247,6 +247,46 @@
   pointer-events: none;
 }
 
+.lp-hero-photo.has-video {
+  background: #0f1d28;
+}
+
+.lp-hero-photo.has-video::after {
+  display: none;
+}
+
+.lp-hero-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  object-fit: cover;
+}
+
+.lp-hero-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.lp-hero-more-videos {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--lp-blue);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-hero-more-videos:hover {
+  color: var(--lp-blue-dark);
+}
+
 .lp-play {
   position: absolute;
   bottom: 20px;

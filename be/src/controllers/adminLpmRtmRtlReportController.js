@@ -1,6 +1,12 @@
 const service = require("../services/lpmRtmRtlReportService");
 const AppError = require("../utils/AppError");
 const { validateArchiveDocument } = require("../utils/lpmArchiveValidator");
+const { validateAndReencode } = require("../utils/imageValidator");
+const {
+  buildLpmCoverPath,
+  uploadCoverObject,
+  removeCoverObjectQuietly,
+} = require("../utils/coverStorage");
 
 const asyncHandler = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -53,6 +59,35 @@ const removeDocument = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { report } });
 });
 
+// PUT /api/admin/lpm-rtm-rtl-reports/:id/cover  (multipart, field "cover")
+const putCover = asyncHandler(async (req, res) => {
+  const { id } = req.validated.params;
+  if (!req.file) throw new AppError("File gambar wajib diisi", 400, "FILE_REQUIRED");
+
+  await service.findForCover(id);
+  const processed = await validateAndReencode(req.file);
+  const newPath = await uploadCoverObject(
+    buildLpmCoverPath(service.MODULE_KEY, id),
+    processed.buffer,
+    processed.mimeType
+  );
+
+  let report;
+  try {
+    report = await service.adminSetCover(id, newPath);
+  } catch (err) {
+    await removeCoverObjectQuietly(newPath, "putLpmRtmRtlReportCover: kompensasi");
+    throw err;
+  }
+
+  res.json({ success: true, data: { report } });
+});
+
+const removeCover = asyncHandler(async (req, res) => {
+  const report = await service.adminRemoveCover(req.validated.params.id);
+  res.json({ success: true, data: { report } });
+});
+
 module.exports = {
   list,
   get,
@@ -62,4 +97,6 @@ module.exports = {
   loadRecord,
   putDocument,
   removeDocument,
+  putCover,
+  removeCover,
 };

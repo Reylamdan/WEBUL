@@ -16,6 +16,14 @@ const text = (max, min = 1) =>
 
 const optionalText = (max) => text(max, 0);
 
+const optionalWebsiteUrl = z
+  .string()
+  .trim()
+  .max(300, "Maksimal 300 karakter")
+  .refine((v) => v === "" || /^https?:\/\//i.test(v), {
+    message: "Tautan website harus diawali 'http://' atau 'https://'",
+  });
+
 // Tautan internal ("/profil", "#program") atau https. Skema lain (javascript:, data:) ditolak.
 const link = z
   .string({ error: "Tautan wajib diisi" })
@@ -187,6 +195,28 @@ const updateVideoSchema = z
   })
   .refine((d) => Object.keys(d).length > 0, { message: "Minimal satu data harus diperbarui" });
 
+// ---------- MITRA ----------
+
+const listPartnersQuerySchema = z.strictObject({
+  status: z.enum(STATUSES).optional(),
+});
+
+const createPartnerSchema = z.strictObject({
+  name: text(120),
+  websiteUrl: optionalWebsiteUrl.default(""),
+  sortOrder: sortOrder.default(0),
+  status: z.enum(STATUSES).default("draft"),
+});
+
+const updatePartnerSchema = z
+  .strictObject({
+    name: text(120).optional(),
+    websiteUrl: optionalWebsiteUrl.optional(),
+    sortOrder: sortOrder.optional(),
+    status: z.enum(STATUSES).optional(),
+  })
+  .refine((d) => Object.keys(d).length > 0, { message: "Minimal satu data harus diperbarui" });
+
 module.exports = {
   CONTENT_SCHEMAS,
   idParamsSchema,
@@ -197,4 +227,7 @@ module.exports = {
   listVideosQuerySchema,
   createVideoSchema,
   updateVideoSchema,
+  listPartnersQuerySchema,
+  createPartnerSchema,
+  updatePartnerSchema,
 };

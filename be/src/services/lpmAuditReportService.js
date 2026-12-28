@@ -7,8 +7,11 @@ const {
   removeDriveFilesQuietly,
 } = require("../utils/driveStorage");
 const { KINDS, buildFileLinks } = require("../utils/fileAccess");
+const { getCoverPublicUrl, removeCoverObjectQuietly } = require("../utils/coverStorage");
+const lpmExtras = require("./lpmExtrasService");
 
 const TABLE = "lpm_audit_reports";
+const MODULE_KEY = "lpm-audit-reports";
 
 const COLUMNS = [
   "id",
@@ -102,12 +105,14 @@ const driveLinks = (row, admin) => {
   };
 };
 
-const serialize = (row, { admin }) => {
+const serialize = (row, { admin, extras = {} }) => {
   const item = {
     id: row.id,
     year: row.year,
     title: row.title,
     description: row.description || "",
+    coverUrl: getCoverPublicUrl(extras.coverPath || null),
+    fileUrl: extras.fileUrl ?? null,
     fileName: row.file_name,
     fileType: getFileType(row.file_mime_type, row.file_name),
     fileSize: row.file_size ?? null,
@@ -154,16 +159,19 @@ const casOnFile = (query, current) =>
 
 // Jumlah laporan kecil (satu per tahun): semua yang published, tanpa pagination.
 const publicList = async () => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select(COLUMNS)
-    .eq("status", "published")
-    .order("year", { ascending: false })
-    .limit(200);
+  const [{ data, error }, extrasMap] = await Promise.all([
+    supabase
+      .from(TABLE)
+      .select(COLUMNS)
+      .eq("status", "published")
+      .order("year", { ascending: false })
+      .limit(200),
+    lpmExtras.getExtrasMap(MODULE_KEY),
+  ]);
 
   if (error) throwDbError(`public ${TABLE}: daftar`, error);
 
-  return { items: (data || []).map((row) => serialize(row, { admin: false })) };
+  return { items: (data || []).map((row) => serialize(row, { admin: false, extras: extrasMap[row.id] })) };
 };
 
 const publicGetBy = async (column, value) => {
@@ -177,7 +185,8 @@ const publicGetBy = async (column, value) => {
   if (error) throwDbError(`public ${TABLE}: detail`, error);
   if (!data) throw notFound();
 
-  return serialize(data, { admin: false });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, data.id);
+  return serialize(data, { admin: false, extras });
 };
 
 const publicGet = (id) => publicGetBy("id", id);
@@ -232,9 +241,10 @@ const adminList = async ({ page, limit, search, status }) => {
   if (error) throwDbError(`${TABLE}: admin daftar`, error);
 
   const total = count ?? 0;
+  const extrasMap = await lpmExtras.getExtrasMap(MODULE_KEY);
 
   return {
-    items: (data || []).map((row) => serialize(row, { admin: true })),
+    items: (data || []).map((row) => serialize(row, { admin: true, extras: extrasMap[row.id] })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 };
@@ -243,7 +253,8 @@ const adminGet = async (id) => {
   const row = await findRow(id, `${TABLE}: detail`);
   if (!row) throw notFound();
 
-  return serialize(row, { admin: true });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, id);
+  return serialize(row, { admin: true, extras });
 };
 
 const adminCreate = async (body) => {
@@ -260,7 +271,12 @@ const adminCreate = async (body) => {
 
   if (error) throw mapWriteError(`${TABLE}: buat`, error);
 
-  return serialize(data, { admin: true });
+  let extras = {};
+  if (body.fileUrl !== undefined) {
+    extras = await lpmExtras.setExtras(MODULE_KEY, data.id, { fileUrl: body.fileUrl ?? null });
+  }
+
+  return serialize(data, { admin: true, extras });
 };
 
 const adminUpdate = async (id, body) => {
@@ -282,7 +298,12 @@ const adminUpdate = async (id, body) => {
   if (error) throw mapWriteError(`${TABLE}: perbarui`, error);
   if (!data) throw notFound();
 
-  return serialize(data, { admin: true });
+  const extras =
+    body.fileUrl !== undefined
+      ? await lpmExtras.setExtras(MODULE_KEY, id, { fileUrl: body.fileUrl ?? null })
+      : await lpmExtras.getExtras(MODULE_KEY, id);
+
+  return serialize(data, { admin: true, extras });
 };
 
 const adminDelete = async (id) => {
@@ -302,6 +323,10 @@ const adminDelete = async (id) => {
   }
 
   await cleanupFiles([current.file_drive_file_id], `${TABLE}: hapus laporan`);
+  const oldExtras = await lpmExtras.deleteExtras(MODULE_KEY, id);
+  if (oldExtras && oldExtras.coverPath) {
+    await removeCoverObjectQuietly(oldExtras.coverPath, `${TABLE}: hapus cover`);
+  }
 };
 
 // ---------- DOKUMEN (GOOGLE DRIVE) ----------
@@ -412,7 +437,34 @@ const getDriveFile = async (id, _attachmentId, { published }) => {
   };
 };
 
+const findForCover = async (id) => {
+  const row = await findRow(id, `${TABLE}: ambil untuk cover`);
+  if (!row) throw notFound();
+  return row;
+};
+
+const adminSetCover = async (id, coverPath) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath });
+  if (prev.coverPath && prev.coverPath !== coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover lama`);
+  }
+  return serialize(row, { admin: true, extras: next });
+};
+
+const adminRemoveCover = async (id) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath: null });
+  if (prev.coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover`);
+  }
+  return serialize(row, { admin: true, extras: next });
+};
+
 module.exports = {
+  MODULE_KEY,
   publicList,
   publicGet,
   publicGetByYear,
@@ -424,5 +476,8 @@ module.exports = {
   loadForUpload,
   adminSetDocument,
   adminRemoveDocument,
+  findForCover,
+  adminSetCover,
+  adminRemoveCover,
   getDriveFile,
 };

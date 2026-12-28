@@ -14,6 +14,9 @@ const {
   listVideosQuerySchema,
   createVideoSchema,
   updateVideoSchema,
+  listPartnersQuerySchema,
+  createPartnerSchema,
+  updatePartnerSchema,
 } = require("../validators/homepageValidator");
 
 const router = express.Router();
@@ -40,5 +43,14 @@ router.post("/videos", validate(createVideoSchema), handlers.createVideo);
 router.get("/videos/:id", validate(idParamsSchema, "params"), handlers.getVideo);
 router.patch("/videos/:id", validate(idParamsSchema, "params"), validate(updateVideoSchema), handlers.updateVideo);
 router.delete("/videos/:id", validate(idParamsSchema, "params"), handlers.deleteVideo);
+
+// CRUD mitra (logo disimpan di Google Drive)
+router.get("/partners", validate(listPartnersQuerySchema, "query"), handlers.listPartners);
+router.post("/partners", validate(createPartnerSchema), handlers.createPartner);
+router.get("/partners/:id", validate(idParamsSchema, "params"), handlers.getPartner);
+router.patch("/partners/:id", validate(idParamsSchema, "params"), validate(updatePartnerSchema), handlers.updatePartner);
+router.delete("/partners/:id", validate(idParamsSchema, "params"), handlers.deletePartner);
+router.put("/partners/:id/logo", validate(idParamsSchema, "params"), coverUploadLimiter, uploadCoverImage, handlers.putPartnerLogo);
+router.delete("/partners/:id/logo", validate(idParamsSchema, "params"), handlers.deletePartnerLogo);
 
 module.exports = router;

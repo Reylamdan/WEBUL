@@ -2,8 +2,11 @@ const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { cleanSearchTerm, escapeLikeTerm } = require("../utils/searchTerm");
+const { getCoverPublicUrl, removeCoverObjectQuietly } = require("../utils/coverStorage");
+const lpmExtras = require("./lpmExtrasService");
 
 const TABLE = "lpm_activities";
+const MODULE_KEY = "lpm-activities";
 
 const COLUMNS =
   "id, title, description, activity_date, link_url, sort_order, status, created_at, updated_at";
@@ -28,13 +31,14 @@ const mapWriteError = (context, error) => {
   return error;
 };
 
-const serialize = (row, { admin }) => {
+const serialize = (row, { admin, extras = {} }) => {
   const item = {
     id: row.id,
     title: row.title,
     description: row.description || "",
     activityDate: row.activity_date,
     linkUrl: row.link_url,
+    coverUrl: getCoverPublicUrl(extras.coverPath || null),
   };
 
   if (admin) {
@@ -59,13 +63,14 @@ const ORDER = (query) =>
 
 // Jumlah kegiatan kecil: kembalikan seluruh yang published tanpa pagination.
 const publicList = async () => {
-  const { data, error } = await ORDER(
-    supabase.from(TABLE).select(COLUMNS).eq("status", "published")
-  ).limit(200);
+  const [{ data, error }, extrasMap] = await Promise.all([
+    ORDER(supabase.from(TABLE).select(COLUMNS).eq("status", "published")).limit(200),
+    lpmExtras.getExtrasMap(MODULE_KEY),
+  ]);
 
   if (error) throwDbError(`public ${TABLE}: daftar`, error);
 
-  return { items: (data || []).map((row) => serialize(row, { admin: false })) };
+  return { items: (data || []).map((row) => serialize(row, { admin: false, extras: extrasMap[row.id] })) };
 };
 
 // ---------- ADMIN ----------
@@ -119,9 +124,10 @@ const adminList = async ({ page, limit, search, status }) => {
   if (error) throwDbError(`${TABLE}: admin daftar`, error);
 
   const total = count ?? 0;
+  const extrasMap = await lpmExtras.getExtrasMap(MODULE_KEY);
 
   return {
-    items: (data || []).map((row) => serialize(row, { admin: true })),
+    items: (data || []).map((row) => serialize(row, { admin: true, extras: extrasMap[row.id] })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 };
@@ -130,7 +136,8 @@ const adminGet = async (id) => {
   const row = await findRow(id, `${TABLE}: detail`);
   if (!row) throw notFound();
 
-  return serialize(row, { admin: true });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, id);
+  return serialize(row, { admin: true, extras });
 };
 
 const adminCreate = async (body) => {
@@ -174,7 +181,8 @@ const adminUpdate = async (id, body) => {
   if (error) throw mapWriteError(`${TABLE}: perbarui`, error);
   if (!data) throw notFound();
 
-  return serialize(data, { admin: true });
+  const extras = await lpmExtras.getExtras(MODULE_KEY, id);
+  return serialize(data, { admin: true, extras });
 };
 
 const adminDelete = async (id) => {
@@ -186,13 +194,48 @@ const adminDelete = async (id) => {
 
   if (error) throwDbError(`${TABLE}: hapus`, error);
   if (!data || data.length === 0) throw notFound();
+
+  const oldExtras = await lpmExtras.deleteExtras(MODULE_KEY, id);
+  if (oldExtras && oldExtras.coverPath) {
+    await removeCoverObjectQuietly(oldExtras.coverPath, `${TABLE}: hapus cover`);
+  }
+};
+
+const findForCover = async (id) => {
+  const row = await findRow(id, `${TABLE}: ambil untuk cover`);
+  if (!row) throw notFound();
+  return row;
+};
+
+const adminSetCover = async (id, coverPath) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath });
+  if (prev.coverPath && prev.coverPath !== coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover lama`);
+  }
+  return serialize(row, { admin: true, extras: next });
+};
+
+const adminRemoveCover = async (id) => {
+  const row = await findForCover(id);
+  const prev = await lpmExtras.getExtras(MODULE_KEY, id);
+  const next = await lpmExtras.setExtras(MODULE_KEY, id, { coverPath: null });
+  if (prev.coverPath) {
+    await removeCoverObjectQuietly(prev.coverPath, `${TABLE}: hapus cover`);
+  }
+  return serialize(row, { admin: true, extras: next });
 };
 
 module.exports = {
+  MODULE_KEY,
   publicList,
   adminList,
   adminGet,
   adminCreate,
   adminUpdate,
   adminDelete,
+  findForCover,
+  adminSetCover,
+  adminRemoveCover,
 };

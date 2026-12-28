@@ -1,4 +1,6 @@
 const AppError = require("../utils/AppError");
+const { getCoverPublicUrl } = require("../utils/coverStorage");
+const { isDrivePath } = require("../utils/mediaStorage");
 
 const SETTINGS_TABLE = "rector_report_settings";
 const REPORTS_TABLE = "rector_reports";
@@ -62,12 +64,13 @@ const serializeRectorReportSettings = (row) => {
 const serializeRectorReport = (row, options = {}) => {
   const { includeStatus = true } = options;
   if (!row) return null;
+  const rawCover = row.cover_url ?? row.coverUrl ?? null;
   const out = {
     id: row.id,
     year: typeof row.year === "number" ? row.year : Number(row.year) || 0,
     title: row.title,
     description: row.description || "",
-    coverUrl: row.cover_url ?? row.coverUrl ?? null,
+    coverUrl: isDrivePath(rawCover) ? getCoverPublicUrl(rawCover) : rawCover,
     fileUrl: row.file_url ?? row.fileUrl ?? null,
     contactEmail: row.contact_email ?? row.contactEmail ?? null,
     sortOrder: typeof (row.sort_order ?? row.sortOrder) === "number" ? (row.sort_order ?? row.sortOrder) : 0,

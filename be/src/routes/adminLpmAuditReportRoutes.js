@@ -4,7 +4,8 @@ const requireAdmin = require("../middleware/requireAdmin");
 const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const { uploadDocument } = require("../middleware/uploadLpmArchive");
-const { regulationUploadLimiter } = require("../middleware/rateLimiters");
+const uploadCoverImage = require("../middleware/uploadCoverImage");
+const { regulationUploadLimiter, coverUploadLimiter } = require("../middleware/rateLimiters");
 const {
   idParamsSchema,
   adminListQuerySchema,
@@ -45,6 +46,20 @@ router.delete(
   "/:id/document",
   validate(idParamsSchema, "params"),
   handlers.removeDocument
+);
+
+router.put(
+  "/:id/cover",
+  validate(idParamsSchema, "params"),
+  coverUploadLimiter,
+  uploadCoverImage,
+  handlers.putCover
+);
+
+router.delete(
+  "/:id/cover",
+  validate(idParamsSchema, "params"),
+  handlers.removeCover
 );
 
 module.exports = router;

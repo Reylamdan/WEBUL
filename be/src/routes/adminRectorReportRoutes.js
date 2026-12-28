@@ -2,6 +2,8 @@ const express = require("express");
 const requireAdmin = require("../middleware/requireAdmin");
 const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
+const uploadCoverImage = require("../middleware/uploadCoverImage");
+const { coverUploadLimiter } = require("../middleware/rateLimiters");
 const {
   idParamSchema,
   listQuerySchema,
@@ -17,6 +19,8 @@ const {
   createReport,
   updateReport,
   deleteReport,
+  putReportCover,
+  deleteReportCover,
 } = require("../controllers/adminRectorReportController");
 
 const router = express.Router();
@@ -33,6 +37,8 @@ router.get("/:id", validate(idParamSchema, "params"), getReport);
 router.post("/", validate(createRectorReportSchema), createReport);
 router.patch("/:id", validate(idParamSchema, "params"), validate(updateRectorReportSchema), updateReport);
 router.delete("/:id", validate(idParamSchema, "params"), deleteReport);
+router.put("/:id/cover", validate(idParamSchema, "params"), coverUploadLimiter, uploadCoverImage, putReportCover);
+router.delete("/:id/cover", validate(idParamSchema, "params"), deleteReportCover);
 
 module.exports = router;
 

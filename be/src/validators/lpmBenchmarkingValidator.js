@@ -33,6 +33,28 @@ const dateSchema = z.iso.date();
 
 const statusSchema = z.enum(["draft", "published"]);
 
+const fileUrlSchema = z.preprocess(
+  (v) => (typeof v === "string" ? v.trim() : v),
+  z
+    .union([z.literal(""), z.null(), z.string().max(500)])
+    .refine(
+      (v) =>
+        v === "" ||
+        v === null ||
+        (/^\/(?!\/)[^\s\\]*$/.test(v)) ||
+        (() => {
+          try {
+            const protocol = new URL(v).protocol;
+            return protocol === "https:" || protocol === "http:";
+          } catch {
+            return false;
+          }
+        })(),
+      { message: "Tautan file harus berupa path internal (/...) atau URL http(s)" }
+    )
+    .transform((v) => (v === "" ? null : v))
+);
+
 const idParamsSchema = z.strictObject({
   id: z.string().uuid("ID benchmarking tidak valid"),
 });
@@ -51,14 +73,14 @@ const adminListQuerySchema = publicListQuerySchema.extend({
   status: statusSchema.optional(),
 });
 
-// Benchmarking baru selalu draft: belum punya dokumen.
 const createBenchmarkingSchema = z.strictObject({
   title: titleSchema,
   institution: institutionSchema,
   label: labelSchema,
   date: dateSchema,
   description: descriptionSchema,
-  status: z.literal("draft").default("draft"),
+  fileUrl: fileUrlSchema.default(null),
+  status: statusSchema.default("draft"),
 });
 
 const updateBenchmarkingSchema = z
@@ -68,6 +90,7 @@ const updateBenchmarkingSchema = z
     label: labelSchema.optional(),
     date: dateSchema.optional(),
     description: descriptionSchema.optional(),
+    fileUrl: fileUrlSchema.optional(),
     status: statusSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

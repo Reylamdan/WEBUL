@@ -3,6 +3,8 @@ const handlers = require("../controllers/adminLpmActivityController");
 const requireAdmin = require("../middleware/requireAdmin");
 const { requireModule } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
+const uploadCoverImage = require("../middleware/uploadCoverImage");
+const { coverUploadLimiter } = require("../middleware/rateLimiters");
 const {
   idParamsSchema,
   adminListQuerySchema,
@@ -25,5 +27,13 @@ router.patch(
   handlers.update
 );
 router.delete("/:id", validate(idParamsSchema, "params"), handlers.remove);
+router.put(
+  "/:id/cover",
+  validate(idParamsSchema, "params"),
+  coverUploadLimiter,
+  uploadCoverImage,
+  handlers.putCover
+);
+router.delete("/:id/cover", validate(idParamsSchema, "params"), handlers.removeCover);
 
 module.exports = router;

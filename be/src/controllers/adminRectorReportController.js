@@ -2,6 +2,13 @@ const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { escapeLikeTerm } = require("../utils/searchTerm");
+const { validateAndReencode } = require("../utils/imageValidator");
+const {
+  buildRectorReportCoverPath,
+  uploadCoverObject,
+  removeCoverObjectQuietly,
+} = require("../utils/coverStorage");
+const { isDrivePath } = require("../utils/mediaStorage");
 const {
   SETTINGS_TABLE,
   REPORTS_TABLE,
@@ -264,7 +271,7 @@ const deleteReport = async (req, res) => {
 
   const existing = await supabase
     .from(REPORTS_TABLE)
-    .select("id, title")
+    .select("id, title, cover_url")
     .eq("id", id)
     .maybeSingle();
 
@@ -274,9 +281,94 @@ const deleteReport = async (req, res) => {
   const { error } = await supabase.from(REPORTS_TABLE).delete().eq("id", id);
   if (error) throwDbError("laporan tahunan rektor: hapus data", error);
 
+  if (isDrivePath(existing.data.cover_url)) {
+    await removeCoverObjectQuietly(existing.data.cover_url, "deleteRectorReport: hapus sampul");
+  }
+
   return res.json({
     success: true,
     message: `Laporan tahunan rektor "${existing.data.title}" berhasil dihapus`,
+  });
+};
+
+// PUT /api/admin/rector-reports/:id/cover  (multipart, field "cover")
+const putReportCover = async (req, res) => {
+  const { id } = req.validated.params;
+  if (!req.file) throw new AppError("File gambar wajib diisi", 400, "FILE_REQUIRED");
+
+  const existing = await supabase
+    .from(REPORTS_TABLE)
+    .select("id, cover_url")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existing.error) throwDbError("laporan tahunan rektor: cek keberadaan sampul", existing.error);
+  if (!existing.data) throw reportNotFound(id);
+
+  const processed = await validateAndReencode(req.file);
+  const newPath = await uploadCoverObject(
+    buildRectorReportCoverPath(id),
+    processed.buffer,
+    processed.mimeType
+  );
+
+  const { data, error } = await supabase
+    .from(REPORTS_TABLE)
+    .update({ cover_url: newPath, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    await removeCoverObjectQuietly(newPath, "putRectorReportCover: kompensasi");
+    throwWriteError("laporan tahunan rektor: simpan sampul", error);
+  }
+
+  if (isDrivePath(existing.data.cover_url)) {
+    await removeCoverObjectQuietly(existing.data.cover_url, "putRectorReportCover: hapus sampul lama");
+  }
+
+  return res.json({
+    success: true,
+    message: "Sampul laporan berhasil diunggah",
+    data: {
+      report: serializeRectorReport(data),
+    },
+  });
+};
+
+// DELETE /api/admin/rector-reports/:id/cover
+const deleteReportCover = async (req, res) => {
+  const { id } = req.validated.params;
+
+  const existing = await supabase
+    .from(REPORTS_TABLE)
+    .select("id, cover_url")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (existing.error) throwDbError("laporan tahunan rektor: cek sampul untuk hapus", existing.error);
+  if (!existing.data) throw reportNotFound(id);
+
+  const { data, error } = await supabase
+    .from(REPORTS_TABLE)
+    .update({ cover_url: null, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) throwWriteError("laporan tahunan rektor: hapus sampul", error);
+
+  if (isDrivePath(existing.data.cover_url)) {
+    await removeCoverObjectQuietly(existing.data.cover_url, "deleteRectorReportCover: hapus sampul");
+  }
+
+  return res.json({
+    success: true,
+    message: "Sampul laporan berhasil dihapus",
+    data: {
+      report: serializeRectorReport(data),
+    },
   });
 };
 
@@ -288,5 +380,7 @@ module.exports = {
   createReport,
   updateReport,
   deleteReport,
+  putReportCover,
+  deleteReportCover,
 };
 

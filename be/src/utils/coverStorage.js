@@ -20,6 +20,9 @@ const buildOrganizationImagePath = (unitId) => buildImageTarget("organization", 
 const buildProfileImagePath = (section) => buildImageTarget("profile", section);
 const buildFacilityImagePath = (facilityId) => buildImageTarget("facilities", facilityId);
 const buildHomepageImagePath = (photoId) => buildImageTarget("homepage", photoId);
+const buildPartnerLogoPath = (partnerId) => buildImageTarget("partners", partnerId);
+const buildRectorReportCoverPath = (reportId) => buildImageTarget("rector-reports", reportId);
+const buildLpmCoverPath = (moduleName, recordId) => buildImageTarget(moduleName, recordId);
 // Gambar halaman CMS buatan admin utama. pageId dipakai agar objek mudah dilacak per halaman.
 const buildCmsImagePath = (pageId) => buildImageTarget("cms", pageId);
 
@@ -109,6 +112,9 @@ module.exports = {
   buildProfileImagePath,
   buildFacilityImagePath,
   buildHomepageImagePath,
+  buildPartnerLogoPath,
+  buildRectorReportCoverPath,
+  buildLpmCoverPath,
   buildCmsImagePath,
   getCoverPublicUrl,
   uploadCoverObject,

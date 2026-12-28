@@ -1,6 +1,12 @@
 const service = require("../services/lpmBenchmarkingService");
 const AppError = require("../utils/AppError");
 const { validateArchiveDocument } = require("../utils/lpmArchiveValidator");
+const { validateAndReencode } = require("../utils/imageValidator");
+const {
+  buildLpmCoverPath,
+  uploadCoverObject,
+  removeCoverObjectQuietly,
+} = require("../utils/coverStorage");
 
 const asyncHandler = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -65,6 +71,36 @@ const removeDocument = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { benchmarking } });
 });
 
+// PUT /api/admin/lpm-benchmarkings/:id/cover  (multipart, field "cover")
+const putCover = asyncHandler(async (req, res) => {
+  const { id } = req.validated.params;
+  if (!req.file) throw new AppError("File gambar wajib diisi", 400, "FILE_REQUIRED");
+
+  await service.findForCover(id);
+  const processed = await validateAndReencode(req.file);
+  const newPath = await uploadCoverObject(
+    buildLpmCoverPath(service.MODULE_KEY, id),
+    processed.buffer,
+    processed.mimeType
+  );
+
+  let benchmarking;
+  try {
+    benchmarking = await service.adminSetCover(id, newPath);
+  } catch (err) {
+    await removeCoverObjectQuietly(newPath, "putLpmBenchmarkingCover: kompensasi");
+    throw err;
+  }
+
+  res.json({ success: true, data: { benchmarking } });
+});
+
+// DELETE /api/admin/lpm-benchmarkings/:id/cover
+const removeCover = asyncHandler(async (req, res) => {
+  const benchmarking = await service.adminRemoveCover(req.validated.params.id);
+  res.json({ success: true, data: { benchmarking } });
+});
+
 module.exports = {
   list,
   filterOptions,
@@ -75,4 +111,6 @@ module.exports = {
   loadRecord,
   putDocument,
   removeDocument,
+  putCover,
+  removeCover,
 };

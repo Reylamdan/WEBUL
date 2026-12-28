@@ -33,12 +33,13 @@ const linkSchema = z.preprocess(
         (/^\/(?!\/)[^\s\\]*$/.test(v)) ||
         (() => {
           try {
-            return new URL(v).protocol === "https:";
+            const protocol = new URL(v).protocol;
+            return protocol === "https:" || protocol === "http:";
           } catch {
             return false;
           }
         })(),
-      { message: "Tautan harus berupa path internal (/...) atau URL https" }
+      { message: "Tautan harus berupa path internal (/...) atau URL http(s)" }
     )
     .transform((v) => (v === "" ? null : v))
 );

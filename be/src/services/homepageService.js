@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
@@ -103,6 +104,7 @@ const mapWriteError = (context, error) => {
 
 const photoNotFound = () => new AppError("Foto beranda tidak ditemukan", 404, "HOMEPAGE_PHOTO_NOT_FOUND");
 const videoNotFound = () => new AppError("Video beranda tidak ditemukan", 404, "HOMEPAGE_VIDEO_NOT_FOUND");
+const partnerNotFound = () => new AppError("Mitra beranda tidak ditemukan", 404, "HOMEPAGE_PARTNER_NOT_FOUND");
 
 // ---------- KONTEN TEKS ----------
 
@@ -393,11 +395,136 @@ const adminDeleteVideo = async (id) => {
   if (!data) throw videoNotFound();
 };
 
+// ---------- MITRA (disimpan di homepage_settings.content._partners, logo di Google Drive) ----------
+
+const serializePartner = (row, { admin }) => {
+  const item = {
+    id: row.id,
+    name: row.name,
+    logoUrl: getCoverPublicUrl(row.image_path),
+    websiteUrl: row.website_url || "",
+    sortOrder: row.sort_order ?? 0,
+  };
+  if (admin) {
+    item.status = row.status || "draft";
+    item.createdAt = row.created_at;
+    item.updatedAt = row.updated_at;
+  }
+  return item;
+};
+
+const sortPartnerRows = (rows) =>
+  [...rows].sort((a, b) => {
+    const orderDiff = (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  });
+
+const extractPartnerRows = (storedRow) => {
+  const raw = storedRow && storedRow.content && storedRow.content._partners;
+  return Array.isArray(raw) ? raw : [];
+};
+
+const writePartnerRows = async (storedRow, rows) => {
+  const next = { ...((storedRow && storedRow.content) || {}), _partners: rows };
+  const { error } = await supabase
+    .from(SETTINGS_TABLE)
+    .upsert({ id: "main", content: next, updated_at: new Date().toISOString() });
+  if (error) throw mapWriteError(`${SETTINGS_TABLE}: simpan mitra`, error);
+};
+
+const adminListPartners = async ({ status }) => {
+  const storedRow = await readStored();
+  let rows = extractPartnerRows(storedRow);
+  if (status) rows = rows.filter((row) => (row.status || "draft") === status);
+  return { items: sortPartnerRows(rows).map((row) => serializePartner(row, { admin: true })) };
+};
+
+const findPartnerRow = async (id) => {
+  const storedRow = await readStored();
+  return extractPartnerRows(storedRow).find((row) => row.id === id) || null;
+};
+
+const adminGetPartner = async (id) => {
+  const row = await findPartnerRow(id);
+  if (!row) throw partnerNotFound();
+  return serializePartner(row, { admin: true });
+};
+
+const adminCreatePartner = async (body) => {
+  const storedRow = await readStored();
+  const rows = extractPartnerRows(storedRow);
+  const now = new Date().toISOString();
+  const row = {
+    id: crypto.randomUUID(),
+    name: body.name,
+    website_url: body.websiteUrl || "",
+    image_path: null,
+    sort_order: body.sortOrder ?? 0,
+    status: body.status || "draft",
+    created_at: now,
+    updated_at: now,
+  };
+  await writePartnerRows(storedRow, [...rows, row]);
+  return serializePartner(row, { admin: true });
+};
+
+const adminUpdatePartner = async (id, body) => {
+  const storedRow = await readStored();
+  const rows = extractPartnerRows(storedRow);
+  const idx = rows.findIndex((row) => row.id === id);
+  if (idx === -1) throw partnerNotFound();
+
+  const current = rows[idx];
+  const updated = {
+    ...current,
+    ...(body.name !== undefined ? { name: body.name } : {}),
+    ...(body.websiteUrl !== undefined ? { website_url: body.websiteUrl } : {}),
+    ...(body.sortOrder !== undefined ? { sort_order: body.sortOrder } : {}),
+    ...(body.status !== undefined ? { status: body.status } : {}),
+    updated_at: new Date().toISOString(),
+  };
+
+  const nextRows = rows.map((row, i) => (i === idx ? updated : row));
+  await writePartnerRows(storedRow, nextRows);
+  return serializePartner(updated, { admin: true });
+};
+
+// Mengembalikan path logo lama agar controller menghapusnya dari Google Drive.
+const adminDeletePartner = async (id) => {
+  const storedRow = await readStored();
+  const rows = extractPartnerRows(storedRow);
+  const target = rows.find((row) => row.id === id);
+  if (!target) throw partnerNotFound();
+
+  await writePartnerRows(
+    storedRow,
+    rows.filter((row) => row.id !== id)
+  );
+  return target.image_path || null;
+};
+
+const adminSetPartnerLogo = async (id, imagePath) => {
+  const storedRow = await readStored();
+  const rows = extractPartnerRows(storedRow);
+  const idx = rows.findIndex((row) => row.id === id);
+  if (idx === -1) throw partnerNotFound();
+
+  const updated = {
+    ...rows[idx],
+    image_path: imagePath,
+    updated_at: new Date().toISOString(),
+  };
+  const nextRows = rows.map((row, i) => (i === idx ? updated : row));
+  await writePartnerRows(storedRow, nextRows);
+  return serializePartner(updated, { admin: true });
+};
+
 // ---------- PUBLIK ----------
 
 const publicGet = async () => {
-  const [{ content }, photosRes, videosRes] = await Promise.all([
-    getContent(),
+  const [storedRow, photosRes, videosRes] = await Promise.all([
+    readStored(),
     supabase
       .from(PHOTOS_TABLE)
       .select("*")
@@ -418,6 +545,8 @@ const publicGet = async () => {
   if (photosRes.error) throwDbError(`${PHOTOS_TABLE}: publik`, photosRes.error);
   if (videosRes.error) throwDbError(`${VIDEOS_TABLE}: publik`, videosRes.error);
 
+  const content = mergeContent(storedRow && storedRow.content);
+
   const photos = { hero: [], about: [], campusLife: [] };
   for (const row of photosRes.data || []) {
     const key = row.placement === "campus_life" ? "campusLife" : row.placement;
@@ -429,7 +558,11 @@ const publicGet = async () => {
     (item) => item.video
   );
 
-  return { content, photos, videos };
+  const partners = sortPartnerRows(
+    extractPartnerRows(storedRow).filter((row) => row.status === "published")
+  ).map((row) => serializePartner(row, { admin: false }));
+
+  return { content, photos, videos, partners };
 };
 
 module.exports = {
@@ -450,5 +583,12 @@ module.exports = {
   adminCreateVideo,
   adminUpdateVideo,
   adminDeleteVideo,
+  adminListPartners,
+  adminGetPartner,
+  adminCreatePartner,
+  adminUpdatePartner,
+  adminDeletePartner,
+  adminSetPartnerLogo,
+  findPartnerRow,
   publicGet,
 };

@@ -3,6 +3,7 @@ const AppError = require("../utils/AppError");
 const { validateAndReencode } = require("../utils/imageValidator");
 const {
   buildHomepageImagePath,
+  buildPartnerLogoPath,
   uploadCoverObject,
   removeCoverObjectQuietly,
 } = require("../utils/coverStorage");
@@ -122,6 +123,70 @@ const deleteVideo = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Video beranda berhasil dihapus" });
 });
 
+// ---------- MITRA ----------
+
+const listPartners = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await service.adminListPartners(req.validated.query) });
+});
+
+const getPartner = asyncHandler(async (req, res) => {
+  const partner = await service.adminGetPartner(req.validated.params.id);
+  res.json({ success: true, data: { partner } });
+});
+
+const createPartner = asyncHandler(async (req, res) => {
+  const partner = await service.adminCreatePartner(req.body);
+  res.status(201).json({ success: true, data: { partner } });
+});
+
+const updatePartner = asyncHandler(async (req, res) => {
+  const partner = await service.adminUpdatePartner(req.validated.params.id, req.body);
+  res.json({ success: true, data: { partner } });
+});
+
+const deletePartner = asyncHandler(async (req, res) => {
+  const oldPath = await service.adminDeletePartner(req.validated.params.id);
+  if (oldPath) await removeCoverObjectQuietly(oldPath, "deleteHomepagePartner: hapus logo");
+  res.json({ success: true, message: "Mitra berhasil dihapus" });
+});
+
+// PUT /api/admin/homepage/partners/:id/logo  (multipart, field "cover")
+const putPartnerLogo = asyncHandler(async (req, res) => {
+  const { id } = req.validated.params;
+  if (!req.file) throw new AppError("File gambar wajib diisi", 400, "FILE_REQUIRED");
+
+  const current = await service.findPartnerRow(id);
+  if (!current) throw new AppError("Mitra beranda tidak ditemukan", 404, "HOMEPAGE_PARTNER_NOT_FOUND");
+
+  const processed = await validateAndReencode(req.file);
+  const newPath = await uploadCoverObject(buildPartnerLogoPath(id), processed.buffer, processed.mimeType);
+
+  let partner;
+  try {
+    partner = await service.adminSetPartnerLogo(id, newPath);
+  } catch (error) {
+    await removeCoverObjectQuietly(newPath, "putHomepagePartnerLogo: kompensasi");
+    throw error;
+  }
+
+  if (current.image_path) {
+    await removeCoverObjectQuietly(current.image_path, "putHomepagePartnerLogo: hapus lama");
+  }
+
+  res.json({ success: true, message: "Logo mitra berhasil diunggah", data: { partner } });
+});
+
+const deletePartnerLogo = asyncHandler(async (req, res) => {
+  const { id } = req.validated.params;
+  const current = await service.findPartnerRow(id);
+  if (!current) throw new AppError("Mitra beranda tidak ditemukan", 404, "HOMEPAGE_PARTNER_NOT_FOUND");
+  if (!current.image_path) throw new AppError("Logo tidak ditemukan", 404, "IMAGE_NOT_FOUND");
+
+  const partner = await service.adminSetPartnerLogo(id, null);
+  await removeCoverObjectQuietly(current.image_path, "deleteHomepagePartnerLogo: hapus");
+  res.json({ success: true, data: { partner } });
+});
+
 module.exports = {
   getContent,
   updateContent,
@@ -138,4 +203,11 @@ module.exports = {
   createVideo,
   updateVideo,
   deleteVideo,
+  listPartners,
+  getPartner,
+  createPartner,
+  updatePartner,
+  deletePartner,
+  putPartnerLogo,
+  deletePartnerLogo,
 };

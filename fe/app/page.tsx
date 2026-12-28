@@ -33,6 +33,7 @@ export default function Home() {
         content={content.hero}
         onPlayVideo={() => setVideoOpen(true)}
         photoUrl={data?.photos.hero[0]?.imageUrl}
+        videos={data?.videos ?? []}
       />
       <QuickLinks items={content.quickLinks} />
       <AboutSection content={content.about} photoUrl={data?.photos.about[0]?.imageUrl} />
