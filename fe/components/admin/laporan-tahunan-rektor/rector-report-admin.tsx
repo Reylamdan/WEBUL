@@ -1,8 +1,8 @@
 "use client";
 
 import { Register, Contents } from "@/components/admin/workspace";
+import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { errorMessage } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-api";
@@ -37,14 +37,16 @@ function ReportModal({
     description:
       item?.description ??
       `Dokumen laporan tahunan Rektor Universitas LIA tahun ${currentYear} yang dipublikasikan melalui situs resmi universitas.`,
-    coverUrl: item?.coverUrl ?? "",
     fileUrl: item?.fileUrl ?? "",
     contactEmail: item?.contactEmail ?? "",
     sortOrder: item?.sortOrder ?? 0,
     status: item?.status ?? "published",
   });
 
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -57,6 +59,11 @@ function ReportModal({
       setError("Tahun laporan tidak valid (1900 - 2100).");
       return;
     }
+    const coverError = validateCoverImage(coverFile);
+    if (coverError) {
+      setError(coverError);
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -67,24 +74,39 @@ function ReportModal({
         title: form.title.trim(),
         year: Number(form.year),
         description: form.description?.trim() || "",
-        coverUrl: form.coverUrl?.trim() || null,
         fileUrl: form.fileUrl?.trim() || null,
         contactEmail: form.contactEmail?.trim() || null,
         sortOrder: Number(form.sortOrder) || 0,
       };
 
-      if (item) {
-        await rectorReportAdminApi.update(item.id, payload);
-        onSaved("Laporan tahunan rektor berhasil diperbarui.");
-      } else {
-        await rectorReportAdminApi.create(payload);
-        onSaved("Laporan tahunan rektor baru berhasil ditambahkan.");
+      setStep(item ? "Memperbarui data laporan..." : "Menyimpan data laporan...");
+      const saved = item
+        ? await rectorReportAdminApi.update(item.id, payload)
+        : await rectorReportAdminApi.create(payload);
+
+      if (coverFile) {
+        setStep("Mengunggah gambar sampul ke Google Drive...");
+        try {
+          await rectorReportAdminApi.uploadCover(saved.id, coverFile);
+        } catch (uploadErr) {
+          onSaved(
+            `Data laporan tersimpan, tetapi gambar sampul gagal diunggah: ${errorMessage(uploadErr)} Silakan unggah ulang.`
+          );
+          onClose();
+          return;
+        }
+      } else if (item && removeCover && item.coverUrl) {
+        setStep("Menghapus gambar sampul...");
+        await rectorReportAdminApi.removeCover(saved.id);
       }
+
+      onSaved(item ? "Laporan tahunan rektor berhasil diperbarui." : "Laporan tahunan rektor baru berhasil ditambahkan.");
       onClose();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setSaving(false);
+      setStep("");
     }
   }
 
@@ -154,19 +176,14 @@ function ReportModal({
             />
           </div>
 
-          <div className="aa-field">
-            <span>URL / Lokasi Gambar Sampul (Cover)</span>
-            <input
-              id={`${uid}-cover`}
-              onChange={(e) => setForm((cur) => ({ ...cur, coverUrl: e.target.value }))}
-              placeholder="Contoh: /Laporantahunanrektor2025.jpg atau https://..."
-              type="text"
-              value={form.coverUrl || ""}
-            />
-            <small style={{ color: "var(--admin-muted)", fontSize: "11.5px" }}>
-              Bisa berupa berkas statis di folder public (mis. <code>/Laporantahunanrektor2024.jpg</code>) atau URL eksternal gambar.
-            </small>
-          </div>
+          <CoverPickerField
+            currentUrl={item?.coverUrl}
+            file={coverFile}
+            label="Gambar Sampul (Cover)"
+            onFileChange={setCoverFile}
+            onRemoveCurrentChange={setRemoveCover}
+            removeCurrent={removeCover}
+          />
 
           <div className="aa-row">
             <div className="aa-field">
@@ -236,7 +253,7 @@ function ReportModal({
               Batal
             </button>
             <button className="aa-btn aa-btn-primary" disabled={saving} type="submit">
-              {saving ? "Menyimpan..." : item ? "Simpan Perubahan" : "Tambah Laporan"}
+              {saving ? step || "Menyimpan..." : item ? "Simpan Perubahan" : "Tambah Laporan"}
             </button>
           </div>
         </form>
@@ -752,12 +769,11 @@ export function RectorReportAdmin() {
                               border: "1px solid #e2e8f0",
                             }}
                           >
-                            <Image
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
                               alt={`Sampul ${item.title}`}
-                              className="object-cover"
-                              fill
-                              sizes="50px"
                               src={item.coverUrl}
+                              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                             />
                           </div>
                         ) : (

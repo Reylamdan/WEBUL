@@ -45,7 +45,11 @@ export default function Home() {
         photoUrl={data?.photos.campusLife[0]?.imageUrl}
       />
       <AdmissionBanner content={content.admission} />
-      <PartnersSection partners={content.partners.items} title={content.partners.title} />
+      <PartnersSection
+        partnerItems={data?.partners}
+        partners={content.partners.items}
+        title={content.partners.title}
+      />
 
       <VideoModal
         isOpen={videoOpen}

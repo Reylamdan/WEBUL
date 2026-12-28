@@ -369,29 +369,6 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
           </>
         )}
       </SectionCard>
-
-      <SectionCard {...common} description="Judul dan daftar nama mitra (maks. 24)." sectionKey="partners" title="Mitra" value={content.partners}>
-        {(d, set) => (
-          <>
-            <TextField label="Judul bagian" max={80} onChange={(v) => set({ ...d, title: v })} value={d.title} />
-            <strong style={{ fontSize: 13 }}>Nama mitra</strong>
-            {d.items.map((name, i) => (
-              <div key={i} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input maxLength={60} onChange={(e) => set({ ...d, items: d.items.map((x, k) => (k === i ? e.target.value : x)) })} style={INPUT_STYLE} type="text" value={name} />
-                <MoveButtons index={i} list={d.items} onChange={(items) => set({ ...d, items })} />
-                <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={() => set({ ...d, items: d.items.filter((_, k) => k !== i) })} type="button">
-                  Hapus
-                </button>
-              </div>
-            ))}
-            {d.items.length < 24 && (
-              <button className="aa-btn aa-btn-sm" onClick={() => set({ ...d, items: [...d.items, ""] })} style={{ alignSelf: "flex-start" }} type="button">
-                + Tambah mitra
-              </button>
-            )}
-          </>
-        )}
-      </SectionCard>
     </div>
   );
 }

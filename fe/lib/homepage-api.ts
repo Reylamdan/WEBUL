@@ -85,10 +85,19 @@ export interface HomepageVideo {
   } | null;
 }
 
+export interface HomepagePartner {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  websiteUrl: string;
+  sortOrder: number;
+}
+
 export interface HomepageData {
   content: HomepageContent;
   photos: { hero: HomepagePhoto[]; about: HomepagePhoto[]; campusLife: HomepagePhoto[] };
   videos: HomepageVideo[];
+  partners?: HomepagePartner[];
 }
 
 // Teks bawaan (sama dengan default di backend). Dipakai saat API belum menjawab atau gagal,

@@ -2,15 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import type { HomepagePartner } from "@/lib/homepage-api";
 
 const MAX_LENS = 0.9; // kekuatan fisheye maksimum (item tengah membesar ≈ 1 + MAX_LENS kali)
 const LENS_GAIN = 0.04; // makin besar = makin mudah muncul saat digeser
 
 export function PartnersSection({
   partners,
+  partnerItems = [],
   title = "Mitra Kami",
 }: {
   partners: string[];
+  partnerItems?: HomepagePartner[];
   title?: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
@@ -217,7 +220,9 @@ export function PartnersSection({
       if (raf) cancelAnimationFrame(raf);
       reset();
     };
-  }, [partners]);
+  }, [partners, partnerItems]);
+
+  const hasManagedPartners = partnerItems.length > 0;
 
   return (
     <ScrollReveal>
@@ -230,14 +235,52 @@ export function PartnersSection({
             ref={listRef}
             tabIndex={0}
           >
-            {partners.map((partner, index) => (
-              <li className="lp-rope-item" key={partner}>
-                <div className="lp-rope-logo" data-logo>
-                  <span aria-hidden="true" className={`lp-mark lp-mark-${index % 4}`} />
-                  {partner}
-                </div>
-              </li>
-            ))}
+            {hasManagedPartners
+              ? partnerItems.map((partner, index) => {
+                  const content = partner.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      alt={partner.name}
+                      className="lp-partner-img"
+                      draggable={false}
+                      loading="lazy"
+                      src={partner.logoUrl}
+                    />
+                  ) : (
+                    <>
+                      <span aria-hidden="true" className={`lp-mark lp-mark-${index % 4}`} />
+                      {partner.name}
+                    </>
+                  );
+
+                  return (
+                    <li className="lp-rope-item" key={partner.id}>
+                      <div className="lp-rope-logo" data-logo>
+                        {partner.websiteUrl ? (
+                          <a
+                            className="lp-rope-link"
+                            href={partner.websiteUrl}
+                            rel="noreferrer"
+                            target="_blank"
+                            title={partner.name}
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          content
+                        )}
+                      </div>
+                    </li>
+                  );
+                })
+              : partners.map((partner, index) => (
+                  <li className="lp-rope-item" key={`${partner}-${index}`}>
+                    <div className="lp-rope-logo" data-logo>
+                      <span aria-hidden="true" className={`lp-mark lp-mark-${index % 4}`} />
+                      {partner}
+                    </div>
+                  </li>
+                ))}
           </ul>
         </div>
       </section>

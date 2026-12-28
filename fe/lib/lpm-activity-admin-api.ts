@@ -13,8 +13,9 @@ export interface AdminActivityItem {
   description: string;
   /** Format YYYY-MM-DD, null jika tanpa tanggal. */
   activityDate: string | null;
-  /** Path internal ("/lpm/...") atau URL https; null jika kartu tanpa tautan. */
+  /** Path internal ("/lpm/...") atau URL http(s); null jika kartu tanpa tautan. */
   linkUrl: string | null;
+  coverUrl: string | null;
   sortOrder: number;
   status: PublishStatus;
   createdAt: string;
@@ -109,4 +110,18 @@ export const lpmActivityAdminApi = {
     adminRequest<{ message: string }>(`${base}/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  uploadCover: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("cover", file);
+    return adminRequest<One>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "PUT",
+      body,
+    }).then((r) => r.data!.activity);
+  },
+
+  removeCover: (id: string) =>
+    adminRequest<One>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "DELETE",
+    }).then((r) => r.data!.activity),
 };

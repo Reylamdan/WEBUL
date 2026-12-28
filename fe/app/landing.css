@@ -1002,6 +1002,22 @@
   color: var(--lp-blue);
 }
 
+.lp-rope-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lp-partner-img {
+  max-height: 52px;
+  max-width: 150px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
 .lp-mark {
   width: 12px;
   height: 12px;

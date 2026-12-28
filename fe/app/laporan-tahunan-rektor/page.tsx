@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ScrollReveal } from "@/components/scroll-reveal";
@@ -96,7 +95,8 @@ async function RectorReportsContent() {
           <div className="rector-report-grid">
             {reports.map((report) => (
               <article className="rector-report-card" key={report.id || report.year}>
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   alt={`Sampul ${report.title}`}
                   className="rector-report-cover"
                   height={300}

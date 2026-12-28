@@ -1,22 +1,24 @@
 "use client";
 
-import { TextCursorInput, Images, Film } from "lucide-react";
+import { TextCursorInput, Images, Film, Handshake } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { AdminIcon } from "@/components/admin/admin-icons";
 import { ContentTab } from "./content-tab";
+import { PartnersTab } from "./partners-tab";
 import { PhotosTab } from "./photos-tab";
 import { VideosTab } from "./videos-tab";
 
-type Tab = "content" | "photos" | "videos";
+type Tab = "content" | "photos" | "videos" | "partners";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "content", label: "Teks & Tautan" },
   { id: "photos", label: "Foto" },
   { id: "videos", label: "Video" },
+  { id: "partners", label: "Mitra" },
 ];
 
-const tabIcons = { content: TextCursorInput, photos: Images, videos: Film };
+const tabIcons = { content: TextCursorInput, photos: Images, videos: Film, partners: Handshake };
 
 export function BerandaAdmin() {
   const [tab, setTab] = useState<Tab>("content");
@@ -73,6 +75,7 @@ export function BerandaAdmin() {
       {tab === "content" && <ContentTab onNotice={setNotice} />}
       {tab === "photos" && <PhotosTab onNotice={setNotice} />}
       {tab === "videos" && <VideosTab onNotice={setNotice} />}
+      {tab === "partners" && <PartnersTab onNotice={setNotice} />}
     </div>
   );
 }

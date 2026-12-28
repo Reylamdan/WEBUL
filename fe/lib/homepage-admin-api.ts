@@ -50,6 +50,24 @@ export interface VideoInput {
   status: PublishStatus;
 }
 
+export interface AdminHomepagePartner {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  websiteUrl: string;
+  sortOrder: number;
+  status: PublishStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PartnerInput {
+  name: string;
+  websiteUrl: string;
+  sortOrder: number;
+  status: PublishStatus;
+}
+
 interface Envelope<T> {
   success: boolean;
   data?: T;
@@ -180,4 +198,40 @@ export const homepageAdminApi = {
 
   removeVideoFile: (id: string) =>
     adminRequest<unknown>(`/admin/videos/homepage-videos/${enc(id)}`, { method: "DELETE" }),
+
+  // ----- Mitra -----
+  listPartners: (status?: PublishStatus) =>
+    adminRequest<{ items: AdminHomepagePartner[] }>(`${base}/partners`, {}, status ? { status } : undefined).then(
+      (r) => r.data!.items
+    ),
+
+  createPartner: (input: PartnerInput) =>
+    adminRequest<{ partner: AdminHomepagePartner }>(`${base}/partners`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }).then((r) => r.data!.partner),
+
+  updatePartner: (id: string, input: Partial<PartnerInput>) =>
+    adminRequest<{ partner: AdminHomepagePartner }>(`${base}/partners/${enc(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }).then((r) => r.data!.partner),
+
+  deletePartner: (id: string) =>
+    adminRequest<{ message: string }>(`${base}/partners/${enc(id)}`, { method: "DELETE" }),
+
+  /** Unggah/ganti logo mitra ke Google Drive (JPEG/PNG/WebP, maks 5 MB). */
+  uploadPartnerLogo: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("cover", file);
+    return adminRequest<{ partner: AdminHomepagePartner }>(`${base}/partners/${enc(id)}/logo`, {
+      method: "PUT",
+      body,
+    }).then((r) => r.data!.partner);
+  },
+
+  removePartnerLogo: (id: string) =>
+    adminRequest<{ partner: AdminHomepagePartner }>(`${base}/partners/${enc(id)}/logo`, {
+      method: "DELETE",
+    }).then((r) => r.data!.partner),
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { Register } from "@/components/admin/workspace";
+import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
@@ -13,9 +14,6 @@ import {
 } from "@/lib/lpm-audit-report-admin-api";
 
 const PAGE_SIZE = 10;
-const FILE_ACCEPT =
-  ".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 const INPUT_STYLE: React.CSSProperties = {
   width: "100%",
@@ -31,13 +29,6 @@ function formatFileSize(bytes: number | null | undefined): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function validateFile(file: File | null): string | null {
-  if (!file) return null;
-  if (!/\.(pdf|docx|xlsx)$/i.test(file.name)) return "Format file harus PDF, DOCX, atau XLSX.";
-  if (file.size > MAX_FILE_BYTES) return "Ukuran file maksimal 20 MB.";
-  return null;
 }
 
 function FileTypeBadge({ type }: { type: "PDF" | "DOCX" | "XLSX" | null }) {
@@ -70,8 +61,10 @@ function ReportModal({
   const [year, setYear] = useState<number>(item?.year ?? currentYear);
   const [title, setTitle] = useState(item?.title ?? autoTitle(currentYear));
   const [description, setDescription] = useState(item?.description ?? "");
+  const [fileUrl, setFileUrl] = useState(item?.fileUrl ?? "");
   const [status, setStatus] = useState<PublishStatus>(item?.status ?? "draft");
-  const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -86,39 +79,38 @@ function ReportModal({
     e.preventDefault();
     if (!Number.isInteger(year) || year < 1900 || year > 2100) return setError("Tahun tidak valid (1900 - 2100).");
     if (!title.trim()) return setError("Judul laporan wajib diisi.");
-    const fileError = validateFile(file);
-    if (fileError) return setError(fileError);
+    const coverError = validateCoverImage(coverFile);
+    if (coverError) return setError(coverError);
 
     setSaving(true);
     setError(null);
 
-    const fields = { year, title: title.trim(), description: description.trim() };
-    let savedId = item?.id ?? null;
+    const fields = {
+      year,
+      title: title.trim(),
+      description: description.trim(),
+      fileUrl: fileUrl.trim() || null,
+      status,
+    };
 
     try {
-      if (item) {
-        setStep("Memperbarui data...");
-        await lpmAuditReportAdminApi.update(item.id, { ...fields, status });
-      } else {
-        setStep("Menyimpan data...");
-        // Dibuat sebagai draf dulu; dipublikasikan setelah dokumen berhasil diunggah.
-        const created = await lpmAuditReportAdminApi.create({ ...fields, status: file ? "draft" : status });
-        savedId = created.id;
-      }
+      setStep(item ? "Memperbarui data..." : "Menyimpan data...");
+      const saved = item
+        ? await lpmAuditReportAdminApi.update(item.id, fields)
+        : await lpmAuditReportAdminApi.create(fields);
 
-      if (file && savedId) {
-        setStep("Mengunggah dokumen ke Google Drive...");
+      if (coverFile) {
+        setStep("Mengunggah cover ke Google Drive...");
         try {
-          await lpmAuditReportAdminApi.uploadDocument(savedId, file);
+          await lpmAuditReportAdminApi.uploadCover(saved.id, coverFile);
         } catch (uploadErr) {
-          onSaved(`Data laporan tersimpan, tetapi dokumen gagal diunggah: ${errorMessage(uploadErr)} Silakan unggah ulang dari tabel.`);
+          onSaved(`Data laporan tersimpan, tetapi cover gagal diunggah: ${errorMessage(uploadErr)} Silakan unggah ulang.`);
           onClose();
           return;
         }
-        if (!item && status === "published") {
-          setStep("Mempublikasikan...");
-          await lpmAuditReportAdminApi.update(savedId, { status: "published" });
-        }
+      } else if (item && removeCover && item.coverUrl) {
+        setStep("Menghapus cover...");
+        await lpmAuditReportAdminApi.removeCover(saved.id);
       }
 
       onSaved(item ? "Laporan berhasil diperbarui." : "Laporan baru berhasil ditambahkan.");
@@ -179,29 +171,26 @@ function ReportModal({
             />
           </div>
 
-          <div style={{ padding: "14px 16px", background: "#f8fafc", border: "1px dashed var(--admin-line, #cbd5e1)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Dokumen laporan (PDF, DOCX, XLSX — Maks. 20 MB, disimpan di Google Drive)</span>
-
-            {item?.fileName && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, minWidth: 0 }}>
-                <FileTypeBadge type={item.fileType} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={item.fileName}>
-                  {item.fileName}
-                </span>
-                <span style={{ color: "var(--admin-muted)", fontSize: 11 }}>({formatFileSize(item.fileSize)})</span>
-              </div>
-            )}
-
-            <label htmlFor={`${uid}-file`} style={{ fontSize: 12, color: "var(--admin-muted)" }}>
-              {item?.fileName ? "Pilih file baru untuk mengganti dokumen lama:" : "Pilih file dokumen (opsional, bisa diunggah nanti):"}
-            </label>
-            <input accept={FILE_ACCEPT} id={`${uid}-file`} onChange={(e) => setFile(e.target.files?.[0] || null)} type="file" />
-            {file && (
-              <div style={{ fontSize: 12, color: "#166534" }}>
-                File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
-              </div>
-            )}
+          <div className="aa-field">
+            <span>Link File Dokumen (Opsional)</span>
+            <input
+              id={`${uid}-file-url`}
+              maxLength={500}
+              onChange={(e) => setFileUrl(e.target.value)}
+              placeholder="https://drive.google.com/... atau URL dokumen PDF"
+              type="text"
+              value={fileUrl}
+            />
           </div>
+
+          <CoverPickerField
+            currentUrl={item?.coverUrl}
+            file={coverFile}
+            label="Unggah Cover (Gambar Sampul)"
+            onFileChange={setCoverFile}
+            onRemoveCurrentChange={setRemoveCover}
+            removeCurrent={removeCover}
+          />
 
           <div className="aa-field">
             <span>Status Publikasi</span>
@@ -215,11 +204,6 @@ function ReportModal({
                 <span style={{ color: "#166534", fontWeight: 600 }}>Dipublikasikan (tampil di website)</span>
               </label>
             </div>
-            {status === "published" && !item?.file && !file && (
-              <small style={{ color: "#b45309", marginTop: 4 }}>
-                Tanpa dokumen, website menampilkan “Arsip belum tersedia” untuk tahun ini.
-              </small>
-            )}
           </div>
 
           <div className="aa-modal-actions" style={{ marginTop: 12 }}>
@@ -236,8 +220,8 @@ function ReportModal({
   );
 }
 
-// ================= Modal Upload / Ganti / Hapus Dokumen =================
-function DocumentModal({
+// ================= Modal Upload / Ganti / Hapus Cover =================
+function CoverModal({
   item,
   onClose,
   onDone,
@@ -252,15 +236,15 @@ function DocumentModal({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return setError("Pilih dokumen terlebih dahulu.");
-    const fileError = validateFile(file);
+    if (!file) return setError("Pilih gambar cover terlebih dahulu.");
+    const fileError = validateCoverImage(file);
     if (fileError) return setError(fileError);
 
     setBusy(true);
     setError(null);
     try {
-      await lpmAuditReportAdminApi.uploadDocument(item.id, file);
-      onDone(`Dokumen laporan ${item.year} berhasil diunggah.`);
+      await lpmAuditReportAdminApi.uploadCover(item.id, file);
+      onDone(`Cover laporan ${item.year} berhasil diunggah.`);
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -269,12 +253,12 @@ function DocumentModal({
     }
   }
 
-  async function removeDocument() {
+  async function removeCover() {
     setBusy(true);
     setError(null);
     try {
-      await lpmAuditReportAdminApi.removeDocument(item.id);
-      onDone(`Dokumen laporan ${item.year} dihapus dari Google Drive.`);
+      await lpmAuditReportAdminApi.removeCover(item.id);
+      onDone(`Cover laporan ${item.year} dihapus dari Google Drive.`);
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -286,7 +270,7 @@ function DocumentModal({
     <div aria-modal="true" className="aa-modal-backdrop" role="dialog">
       <div className="aa-modal" style={{ maxWidth: 520 }}>
         <header className="aa-modal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2 className="aa-modal-title">{item.fileName ? "Ganti Dokumen" : "Unggah Dokumen"}</h2>
+          <h2 className="aa-modal-title">{item.coverUrl ? "Ganti Cover" : "Unggah Cover"}</h2>
           <button className="aa-btn aa-btn-sm" onClick={onClose} style={{ padding: "4px 8px" }} type="button">
             ✕
           </button>
@@ -294,22 +278,12 @@ function DocumentModal({
         <form className="aa-form" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {error && <p className="aa-error">{error}</p>}
           <div style={{ fontSize: 14, fontWeight: 700 }}>{item.title}</div>
-          {item.fileName && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
-              <FileTypeBadge type={item.fileType} />
-              <strong>{item.fileName}</strong>
-              <span style={{ color: "var(--admin-muted)" }}>({formatFileSize(item.fileSize)})</span>
-            </div>
-          )}
-          <div className="aa-field">
-            <span>Pilih dokumen (PDF, DOCX, XLSX — Maks. 20 MB)</span>
-            <input accept={FILE_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] || null)} required type="file" />
-          </div>
+          <CoverPickerField currentUrl={item.coverUrl} file={file} label="Pilih gambar cover" onFileChange={setFile} />
           <div className="aa-modal-actions" style={{ marginTop: 10, justifyContent: "space-between" }}>
             <div>
-              {item.fileName && (
-                <button className="aa-btn aa-btn-danger" disabled={busy} onClick={removeDocument} type="button">
-                  Hapus Dokumen
+              {item.coverUrl && (
+                <button className="aa-btn aa-btn-danger" disabled={busy} onClick={removeCover} type="button">
+                  Hapus Cover
                 </button>
               )}
             </div>
@@ -399,7 +373,7 @@ export function LaporanAuditMutuAdmin() {
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminAuditReportItem | null>(null);
-  const [docItem, setDocItem] = useState<AdminAuditReportItem | null>(null);
+  const [coverItem, setCoverItem] = useState<AdminAuditReportItem | null>(null);
   const [deleting, setDeleting] = useState<AdminAuditReportItem | null>(null);
 
   useEffect(() => {
@@ -535,8 +509,9 @@ export function LaporanAuditMutuAdmin() {
           <thead>
             <tr>
               <th style={{ width: 80, textAlign: "center" }}>Tahun</th>
-              <th style={{ minWidth: 280 }}>Laporan</th>
-              <th style={{ width: 210 }}>Dokumen</th>
+              <th style={{ width: 100, textAlign: "center" }}>Cover</th>
+              <th style={{ minWidth: 260 }}>Laporan</th>
+              <th style={{ width: 200 }}>Link File</th>
               <th style={{ width: 130 }}>Status</th>
               <th style={{ width: 150, textAlign: "right" }}>Aksi</th>
             </tr>
@@ -544,13 +519,13 @@ export function LaporanAuditMutuAdmin() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
+                <td colSpan={6} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
                   Memuat laporan audit mutu...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="aa-empty">
                     <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada laporan audit mutu.</p>
                     <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
@@ -575,6 +550,23 @@ export function LaporanAuditMutuAdmin() {
                 return (
                   <tr data-record="" key={item.id}>
                     <td data-label="Tahun" style={{ textAlign: "center", fontWeight: 800, fontSize: 15 }}>{item.year}</td>
+                    <td data-label="Cover" style={{ textAlign: "center" }}>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                        {item.coverUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            alt={`Cover ${item.title}`}
+                            src={item.coverUrl}
+                            style={{ width: 50, height: 68, objectFit: "cover", borderRadius: 4, border: "1px solid #e2e8ed" }}
+                          />
+                        ) : (
+                          <span style={{ fontSize: 11, color: "var(--admin-muted)" }}>Belum ada</span>
+                        )}
+                        <button className="aa-btn aa-btn-sm" onClick={() => setCoverItem(item)} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
+                          {item.coverUrl ? "Ganti Cover" : "+ Cover"}
+                        </button>
+                      </div>
+                    </td>
                     <td data-label="Laporan">
                       <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{item.title}</div>
                       {item.description && (
@@ -594,18 +586,17 @@ export function LaporanAuditMutuAdmin() {
                         </div>
                       )}
                     </td>
-                    <td data-label="Dokumen">
-                      {item.file ? (
+                    <td data-label="Link File">
+                      {item.fileUrl ? (
+                        <a href={item.fileUrl} rel="noopener noreferrer" style={{ color: "var(--admin-blue)", fontSize: 12, wordBreak: "break-all" }} target="_blank">
+                          {item.fileUrl}
+                        </a>
+                      ) : item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             <FileTypeBadge type={item.fileType} />
                             <span style={{ fontSize: 11.5, color: "var(--admin-muted)" }}>{formatFileSize(item.fileSize)}</span>
                           </div>
-                          {item.fileName && (
-                            <div style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 190 }} title={item.fileName}>
-                              <code>{item.fileName}</code>
-                            </div>
-                          )}
                           <div style={{ display: "flex", gap: 6 }}>
                             {previewUrl && (
                               <a className="aa-btn aa-btn-sm" href={previewUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }} target="_blank">
@@ -617,22 +608,10 @@ export function LaporanAuditMutuAdmin() {
                                 Unduh
                               </a>
                             )}
-                            <button className="aa-btn aa-btn-sm" onClick={() => setDocItem(item)} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
-                              Ganti
-                            </button>
                           </div>
                         </div>
                       ) : (
-                        <div>
-                          <span style={{ display: "inline-block", padding: "2px 6px", borderRadius: 4, background: "#fef3c7", color: "#b45309", fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
-                            Belum Ada File
-                          </span>
-                          <div>
-                            <button className="aa-btn aa-btn-sm aa-btn-primary" onClick={() => setDocItem(item)} style={{ padding: "3px 8px", fontSize: 11 }} type="button">
-                              + Unggah File
-                            </button>
-                          </div>
-                        </div>
+                        <span style={{ fontSize: 12, color: "var(--admin-muted)" }}>—</span>
                       )}
                     </td>
                     <td data-label="Status">
@@ -685,7 +664,7 @@ export function LaporanAuditMutuAdmin() {
 
       {creating && <ReportModal item={null} onClose={() => setCreating(false)} onSaved={handleSaved} />}
       {editing && <ReportModal item={editing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
-      {docItem && <DocumentModal item={docItem} onClose={() => setDocItem(null)} onDone={handleSaved} />}
+      {coverItem && <CoverModal item={coverItem} onClose={() => setCoverItem(null)} onDone={handleSaved} />}
       {deleting && <DeleteConfirmModal item={deleting} onClose={() => setDeleting(null)} onDeleted={handleSaved} />}
     </div>
   );

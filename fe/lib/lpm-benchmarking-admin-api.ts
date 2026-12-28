@@ -23,6 +23,8 @@ export interface AdminBenchmarkingItem {
   date: string;
   year: number | null;
   description: string;
+  coverUrl: string | null;
+  fileUrl: string | null;
   fileName: string | null;
   fileType: "PDF" | "DOCX" | "XLSX" | null;
   fileSize: number | null;
@@ -48,7 +50,8 @@ export interface BenchmarkingCreateInput {
   label?: string;
   date: string;
   description?: string;
-  status?: "draft";
+  fileUrl?: string | null;
+  status?: PublishStatus;
 }
 
 export interface BenchmarkingUpdateInput {
@@ -57,6 +60,7 @@ export interface BenchmarkingUpdateInput {
   label?: string;
   date?: string;
   description?: string;
+  fileUrl?: string | null;
   status?: PublishStatus;
 }
 
@@ -149,4 +153,19 @@ export const lpmBenchmarkingAdminApi = {
     adminRequest<{ message: string }>(`${base}/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  /** Unggah/ganti cover benchmarking (JPG/PNG/WebP, maks 5 MB) -> disimpan di Google Drive. */
+  uploadCover: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("cover", file);
+    return adminRequest<One>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "PUT",
+      body,
+    }).then((r) => r.data!.benchmarking);
+  },
+
+  removeCover: (id: string) =>
+    adminRequest<One>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "DELETE",
+    }).then((r) => r.data!.benchmarking),
 };

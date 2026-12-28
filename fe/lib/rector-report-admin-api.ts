@@ -162,6 +162,21 @@ export const rectorReportAdminApi = {
     adminRequest<{ message: string }>(`${base}/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  /** Unggah/ganti gambar sampul (JPG/PNG/WebP, maks 5 MB) -> disimpan di Google Drive. */
+  uploadCover: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("cover", file);
+    return adminRequest<{ report: AdminRectorReportItem }>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "PUT",
+      body,
+    }).then((r) => r.data!.report);
+  },
+
+  removeCover: (id: string) =>
+    adminRequest<{ report: AdminRectorReportItem }>(`${base}/${encodeURIComponent(id)}/cover`, {
+      method: "DELETE",
+    }).then((r) => r.data!.report),
 };
 
 export const rectorReportPublicApi = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { Register } from "@/components/admin/workspace";
+import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage } from "@/lib/api";
@@ -57,18 +58,23 @@ function ActivityModal({
   const [linkUrl, setLinkUrl] = useState(item?.linkUrl ?? "");
   const [sortOrder, setSortOrder] = useState<number>(item?.sortOrder ?? nextOrder);
   const [status, setStatus] = useState<PublishStatus>(item?.status ?? "published");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Judul kegiatan wajib diisi.");
     if (!isValidLink(linkUrl.trim())) {
-      return setError("Tautan harus berupa path internal (contoh: /lpm/kegiatan-lpm/benchmarking) atau URL https.");
+      return setError("Link file harus berupa path internal (contoh: /lpm/kegiatan-lpm/benchmarking) atau URL http(s).");
     }
     if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) {
       return setError("Urutan harus berupa angka bulat 0 - 9999.");
     }
+    const coverError = validateCoverImage(coverFile);
+    if (coverError) return setError(coverError);
 
     setSaving(true);
     setError(null);
@@ -83,18 +89,32 @@ function ActivityModal({
     };
 
     try {
-      if (item) {
-        await lpmActivityAdminApi.update(item.id, payload);
-        onSaved("Kegiatan LPM berhasil diperbarui.");
-      } else {
-        await lpmActivityAdminApi.create(payload);
-        onSaved("Kegiatan LPM baru berhasil ditambahkan.");
+      setStep(item ? "Memperbarui kegiatan..." : "Menyimpan kegiatan...");
+      const saved = item
+        ? await lpmActivityAdminApi.update(item.id, payload)
+        : await lpmActivityAdminApi.create(payload);
+
+      if (coverFile) {
+        setStep("Mengunggah cover ke Google Drive...");
+        try {
+          await lpmActivityAdminApi.uploadCover(saved.id, coverFile);
+        } catch (uploadErr) {
+          onSaved(`Kegiatan tersimpan, tetapi cover gagal diunggah: ${errorMessage(uploadErr)} Silakan unggah ulang.`);
+          onClose();
+          return;
+        }
+      } else if (item && removeCover && item.coverUrl) {
+        setStep("Menghapus cover...");
+        await lpmActivityAdminApi.removeCover(saved.id);
       }
+
+      onSaved(item ? "Kegiatan LPM berhasil diperbarui." : "Kegiatan LPM baru berhasil ditambahkan.");
       onClose();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setSaving(false);
+      setStep("");
     }
   }
 
@@ -159,19 +179,28 @@ function ActivityModal({
           </div>
 
           <div className="aa-field">
-            <span>Tautan Kartu (Opsional)</span>
+            <span>Link File / Tautan Dokumen (Opsional)</span>
             <input
               id={`${uid}-link`}
               maxLength={500}
               onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="/lpm/kegiatan-lpm/benchmarking atau https://..."
+              placeholder="https://drive.google.com/... atau /lpm/kegiatan-lpm/benchmarking"
               type="text"
               value={linkUrl}
             />
             <small style={{ color: "var(--admin-muted)" }}>
-              Jika diisi, kartu bisa diklik dan menampilkan panah →. Kosongkan jika tidak perlu.
+              Isi dengan URL file (Google Drive, PDF, dll.) atau path halaman internal.
             </small>
           </div>
+
+          <CoverPickerField
+            currentUrl={item?.coverUrl}
+            file={coverFile}
+            label="Unggah Cover (Opsional)"
+            onFileChange={setCoverFile}
+            onRemoveCurrentChange={setRemoveCover}
+            removeCurrent={removeCover}
+          />
 
           <div className="aa-field">
             <span>Status</span>
@@ -192,8 +221,90 @@ function ActivityModal({
               Batal
             </button>
             <button className="aa-btn aa-btn-primary" disabled={saving} type="submit">
-              {saving ? "Menyimpan..." : item ? "Simpan Perubahan" : "Simpan"}
+              {saving ? step || "Menyimpan..." : item ? "Simpan Perubahan" : "Simpan"}
             </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ================= Modal Unggah / Ganti Cover =================
+function CoverModal({
+  item,
+  onClose,
+  onDone,
+}: {
+  item: AdminActivityItem;
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return setError("Pilih gambar cover terlebih dahulu.");
+    const fileError = validateCoverImage(file);
+    if (fileError) return setError(fileError);
+
+    setBusy(true);
+    setError(null);
+    try {
+      await lpmActivityAdminApi.uploadCover(item.id, file);
+      onDone(`Cover "${item.title}" berhasil diunggah.`);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeCover() {
+    setBusy(true);
+    setError(null);
+    try {
+      await lpmActivityAdminApi.removeCover(item.id);
+      onDone(`Cover "${item.title}" dihapus dari Google Drive.`);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div aria-modal="true" className="aa-modal-backdrop" role="dialog">
+      <div className="aa-modal" style={{ maxWidth: 520 }}>
+        <header className="aa-modal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <h2 className="aa-modal-title">{item.coverUrl ? "Ganti Cover" : "Unggah Cover"}</h2>
+          <button className="aa-btn aa-btn-sm" onClick={onClose} style={{ padding: "4px 8px" }} type="button">
+            ✕
+          </button>
+        </header>
+        <form className="aa-form" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {error && <p className="aa-error">{error}</p>}
+          <div style={{ fontSize: 14, fontWeight: 700 }}>{item.title}</div>
+          <CoverPickerField currentUrl={item.coverUrl} file={file} label="Pilih gambar cover" onFileChange={setFile} />
+          <div className="aa-modal-actions" style={{ marginTop: 10, justifyContent: "space-between" }}>
+            <div>
+              {item.coverUrl && (
+                <button className="aa-btn aa-btn-danger" disabled={busy} onClick={removeCover} type="button">
+                  Hapus Cover
+                </button>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="aa-btn" disabled={busy} onClick={onClose} type="button">
+                Batal
+              </button>
+              <button className="aa-btn aa-btn-primary" disabled={busy} type="submit">
+                {busy ? "Memproses..." : "Unggah Sekarang"}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -267,6 +378,7 @@ export function KegiatanLpmAdmin() {
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminActivityItem | null>(null);
+  const [coverItem, setCoverItem] = useState<AdminActivityItem | null>(null);
   const [deleting, setDeleting] = useState<AdminActivityItem | null>(null);
 
   useEffect(() => {
@@ -418,9 +530,10 @@ export function KegiatanLpmAdmin() {
           <thead>
             <tr>
               <th style={{ width: 70, textAlign: "center" }}>Urutan</th>
-              <th style={{ minWidth: 280 }}>Kegiatan</th>
-              <th style={{ width: 160 }}>Tanggal</th>
-              <th style={{ width: 200 }}>Tautan</th>
+              <th style={{ width: 100, textAlign: "center" }}>Cover</th>
+              <th style={{ minWidth: 260 }}>Kegiatan</th>
+              <th style={{ width: 150 }}>Tanggal</th>
+              <th style={{ width: 180 }}>Link File</th>
               <th style={{ width: 130 }}>Status</th>
               <th style={{ width: 150, textAlign: "right" }}>Aksi</th>
             </tr>
@@ -428,13 +541,13 @@ export function KegiatanLpmAdmin() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
+                <td colSpan={7} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
                   Memuat data kegiatan LPM...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={6}>
+                <td colSpan={7}>
                   <div className="aa-empty">
                     <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada kegiatan LPM.</p>
                     <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
@@ -456,6 +569,28 @@ export function KegiatanLpmAdmin() {
               items.map((item) => (
                 <tr data-record="" key={item.id}>
                   <td data-label="Urutan" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 700 }}>{item.sortOrder}</td>
+                  <td data-label="Cover" style={{ textAlign: "center" }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                      {item.coverUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          alt={`Cover ${item.title}`}
+                          src={item.coverUrl}
+                          style={{ width: 52, height: 52, objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8ed" }}
+                        />
+                      ) : (
+                        <span style={{ fontSize: 11, color: "var(--admin-muted)" }}>Belum ada</span>
+                      )}
+                      <button
+                        className="aa-btn aa-btn-sm"
+                        onClick={() => setCoverItem(item)}
+                        style={{ padding: "2px 6px", fontSize: 11 }}
+                        type="button"
+                      >
+                        {item.coverUrl ? "Ganti Cover" : "+ Cover"}
+                      </button>
+                    </div>
+                  </td>
                   <td data-label="Kegiatan">
                     <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.4 }}>{item.title}</div>
                     {item.description && (
@@ -476,9 +611,11 @@ export function KegiatanLpmAdmin() {
                     )}
                   </td>
                   <td data-label="Tanggal" style={{ fontSize: 13 }}>{formatDateIndo(item.activityDate)}</td>
-                  <td data-label="Tautan" style={{ fontSize: 12 }}>
+                  <td data-label="Link File" style={{ fontSize: 12 }}>
                     {item.linkUrl ? (
-                      <code style={{ wordBreak: "break-all" }}>{item.linkUrl}</code>
+                      <a href={item.linkUrl} rel="noopener noreferrer" style={{ color: "var(--admin-blue)", wordBreak: "break-all" }} target="_blank">
+                        {item.linkUrl}
+                      </a>
                     ) : (
                       <span style={{ color: "var(--admin-muted)" }}>—</span>
                     )}
@@ -532,6 +669,7 @@ export function KegiatanLpmAdmin() {
 
       {creating && <ActivityModal item={null} nextOrder={nextOrder} onClose={() => setCreating(false)} onSaved={handleSaved} />}
       {editing && <ActivityModal item={editing} nextOrder={nextOrder} onClose={() => setEditing(null)} onSaved={handleSaved} />}
+      {coverItem && <CoverModal item={coverItem} onClose={() => setCoverItem(null)} onDone={handleSaved} />}
       {deleting && <DeleteConfirmModal item={deleting} onClose={() => setDeleting(null)} onDeleted={handleSaved} />}
     </div>
   );

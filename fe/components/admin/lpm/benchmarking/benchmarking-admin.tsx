@@ -1,6 +1,7 @@
 "use client";
 
 import { Register } from "@/components/admin/workspace";
+import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
@@ -13,10 +14,6 @@ import {
 } from "@/lib/lpm-benchmarking-admin-api";
 
 const PAGE_SIZE = 10;
-const FILE_ACCEPT =
-  ".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
-
 
 const INPUT_STYLE: React.CSSProperties = {
   width: "100%",
@@ -37,13 +34,6 @@ function formatDateIndo(value: string | null | undefined): string {
   const d = new Date(value);
   if (isNaN(d.getTime())) return value;
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-}
-
-function validateFile(file: File | null): string | null {
-  if (!file) return null;
-  if (!/\.(pdf|docx|xlsx)$/i.test(file.name)) return "Format file harus PDF, DOCX, atau XLSX.";
-  if (file.size > MAX_FILE_BYTES) return "Ukuran file maksimal 20 MB.";
-  return null;
 }
 
 function FileTypeBadge({ type }: { type: "PDF" | "DOCX" | "XLSX" | null }) {
@@ -88,23 +78,20 @@ function BenchmarkingModal({
   const [label, setLabel] = useState(item?.label ?? "");
   const [date, setDate] = useState(item?.date ?? todayStr);
   const [description, setDescription] = useState(item?.description ?? "");
+  const [fileUrl, setFileUrl] = useState(item?.fileUrl ?? "");
   const [status, setStatus] = useState<PublishStatus>(item?.status ?? "draft");
-  const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [removeCover, setRemoveCover] = useState(false);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  const hasExistingFile = Boolean(item?.file);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Judul wajib diisi.");
     if (!date) return setError("Tanggal kegiatan wajib diisi.");
-    const fileError = validateFile(file);
-    if (fileError) return setError(fileError);
-    if (status === "published" && !hasExistingFile && !file) {
-      return setError("Dokumen wajib diunggah sebelum data dapat dipublikasikan.");
-    }
+    const coverError = validateCoverImage(coverFile);
+    if (coverError) return setError(coverError);
 
     setSaving(true);
     setError(null);
@@ -115,41 +102,31 @@ function BenchmarkingModal({
       label: label.trim(),
       date,
       description: description.trim(),
+      fileUrl: fileUrl.trim() || null,
+      status,
     };
 
     try {
-      if (item) {
-        // Dokumen diunggah lebih dulu agar status "published" tidak ditolak.
-        setStep("Memperbarui data...");
-        await lpmBenchmarkingAdminApi.update(item.id, { ...fields, ...(status === "draft" ? { status } : {}) });
-        if (file) {
-          setStep("Mengunggah dokumen ke Google Drive...");
-          await lpmBenchmarkingAdminApi.uploadDocument(item.id, file);
+      setStep(item ? "Memperbarui data..." : "Menyimpan data...");
+      const saved = item
+        ? await lpmBenchmarkingAdminApi.update(item.id, fields)
+        : await lpmBenchmarkingAdminApi.create(fields);
+
+      if (coverFile) {
+        setStep("Mengunggah cover ke Google Drive...");
+        try {
+          await lpmBenchmarkingAdminApi.uploadCover(saved.id, coverFile);
+        } catch (uploadErr) {
+          onSaved(`Data benchmarking tersimpan, tetapi cover gagal diunggah: ${errorMessage(uploadErr)} Silakan unggah ulang.`);
+          onClose();
+          return;
         }
-        if (status === "published" && item.status !== "published") {
-          setStep("Mempublikasikan...");
-          await lpmBenchmarkingAdminApi.update(item.id, { status: "published" });
-        }
-        onSaved("Data benchmarking berhasil diperbarui.");
-      } else {
-        setStep("Menyimpan draft...");
-        const created = await lpmBenchmarkingAdminApi.create({ ...fields, status: "draft" });
-        if (file) {
-          setStep("Mengunggah dokumen ke Google Drive...");
-          await lpmBenchmarkingAdminApi.uploadDocument(created.id, file);
-          if (status === "published") {
-            setStep("Mempublikasikan...");
-            await lpmBenchmarkingAdminApi.update(created.id, { status: "published" });
-          }
-        }
-        onSaved(
-          file
-            ? status === "published"
-              ? "Benchmarking berhasil ditambahkan dan dipublikasikan."
-              : "Benchmarking beserta dokumen berhasil disimpan sebagai draf."
-            : "Draft tersimpan. Unggah dokumen agar dapat dipublikasikan."
-        );
+      } else if (item && removeCover && item.coverUrl) {
+        setStep("Menghapus cover...");
+        await lpmBenchmarkingAdminApi.removeCover(saved.id);
       }
+
+      onSaved(item ? "Data benchmarking berhasil diperbarui." : "Benchmarking berhasil ditambahkan.");
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -230,44 +207,26 @@ function BenchmarkingModal({
             />
           </div>
 
-          <div
-            style={{
-              padding: "14px 16px",
-              background: "#f8fafc",
-              border: "1px dashed var(--admin-line, #cbd5e1)",
-              borderRadius: 8,
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-            }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Dokumen (PDF, DOCX, XLSX — Maks. 20 MB, disimpan di Google Drive)</span>
-
-            {item?.fileName && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, minWidth: 0 }}>
-                <FileTypeBadge type={item.fileType} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={item.fileName}>
-                  {item.fileName}
-                </span>
-                <span style={{ color: "var(--admin-muted)", fontSize: 11 }}>({formatFileSize(item.fileSize)})</span>
-              </div>
-            )}
-
-            <label htmlFor={`${uid}-file`} style={{ fontSize: 12, color: "var(--admin-muted)" }}>
-              {item?.fileName ? "Pilih file baru untuk mengganti dokumen lama:" : "Pilih file dokumen:"}
-            </label>
+          <div className="aa-field">
+            <span>Link File Dokumen (Opsional)</span>
             <input
-              accept={FILE_ACCEPT}
-              id={`${uid}-file`}
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              type="file"
+              id={`${uid}-file-url`}
+              maxLength={500}
+              onChange={(e) => setFileUrl(e.target.value)}
+              placeholder="https://drive.google.com/... atau URL dokumen PDF"
+              type="text"
+              value={fileUrl}
             />
-            {file && (
-              <div style={{ fontSize: 12, color: "#166534" }}>
-                File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
-              </div>
-            )}
           </div>
+
+          <CoverPickerField
+            currentUrl={item?.coverUrl}
+            file={coverFile}
+            label="Unggah Cover (Gambar Sampul)"
+            onFileChange={setCoverFile}
+            onRemoveCurrentChange={setRemoveCover}
+            removeCurrent={removeCover}
+          />
 
           <div className="aa-field">
             <span>Status Publikasi</span>
@@ -281,9 +240,6 @@ function BenchmarkingModal({
                 <span style={{ color: "#166534", fontWeight: 600 }}>Dipublikasikan (tampil di website)</span>
               </label>
             </div>
-            {!hasExistingFile && !file && status === "published" && (
-              <small style={{ color: "#b45309", marginTop: 4 }}>⚠️ Dokumen wajib dilampirkan untuk status Dipublikasikan.</small>
-            )}
           </div>
 
           <div className="aa-modal-actions" style={{ marginTop: 12 }}>
@@ -300,8 +256,8 @@ function BenchmarkingModal({
   );
 }
 
-// ================= Modal Upload / Ganti Dokumen =================
-function UploadDocumentModal({
+// ================= Modal Upload / Ganti Cover =================
+function CoverModal({
   item,
   onClose,
   onDone,
@@ -311,26 +267,20 @@ function UploadDocumentModal({
   onDone: (msg: string) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
-  const [publishAfter, setPublishAfter] = useState(item.status === "draft");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) return setError("Pilih dokumen terlebih dahulu.");
-    const fileError = validateFile(file);
+    if (!file) return setError("Pilih gambar cover terlebih dahulu.");
+    const fileError = validateCoverImage(file);
     if (fileError) return setError(fileError);
 
     setBusy(true);
     setError(null);
     try {
-      await lpmBenchmarkingAdminApi.uploadDocument(item.id, file);
-      if (publishAfter && item.status === "draft") {
-        await lpmBenchmarkingAdminApi.update(item.id, { status: "published" });
-        onDone(`Dokumen "${item.title}" diunggah dan data dipublikasikan.`);
-      } else {
-        onDone(`Dokumen "${item.title}" berhasil diunggah.`);
-      }
+      await lpmBenchmarkingAdminApi.uploadCover(item.id, file);
+      onDone(`Cover "${item.title}" berhasil diunggah.`);
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -339,11 +289,24 @@ function UploadDocumentModal({
     }
   }
 
+  async function removeCover() {
+    setBusy(true);
+    setError(null);
+    try {
+      await lpmBenchmarkingAdminApi.removeCover(item.id);
+      onDone(`Cover "${item.title}" dihapus dari Google Drive.`);
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
   return (
     <div aria-modal="true" className="aa-modal-backdrop" role="dialog">
       <div className="aa-modal" style={{ maxWidth: 520 }}>
         <header className="aa-modal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2 className="aa-modal-title">{item.fileName ? "Ganti Dokumen" : "Unggah Dokumen"}</h2>
+          <h2 className="aa-modal-title">{item.coverUrl ? "Ganti Cover" : "Unggah Cover"}</h2>
           <button className="aa-btn aa-btn-sm" onClick={onClose} style={{ padding: "4px 8px" }} type="button">
             ✕
           </button>
@@ -351,30 +314,23 @@ function UploadDocumentModal({
         <form className="aa-form" onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {error && <p className="aa-error">{error}</p>}
           <div style={{ fontSize: 14, fontWeight: 700 }}>{item.title}</div>
-          {item.fileName && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
-              <FileTypeBadge type={item.fileType} />
-              <strong>{item.fileName}</strong>
-              <span style={{ color: "var(--admin-muted)" }}>({formatFileSize(item.fileSize)})</span>
+          <CoverPickerField currentUrl={item.coverUrl} file={file} label="Pilih gambar cover" onFileChange={setFile} />
+          <div className="aa-modal-actions" style={{ marginTop: 10, justifyContent: "space-between" }}>
+            <div>
+              {item.coverUrl && (
+                <button className="aa-btn aa-btn-danger" disabled={busy} onClick={removeCover} type="button">
+                  Hapus Cover
+                </button>
+              )}
             </div>
-          )}
-          <div className="aa-field">
-            <span>Pilih dokumen (PDF, DOCX, XLSX — Maks. 20 MB)</span>
-            <input accept={FILE_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] || null)} required type="file" />
-          </div>
-          {item.status === "draft" && (
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
-              <input checked={publishAfter} onChange={(e) => setPublishAfter(e.target.checked)} type="checkbox" />
-              <span>Langsung publikasikan setelah dokumen terunggah</span>
-            </label>
-          )}
-          <div className="aa-modal-actions" style={{ marginTop: 10 }}>
-            <button className="aa-btn" disabled={busy} onClick={onClose} type="button">
-              Batal
-            </button>
-            <button className="aa-btn aa-btn-primary" disabled={busy} type="submit">
-              {busy ? "Mengunggah..." : "Unggah Sekarang"}
-            </button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="aa-btn" disabled={busy} onClick={onClose} type="button">
+                Batal
+              </button>
+              <button className="aa-btn aa-btn-primary" disabled={busy} type="submit">
+                {busy ? "Memproses..." : "Unggah Sekarang"}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -455,7 +411,7 @@ export function BenchmarkingAdmin() {
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AdminBenchmarkingItem | null>(null);
-  const [uploading, setUploading] = useState<AdminBenchmarkingItem | null>(null);
+  const [coverItem, setCoverItem] = useState<AdminBenchmarkingItem | null>(null);
   const [deleting, setDeleting] = useState<AdminBenchmarkingItem | null>(null);
 
   useEffect(() => {
@@ -506,11 +462,6 @@ export function BenchmarkingAdmin() {
   }
 
   async function toggleStatus(item: AdminBenchmarkingItem) {
-    if (item.status === "draft" && !item.file) {
-      setNotice(`"${item.title}" belum memiliki dokumen. Unggah dokumen sebelum menerbitkan.`);
-      setUploading(item);
-      return;
-    }
     const next: PublishStatus = item.status === "published" ? "draft" : "published";
     try {
       await lpmBenchmarkingAdminApi.update(item.id, { status: next });
@@ -533,7 +484,7 @@ export function BenchmarkingAdmin() {
   }
 
   const publishedCount = items.filter((i) => i.status === "published").length;
-  const withFileCount = items.filter((i) => i.file).length;
+  const withCoverCount = items.filter((i) => Boolean(i.coverUrl)).length;
 
   return (
     <div className="aa-page" data-module="benchmarking">
@@ -578,9 +529,9 @@ export function BenchmarkingAdmin() {
           </div>
         </div>
         <div className="ul-metric">
-          <div style={{ fontSize: 12, color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>Memiliki Dokumen (halaman ini)</div>
+          <div style={{ fontSize: 12, color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>Memiliki Cover (halaman ini)</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: "var(--admin-blue)", marginTop: 4 }}>
-            {withFileCount} <span style={{ fontSize: 14, color: "var(--admin-muted)", fontWeight: 500 }}>/ {items.length}</span>
+            {withCoverCount} <span style={{ fontSize: 14, color: "var(--admin-muted)", fontWeight: 500 }}>/ {items.length}</span>
           </div>
         </div>
       </section>
@@ -657,10 +608,11 @@ export function BenchmarkingAdmin() {
           <thead>
             <tr>
               <th style={{ width: 50, textAlign: "center" }}>No</th>
-              <th style={{ minWidth: 260 }}>Kegiatan</th>
-              <th style={{ width: 160 }}>Institusi</th>
+              <th style={{ width: 100, textAlign: "center" }}>Cover</th>
+              <th style={{ minWidth: 240 }}>Kegiatan</th>
+              <th style={{ width: 150 }}>Institusi</th>
               <th style={{ width: 120 }}>Tanggal</th>
-              <th style={{ width: 200 }}>Dokumen</th>
+              <th style={{ width: 190 }}>Link File</th>
               <th style={{ width: 130 }}>Status</th>
               <th style={{ width: 150, textAlign: "right" }}>Aksi</th>
             </tr>
@@ -668,13 +620,13 @@ export function BenchmarkingAdmin() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
+                <td colSpan={8} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-muted)" }}>
                   Memuat data benchmarking...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={8}>
                   <div className="aa-empty">
                     <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada data benchmarking.</p>
                     <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
@@ -699,6 +651,23 @@ export function BenchmarkingAdmin() {
                 return (
                   <tr data-record="" key={item.id}>
                     <td data-label="No" style={{ textAlign: "center", color: "var(--admin-muted)", fontWeight: 600 }}>{firstItem + idx}</td>
+                    <td data-label="Cover" style={{ textAlign: "center" }}>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                        {item.coverUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            alt={`Cover ${item.title}`}
+                            src={item.coverUrl}
+                            style={{ width: 50, height: 68, objectFit: "cover", borderRadius: 4, border: "1px solid #e2e8ed" }}
+                          />
+                        ) : (
+                          <span style={{ fontSize: 11, color: "var(--admin-muted)" }}>Belum ada</span>
+                        )}
+                        <button className="aa-btn aa-btn-sm" onClick={() => setCoverItem(item)} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
+                          {item.coverUrl ? "Ganti Cover" : "+ Cover"}
+                        </button>
+                      </div>
+                    </td>
                     <td data-label="Kegiatan">
                       {item.label && (
                         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.04em", color: "var(--admin-blue)" }}>
@@ -728,18 +697,17 @@ export function BenchmarkingAdmin() {
                       <div style={{ fontWeight: 700 }}>{item.year}</div>
                       <small>{formatDateIndo(item.date)}</small>
                     </td>
-                    <td data-label="Dokumen">
-                      {item.file ? (
+                    <td data-label="Link File">
+                      {item.fileUrl ? (
+                        <a href={item.fileUrl} rel="noopener noreferrer" style={{ color: "var(--admin-blue)", fontSize: 12, wordBreak: "break-all" }} target="_blank">
+                          {item.fileUrl}
+                        </a>
+                      ) : item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             <FileTypeBadge type={item.fileType} />
                             <span style={{ fontSize: 11.5, color: "var(--admin-muted)" }}>{formatFileSize(item.fileSize)}</span>
                           </div>
-                          {item.fileName && (
-                            <div style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 180 }} title={item.fileName}>
-                              <code>{item.fileName}</code>
-                            </div>
-                          )}
                           <div style={{ display: "flex", gap: 6 }}>
                             {previewUrl && (
                               <a className="aa-btn aa-btn-sm" href={previewUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }} target="_blank">
@@ -751,22 +719,10 @@ export function BenchmarkingAdmin() {
                                 Unduh
                               </a>
                             )}
-                            <button className="aa-btn aa-btn-sm" onClick={() => setUploading(item)} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
-                              Ganti
-                            </button>
                           </div>
                         </div>
                       ) : (
-                        <div>
-                          <span style={{ display: "inline-block", padding: "2px 6px", borderRadius: 4, background: "#fef3c7", color: "#b45309", fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
-                            Belum Ada File
-                          </span>
-                          <div>
-                            <button className="aa-btn aa-btn-sm aa-btn-primary" onClick={() => setUploading(item)} style={{ padding: "3px 8px", fontSize: 11 }} type="button">
-                              + Unggah File
-                            </button>
-                          </div>
-                        </div>
+                        <span style={{ fontSize: 12, color: "var(--admin-muted)" }}>—</span>
                       )}
                     </td>
                     <td data-label="Status">
@@ -819,7 +775,7 @@ export function BenchmarkingAdmin() {
 
       {creating && <BenchmarkingModal item={null} onClose={() => setCreating(false)} onSaved={handleSaved} />}
       {editing && <BenchmarkingModal item={editing} onClose={() => setEditing(null)} onSaved={handleSaved} />}
-      {uploading && <UploadDocumentModal item={uploading} onClose={() => setUploading(null)} onDone={handleSaved} />}
+      {coverItem && <CoverModal item={coverItem} onClose={() => setCoverItem(null)} onDone={handleSaved} />}
       {deleting && <DeleteConfirmModal item={deleting} onClose={() => setDeleting(null)} onDeleted={handleSaved} />}
     </div>
   );
