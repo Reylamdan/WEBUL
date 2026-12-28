@@ -18,27 +18,41 @@ function NewsDetail({ slug, onClose }: { slug: string; onClose: () => void }) {
     : "";
 
   return (
-    <ContentModal date={meta} eyebrow="BERITA" onClose={onClose} title={data?.title ?? (error ? "Berita tidak tersedia" : "Memuat berita...")}>
+    <ContentModal
+      date={meta}
+      eyebrow="BERITA"
+      onClose={onClose}
+      title={data?.title ?? (error ? "Berita tidak tersedia" : "Memuat berita...")}
+      variant="article"
+    >
       {loading ? (
-        <p aria-live="polite" className="pengumuman-modal-desc">
-          Memuat berita...
-        </p>
+        <div className="mx-auto w-full max-w-3xl py-6">
+          <p aria-live="polite" className="text-sm text-[#5e717d] sm:text-base">
+            Memuat berita...
+          </p>
+        </div>
       ) : error ? (
-        <p className="pengumuman-modal-desc" role="alert">
-          {errorMessage(error)}
-        </p>
+        <div className="mx-auto w-full max-w-3xl py-6">
+          <p className="text-sm text-[#b91c1c] sm:text-base" role="alert">
+            {errorMessage(error)}
+          </p>
+        </div>
       ) : data ? (
-        <>
+        <article className="mx-auto w-full max-w-3xl">
           <NewsCover alt={data.title} className="news-modal-cover" fallback={null} src={data.coverImageUrl} />
-          {data.excerpt && <p className="pengumuman-modal-desc">{data.excerpt}</p>}
+          {data.excerpt && (
+            <p className="mb-6 border-b border-[#edf1f3] pb-5 text-base font-medium leading-relaxed text-[#1e333c] sm:text-[17px]">
+              {data.excerpt}
+            </p>
+          )}
           {data.contentHtml && (
             <div
-              className="pengumuman-modal-detail-box"
+              className="news-modal-article"
               // Isi berita sudah disanitasi oleh backend (sanitize-html) sebelum disimpan.
               dangerouslySetInnerHTML={{ __html: data.contentHtml }}
             />
           )}
-        </>
+        </article>
       ) : null}
     </ContentModal>
   );
