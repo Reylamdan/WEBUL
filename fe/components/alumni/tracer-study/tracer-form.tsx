@@ -112,7 +112,13 @@ function Choice({
   );
 }
 
-export function TracerForm() {
+type TracerFormProps = {
+  inModal?: boolean;
+  onSubmitted?: () => void;
+  onClose?: () => void;
+};
+
+export function TracerForm({ inModal = false, onSubmitted, onClose }: TracerFormProps = {}) {
   const [step, setStep] = useState(0);
   const [alumni, setAlumni] = useState<Alumni>(EMPTY_ALUMNI);
   const [tracer, setTracer] = useState<Tracer>(EMPTY_TRACER);
@@ -198,6 +204,7 @@ export function TracerForm() {
     try {
       await send("form");
       setDone({ channel: "form" });
+      onSubmitted?.();
       root.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch {
       /* pesan sudah ditampilkan lewat sendError */
@@ -217,7 +224,7 @@ export function TracerForm() {
   /* ---------- tampilan sukses ---------- */
   if (done) {
     return (
-      <div className="tf-root" ref={root}>
+      <div className={`tf-root${inModal ? " tf-root-modal" : ""}`} ref={root}>
         <section className="tf-card tf-done" aria-live="polite">
           <div className="tf-done-icon" aria-hidden="true">✓</div>
           <h2>Terima kasih, {alumni.fullName.split(" ")[0]}!</h2>
@@ -226,14 +233,19 @@ export function TracerForm() {
             {done.channel === "basketball" ? " — dan masuk tepat ke ring. 🏀" : "."}
             {" "}Data Anda membantu Universitas LIA meningkatkan kualitas pendidikan dan layanan bagi lulusan.
           </p>
-          <button type="button" className="tf-btn tf-btn-ghost" onClick={reset}>Isi untuk alumni lain</button>
+          <div className="tf-done-actions">
+            <button type="button" className="tf-btn tf-btn-ghost" onClick={reset}>Isi untuk alumni lain</button>
+            {onClose && (
+              <button type="button" className="tf-btn" onClick={onClose}>Tutup</button>
+            )}
+          </div>
         </section>
       </div>
     );
   }
 
   return (
-    <div className="tf-root" ref={root}>
+    <div className={`tf-root${inModal ? " tf-root-modal" : ""}`} ref={root}>
       <ol className="tf-steps" aria-label="Langkah pengisian">
         {STEPS.map((s, i) => (
           <li key={s} className={i === step ? "is-current" : i < step ? "is-done" : ""} aria-current={i === step ? "step" : undefined}>
@@ -410,7 +422,10 @@ export function TracerForm() {
                 onBusyChange={setBallBusy}
                 sizeBytes={JSON.stringify(payload).length}
                 onSend={() => send("basketball")}
-                onScored={() => setDone({ channel: "basketball" })}
+                onScored={() => {
+                  setDone({ channel: "basketball" });
+                  onSubmitted?.();
+                }}
               />
             </div>
           </div>

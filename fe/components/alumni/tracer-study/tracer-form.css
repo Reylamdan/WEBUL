@@ -179,5 +179,82 @@
   .tf-step-name { font-size: 0.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tf-card, .tf-reveal, .tf-done-icon, .bb-file, .bb-net { animation: none !important; }
+  .tf-card, .tf-reveal, .tf-done-icon, .bb-file, .bb-net, .tf-modal-backdrop, .tf-modal-dialog { animation: none !important; }
+}
+
+/* ---------- mode popup modal ---------- */
+.tf-root-modal { width: 100%; padding: 0; margin: 0; }
+.tf-root-modal .tf-card { box-shadow: none; border-color: var(--tf-line); }
+.tf-done-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; }
+
+.tf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgb(15 29 40 / 0.56);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: tf-backdrop-in 0.2s ease both;
+}
+
+.tf-modal-dialog {
+  width: min(920px, 100%);
+  max-height: min(90vh, 880px);
+  display: flex;
+  flex-direction: column;
+  background: var(--pale, #f7f9f8);
+  border: 1px solid var(--line, #dce4e2);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgb(15 29 40 / 0.28);
+  overflow: hidden;
+  animation: tf-in 0.24s ease both;
+}
+
+.tf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--line, #dce4e2);
+  flex: none;
+}
+
+.tf-modal-title-wrap { display: grid; gap: 4px; }
+.tf-modal-title-wrap .tf-chip { width: fit-content; }
+.tf-modal-title-wrap h2 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--ink, #172a35); letter-spacing: -0.01em; }
+
+.tf-modal-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #dce4e2);
+  background: #fff;
+  color: var(--ink, #172a35);
+  font-size: 1.4rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.tf-modal-close:hover { background: var(--pale, #f2f5f3); border-color: var(--blue, #005b8c); }
+.tf-modal-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--blue, #005b8c) 30%, transparent); outline-offset: 2px; }
+
+.tf-modal-body {
+  overflow-y: auto;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+
+@keyframes tf-backdrop-in { from { opacity: 0; } }
+
+@media (max-width: 760px) {
+  .tf-modal-backdrop { padding: 10px; }
+  .tf-modal-dialog { border-radius: 16px; max-height: 94vh; }
+  .tf-modal-header, .tf-modal-body { padding: 14px 16px; }
 }

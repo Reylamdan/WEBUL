@@ -1,5 +1,5 @@
 import { AlumniHero } from "@/components/alumni";
-import { TracerForm } from "@/components/alumni/tracer-study";
+import { TracerStudyView } from "@/components/alumni/tracer-study";
 
 export const metadata = {
   title: "Tracer Study - Universitas LIA",
@@ -15,11 +15,11 @@ export default function TracerStudyPage() {
           { label: "Alumni", href: "/alumni" },
           { label: "Tracer Study" },
         ]}
-        subtitle="Isi data diri dan jawaban tracer study Anda untuk membantu Universitas LIA terus berkembang. Kirim langsung, atau lewat tembakan basketball!"
+        subtitle="Pantau statistik lulusan dan isi kuesioner tracer study untuk membantu Universitas LIA terus meningkatkan kualitas pendidikan dan layanan alumni."
         title="Tracer Study Alumni"
       />
 
-      <TracerForm />
+      <TracerStudyView />
     </main>
   );
 }
