@@ -1,6 +1,8 @@
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
+const drive = require("./googleDriveService");
+const { buildTracerPdfFilename, generateTracerStudyPdf } = require("../utils/tracerStudyPdf");
 
 const RESPONSES = "tracer_study_responses";
 const ALUMNI = "tracer_study_alumni";
@@ -57,6 +59,31 @@ const createSubmission = async ({ alumni, tracer, channel }) => {
       throw new AppError(`NIM ${alumni.nim} sudah mengisi tracer study tahun ${surveyYear}`, 409, "TRACER_ALREADY_SUBMITTED");
     }
     throwDbError("tracer study submit: simpan data diri", alumniError);
+  }
+
+  // Simpan salinan PDF per alumni ke Google Drive (best-effort, tidak menggagalkan submit).
+  try {
+    const pdfBuffer = await generateTracerStudyPdf({
+      surveyYear,
+      alumni,
+      tracer: answers,
+      submittedAt: new Date(),
+    });
+    const parentId = await drive.ensureFolder(`tracer-study-${surveyYear}`);
+    await drive.uploadFile({
+      name: buildTracerPdfFilename(alumni.fullName, alumni.nim),
+      mimeType: "application/pdf",
+      buffer: pdfBuffer,
+      parentId,
+      appProperties: {
+        category: "tracer-study",
+        surveyYear: String(surveyYear),
+        nim: String(alumni.nim),
+        responseId: String(response.id),
+      },
+    });
+  } catch (driveErr) {
+    console.error(`[TRACER STUDY PDF] Gagal menyimpan PDF ke Google Drive (${alumni.nim}): ${driveErr.message}`);
   }
 
   return { surveyYear };
