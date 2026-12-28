@@ -15,7 +15,7 @@ export default function TracerStudyPage() {
           { label: "Alumni", href: "/alumni" },
           { label: "Tracer Study" },
         ]}
-        subtitle="Pantau statistik lulusan dan isi kuesioner tracer study untuk membantu Universitas LIA terus meningkatkan kualitas pendidikan dan layanan alumni."
+        subtitle="Isi kuesioner tracer study alumni untuk membantu Universitas LIA terus meningkatkan kualitas pendidikan dan layanan bagi lulusan."
         title="Tracer Study Alumni"
       />
 

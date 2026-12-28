@@ -172,8 +172,7 @@
 .ts-table tr.is-zero { opacity: 0.45; }
 
 /* ---------- CTA banner isi tracer study ---------- */
-.ts-cta-wrap { width: min(1120px, calc(100% - 32px)); margin: 32px auto 0; }
-.ts-cta-wrap + .ts-root { padding-top: 28px; }
+.ts-cta-wrap { width: min(1120px, calc(100% - 32px)); margin: 32px auto 72px; }
 .ts-cta-card {
   display: flex;
   flex-wrap: wrap;

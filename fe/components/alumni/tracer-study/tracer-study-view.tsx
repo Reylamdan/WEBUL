@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import "./tracer-study.css";
 import { TracerForm } from "./tracer-form";
-import { TracerStudy } from "./tracerstudy";
 
 export function TracerStudyView() {
   const [open, setOpen] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +45,6 @@ export function TracerStudyView() {
         </div>
       </section>
 
-      <TracerStudy key={refreshKey} />
-
       {open && (
         <div
           className="tf-modal-backdrop"
@@ -78,7 +75,6 @@ export function TracerStudyView() {
             <div className="tf-modal-body">
               <TracerForm
                 inModal
-                onSubmitted={() => setRefreshKey((k) => k + 1)}
                 onClose={() => setOpen(false)}
               />
             </div>
