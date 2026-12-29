@@ -5,11 +5,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import {
   createTemporaryAdminPassword,
+  deleteAdminAccount,
   listAdminAccounts,
   setAdminPassword,
+  updateAdminAccount,
   type AdminAccount,
 } from "@/lib/admin-auth";
 import { isStrongPassword } from "@/lib/password-policy";
+import { AccountFormModal, ConfirmModal, pageLabels } from "./account-modals";
 import { PasswordChecklist, PasswordInput } from "./password-fields";
 
 const formatDate = (value: string | null) =>
@@ -31,8 +34,7 @@ function TemporaryPasswordReveal({ account, password, onDone }: { account: Admin
         </header>
         <p className="aa-error" role="alert">
           Password ini hanya ditampilkan SEKALI dan tidak dapat dilihat lagi setelah jendela ini ditutup. Salin
-          sekarang, lalu berikan kepada <strong>{account.name}</strong> lewat saluran yang aman. Seluruh sesi akun
-          tersebut telah dicabut.
+          sekarang, lalu berikan kepada <strong>{account.name}</strong> lewat saluran yang aman.
         </p>
         <p className="aa-page-info">Akun: {account.email}</p>
         <code
@@ -173,6 +175,16 @@ export function AdminAccountsAdmin() {
   const [notice, setNotice] = useState("");
   const [target, setTarget] = useState<AdminAccount | null>(null);
   const [reveal, setReveal] = useState<{ account: AdminAccount; password: string } | null>(null);
+  // null = tertutup, { account: null } = tambah admin baru.
+  const [form, setForm] = useState<{ account: AdminAccount | null } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ type: "status" | "delete"; account: AdminAccount } | null>(null);
+
+  const finish = (message: string) => {
+    setForm(null);
+    setConfirmation(null);
+    setNotice(message);
+    void load();
+  };
 
   const load = useCallback(async () => {
     try {
@@ -204,10 +216,13 @@ export function AdminAccountsAdmin() {
         <div>
           <h1 className="aa-title">Akun & Password Admin</h1>
           <p className="aa-subtitle">
-            Khusus Admin Utama. Tetapkan password baru atau buat password sementara untuk akun admin lain. Password
-            lama tidak dapat dilihat. Setiap perubahan mencabut seluruh sesi akun tersebut.
+            Khusus Admin Utama. Tambah admin baru dan pilih halamannya, edit email, nonaktifkan atau hapus akun, serta
+            atur password. Password lama tidak dapat dilihat.
           </p>
         </div>
+        <button className="aa-btn aa-btn-primary" onClick={() => setForm({ account: null })} type="button">
+          + Tambah Admin
+        </button>
       </header>
 
       {notice ? (
@@ -235,6 +250,7 @@ export function AdminAccountsAdmin() {
                 <th>Nama</th>
                 <th>Email</th>
                 <th>Role</th>
+                <th>Akses halaman</th>
                 <th>Status</th>
                 <th>Login terakhir</th>
                 <th>Password diubah</th>
@@ -242,7 +258,7 @@ export function AdminAccountsAdmin() {
               </tr>
             </thead>
             <tbody>
-              {visibleAccounts?.length === 0 && <tr><td colSpan={7}>Tidak ada akun yang cocok.</td></tr>}
+              {visibleAccounts?.length === 0 && <tr><td colSpan={8}>Tidak ada akun yang cocok.</td></tr>}
               {visibleAccounts?.map((account) => (
                 <tr data-record="" key={account.id}>
                   <td data-label="Nama">
@@ -251,6 +267,9 @@ export function AdminAccountsAdmin() {
                   </td>
                   <td data-label="Email">{account.email}</td>
                   <td data-label="Role">{account.roleLabel}</td>
+                  <td data-label="Akses halaman" style={{ maxWidth: 260 }}>
+                    {account.role === "admin_utama" ? "Semua halaman" : pageLabels(account.pages).join(", ") || "Belum ada"}
+                  </td>
                   <td data-label="Status">
                     <span className={`aa-badge ${account.isActive ? "aa-badge-published" : "aa-badge-draft"}`}>
                       {account.isActive ? "Aktif" : "Nonaktif"}
@@ -263,10 +282,21 @@ export function AdminAccountsAdmin() {
                       <a className="aa-btn aa-btn-secondary aa-btn-sm" href="/admin/pengaturan/password-saya">
                         Ubah password saya
                       </a>
-                    ) : account.canManagePassword ? (
-                      <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setTarget(account)} type="button">
-                        Ubah Password
-                      </button>
+                    ) : account.canManage ? (
+                      <div className="aa-actions">
+                        <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setForm({ account })} type="button">
+                          Edit
+                        </button>
+                        <button className="aa-btn aa-btn-secondary aa-btn-sm" onClick={() => setTarget(account)} type="button">
+                          Password
+                        </button>
+                        <button className="aa-btn aa-btn-secondary aa-btn-sm" onClick={() => setConfirmation({ type: "status", account })} type="button">
+                          {account.isActive ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                        <button className="aa-btn aa-btn-danger aa-btn-sm" onClick={() => setConfirmation({ type: "delete", account })} type="button">
+                          Hapus
+                        </button>
+                      </div>
                     ) : (
                       <span className="aa-page-info" title="Akun dengan hak sederajat tidak dapat diubah oleh admin lain">
                         Tidak diizinkan
@@ -295,6 +325,54 @@ export function AdminAccountsAdmin() {
             setTarget(null);
             void load();
           }}
+        />
+      ) : null}
+
+      {form ? (
+        <AccountFormModal
+          account={form.account}
+          messageOf={messageOf}
+          onClose={() => setForm(null)}
+          onCreated={(account, temporaryPassword) => {
+            if (temporaryPassword) setReveal({ account, password: temporaryPassword });
+            finish(`Admin ${account.name} berhasil ditambahkan.`);
+          }}
+          onUpdated={finish}
+        />
+      ) : null}
+
+      {confirmation?.type === "status" ? (
+        <ConfirmModal
+          confirmLabel={confirmation.account.isActive ? "Nonaktifkan" : "Aktifkan"}
+          danger={confirmation.account.isActive}
+          description={
+            confirmation.account.isActive
+              ? `${confirmation.account.name} langsung keluar dari semua perangkat dan tidak bisa login sampai diaktifkan lagi.`
+              : `${confirmation.account.name} dapat login kembali.`
+          }
+          messageOf={messageOf}
+          onClose={() => setConfirmation(null)}
+          onConfirm={async () => {
+            const { account } = confirmation;
+            await updateAdminAccount(account.id, { isActive: !account.isActive });
+            finish(`Akun ${account.name} ${account.isActive ? "dinonaktifkan" : "diaktifkan"}.`);
+          }}
+          title={`${confirmation.account.isActive ? "Nonaktifkan" : "Aktifkan"} akun`}
+        />
+      ) : null}
+
+      {confirmation?.type === "delete" ? (
+        <ConfirmModal
+          confirmLabel="Hapus Permanen"
+          danger
+          description={`Akun ${confirmation.account.name} (${confirmation.account.email}) akan dihapus permanen dan tidak bisa dikembalikan.`}
+          messageOf={messageOf}
+          onClose={() => setConfirmation(null)}
+          onConfirm={async () => {
+            await deleteAdminAccount(confirmation.account.id);
+            finish(`Akun ${confirmation.account.name} dihapus.`);
+          }}
+          title="Hapus akun admin"
         />
       ) : null}
 

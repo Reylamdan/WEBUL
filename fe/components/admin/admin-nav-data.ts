@@ -198,6 +198,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: "tracer",
         section: "Alumni",
       },
+      {
+        id: "data-alumni",
+        label: "Data Alumni",
+        href: "/admin/alumni/data-alumni",
+        icon: "tracer",
+        section: "Alumni",
+      },
     ],
   },
   {

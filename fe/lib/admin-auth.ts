@@ -23,6 +23,8 @@ type AdminIdentity = {
   roleLabel: string;
   /** Modul yang boleh dikelola role ini. Dipakai menyaring menu & halaman. */
   modules: AdminModule[];
+  /** Halaman yang boleh dibuka (sama dengan `id` menu di admin-nav-data.ts). */
+  pages: string[];
 };
 
 export type AdminProfile = AdminIdentity & {
@@ -77,7 +79,9 @@ function isAdminIdentity(value: unknown): value is AdminIdentity {
     typeof value.role === "string" &&
     typeof value.roleLabel === "string" &&
     Array.isArray(value.modules) &&
-    value.modules.every((item) => typeof item === "string")
+    value.modules.every((item) => typeof item === "string") &&
+    Array.isArray(value.pages) &&
+    value.pages.every((item) => typeof item === "string")
   );
 }
 
@@ -213,11 +217,38 @@ export type AdminAccount = {
   passwordChangedAt: string | null;
   isSelf: boolean;
   canManagePassword: boolean;
+  canManage: boolean;
+  pages: string[];
 };
 
 export async function listAdminAccounts(): Promise<AdminAccount[]> {
   const data = await adminAuthRequest<{ accounts: AdminAccount[] }>("/admin/admin-accounts");
   return data.accounts;
+}
+
+/** Tanpa newPassword, backend membuat password sementara dan mengembalikannya sekali. */
+export async function createAdminAccount(input: {
+  name: string;
+  email: string;
+  pages: string[];
+  newPassword?: string;
+  confirmPassword?: string;
+}): Promise<{ account: AdminAccount; temporaryPassword?: string }> {
+  return adminAuthRequest("/admin/admin-accounts", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function updateAdminAccount(
+  id: string,
+  changes: { name?: string; email?: string; pages?: string[]; isActive?: boolean },
+): Promise<void> {
+  await adminAuthRequest(`/admin/admin-accounts/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+
+export async function deleteAdminAccount(id: string): Promise<void> {
+  await adminAuthRequest(`/admin/admin-accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 export async function setAdminPassword(

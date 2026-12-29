@@ -1,57 +1,47 @@
-import type { AdminModule, AdminProfile } from "./admin-auth";
+import type { AdminProfile } from "./admin-auth";
 import { ADMIN_NAV_GROUPS } from "@/components/admin/admin-nav-data";
 
 /** Role dengan akses penuh. Harus sama dengan MASTER_ROLE di backend. */
 export const MASTER_ROLE = "admin_utama";
 
-type AccessSubject = Pick<AdminProfile, "role" | "modules">;
+type AccessSubject = Pick<AdminProfile, "role" | "pages">;
 
-/**
- * Awalan URL -> modul. Ini cuma untuk kenyamanan tampilan (menyaring menu & mengalihkan halaman).
- * Penegak akses sebenarnya tetap backend: API menolak dengan 403 bila role tidak berhak.
- */
-const PATH_MODULES: ReadonlyArray<readonly [string, AdminModule]> = [
-  ["/admin/beranda", "beranda"],
-  ["/admin/profil", "profil"],
-  ["/admin/akademik", "akademik"],
-  ["/admin/pmb", "pmb"],
-  ["/admin/kehidupan-kampus", "kehidupan_kampus"],
-  ["/admin/alumni", "alumni"],
-  ["/admin/lpm", "lpm"],
-  ["/admin/asisten-ai", "asisten_ai"],
-  ["/admin/laporan-tahunan-rektor", "laporan_rektor"],
-  // Pengaturan akun/password: hanya admin utama (modul ini tidak pernah diberikan ke role lain).
-  ["/admin/pengaturan", "pengaturan"],
-];
+// Ini cuma untuk kenyamanan tampilan (menyaring menu & mengalihkan halaman).
+// Penegak akses sebenarnya tetap backend: API menolak dengan 403 bila halaman tidak diberikan.
 
 export function isMasterAdmin(admin: AccessSubject): boolean {
   return admin.role === MASTER_ROLE;
 }
 
-export function canAccessModule(admin: AccessSubject, module: AdminModule): boolean {
-  return isMasterAdmin(admin) || admin.modules.includes(module);
-}
-
-export function moduleForPath(pathname: string): AdminModule | null {
-  for (const [prefix, module] of PATH_MODULES) {
-    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return module;
+/** Menu pemilik sebuah URL: href terpanjang yang cocok (mis. /admin/profil/akreditasi bukan "Halaman Profil"). */
+export function pageForPath(pathname: string): string | null {
+  // Alamat lama yang menampilkan halaman UKM.
+  const route = pathname.replace(/^\/admin\/kehidupan-kampus\/kegiatan-mahasiswa/, "/admin/kehidupan-kampus/ukm");
+  let best: { id: string; href: string } | null = null;
+  for (const item of ADMIN_NAV_GROUPS.flatMap((group) => group.items)) {
+    const matches = route === item.href || route.startsWith(`${item.href}/`);
+    if (matches && (!best || item.href.length > best.href.length)) best = item;
   }
-  return null;
+  return best?.id ?? null;
 }
 
-/** Path di luar peta modul (mis. /admin) hanya untuk admin utama; yang lain diarahkan ke halaman awalnya. */
+/** Path di luar daftar menu (mis. /admin) hanya untuk admin utama; yang lain diarahkan ke halaman awalnya. */
 export function canAccessPath(admin: AccessSubject, pathname: string): boolean {
   if (isMasterAdmin(admin)) return true;
-  const module = moduleForPath(pathname);
-  return module !== null && admin.modules.includes(module);
+  const page = pageForPath(pathname);
+  return page !== null && admin.pages.includes(page);
 }
 
-/** Grup menu sidebar yang boleh dilihat admin ini. */
+/** Grup menu sidebar yang boleh dilihat admin ini, hanya berisi halaman yang diberikan. */
 export function getAllowedNavGroups(admin: AccessSubject) {
-  return ADMIN_NAV_GROUPS.filter((group) => canAccessModule(admin, group.module));
+  if (isMasterAdmin(admin)) return ADMIN_NAV_GROUPS;
+  return ADMIN_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => admin.pages.includes(item.id)),
+  })).filter((group) => group.items.length > 0);
 }
 
-/** Halaman pertama setelah login: menu pertama yang boleh diakses role tersebut. */
+/** Halaman pertama setelah login: menu pertama yang boleh diakses akun tersebut. */
 export function getHomePath(admin: AccessSubject): string {
   const first = getAllowedNavGroups(admin)[0]?.items[0];
   return first ? first.href : "/admin/login";

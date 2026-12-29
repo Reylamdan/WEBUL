@@ -20,8 +20,8 @@ export function PasswordInput({
   const id = useId();
   const [show, setShow] = useState(false);
   return (
-    <div>
-      <label htmlFor={id}>
+    <div className="aa-field">
+      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
         {label} <span className="aa-required">*</span>
       </label>
       <div style={{ display: "flex", gap: 8 }}>
@@ -32,7 +32,7 @@ export function PasswordInput({
           onChange={(event) => onChange(event.target.value)}
           required
           spellCheck={false}
-          style={{ flex: 1 }}
+          style={{ flex: 1, minWidth: 0 }}
           type={show ? "text" : "password"}
           value={value}
         />
