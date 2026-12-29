@@ -22,7 +22,7 @@ const {
   deleteFee,
 } = require("../controllers/adminRplController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   idParamSchema,
@@ -40,7 +40,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin, requireModule("pmb"));
+router.use(requireAdmin, requirePage("rpl"));
 
 // Settings
 router.get("/settings", getSettings);

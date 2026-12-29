@@ -7,7 +7,7 @@ const {
   deleteEvent,
 } = require("../controllers/adminAcademicCalendarController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   eventIdParamsSchema,
@@ -19,7 +19,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint admin kalender akademik wajib login
-router.use(requireAdmin, requireModule("akademik"));
+router.use(requireAdmin, requirePage("kalender-akademik"));
 
 router.get("/", validate(listEventsQuerySchema, "query"), listEvents);
 router.get("/:id", validate(eventIdParamsSchema, "params"), getEvent);

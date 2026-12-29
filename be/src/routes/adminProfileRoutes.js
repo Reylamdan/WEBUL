@@ -13,7 +13,7 @@ const {
   deleteCard,
 } = require("../controllers/adminProfileController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
@@ -28,7 +28,7 @@ const {
 const router = express.Router();
 
 // Semua rute admin profil wajib login admin
-router.use(requireAdmin, requireModule("profil"));
+router.use(requireAdmin, requirePage("profil-halaman"));
 
 // Konten halaman profil
 router.get("/content", getProfileContent);

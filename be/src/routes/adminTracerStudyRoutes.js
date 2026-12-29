@@ -8,7 +8,7 @@ const {
   deleteSubmission,
 } = require("../controllers/adminTracerStudyController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   submissionIdParamsSchema,
@@ -21,7 +21,7 @@ const router = express.Router();
 
 // SEMUA endpoint di router ini khusus admin yang sudah login (dipasang di level router).
 // Modul "alumni" dimiliki Admin Utama dan admin yang mengurus Tracer Study.
-router.use(requireAdmin, requireModule("alumni"));
+router.use(requireAdmin, requirePage("tracer-study"));
 
 // Tidak ada endpoint tambah/ubah/import: data hanya masuk dari form alumni di halaman user.
 router.get("/filters", listFilters);

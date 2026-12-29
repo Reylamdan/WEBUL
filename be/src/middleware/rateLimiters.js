@@ -111,6 +111,21 @@ const adminPasswordLimiter = rateLimit({
   },
 });
 
+// Pembatas tambah/ubah/hapus akun admin (per admin utama), terpisah dari kuota password.
+const adminAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  keyGenerator: (req) => `acctadmin:${req.admin.id}`,
+  validate: { keyGeneratorIpFallback: false },
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Terlalu banyak perubahan akun, coba lagi beberapa saat lagi",
+    code: "TOO_MANY_ACCOUNT_REQUESTS",
+  },
+});
+
 // Ganti password sendiri: percobaan GAGAL (password lama salah) dibatasi agar sesi curian tidak bisa menebak.
 const passwordFailureLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -192,6 +207,7 @@ module.exports = {
   loginLimiter,
   loginAccountLimiter,
   adminPasswordLimiter,
+  adminAccountLimiter,
   passwordFailureLimiter,
   coverUploadLimiter,
   documentUploadLimiter,

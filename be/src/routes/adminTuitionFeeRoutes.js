@@ -9,7 +9,7 @@ const {
   deleteWave,
 } = require("../controllers/adminTuitionFeeController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const {
   waveIdParamsSchema,
@@ -21,7 +21,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin, requireModule("pmb"));
+router.use(requireAdmin, requirePage("biaya-kuliah"));
 
 // Pengaturan teks header, heading & daftar prodi
 router.get("/settings", getSettings);

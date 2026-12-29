@@ -1,6 +1,6 @@
 const express = require("express");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
@@ -25,7 +25,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin, requireModule("laporan_rektor"));
+router.use(requireAdmin, requirePage("laporan-tahunan-rektor"));
 
 // Settings
 router.get("/settings", getSettings);

@@ -332,6 +332,89 @@ const test = async (name, fn) => {
     assert.equal(last.status, 429);
   });
 
+  console.log("6b. Kelola akun admin (tambah, edit, nonaktifkan, hapus, pilih halaman)");
+  const BASE = "/api/admin/admin-accounts";
+  const boss = client();
+  db.admins.find((a) => a.id === U).password_hash = hash;
+  assert.equal((await boss.login("utama1@example.com")).status, 200);
+  let newId = null;
+  const NEW_PW = "Kuat-Sekali#2026z";
+
+  await test("tambah admin dengan pilihan halaman; akses hanya halaman itu", async () => {
+    const r = await boss.call("POST", BASE, { body: { name: "Staf Baru", email: "Baru@Example.com", pages: ["beranda", "profil-halaman"], newPassword: NEW_PW, confirmPassword: NEW_PW } });
+    assert.equal(r.status, 201, r.text);
+    assert.equal(r.json.data.account.email, "baru@example.com");
+    assert.equal(r.json.data.temporaryPassword, undefined);
+    assert.ok(!/password_hash|\$2[aby]\$/.test(r.text));
+    newId = r.json.data.account.id;
+    const c = client(); const login = await c.login("baru@example.com", NEW_PW);
+    assert.deepEqual(login.json.data.admin.pages, ["beranda", "profil-halaman"]);
+    assert.deepEqual(login.json.data.admin.modules, ["beranda", "profil"]);
+    assert.notEqual((await c.call("GET", "/api/admin/profile")).status, 403);
+    for (const url of ["/api/admin/facilities", "/api/admin/organization-units", "/api/admin/cms/pages", BASE]) {
+      assert.equal((await c.call("GET", url)).status, 403, url);
+    }
+  });
+  await test("tanpa password -> password sementara sekali tampil; email ganda, tanpa halaman, halaman liar ditolak", async () => {
+    const ok = await boss.call("POST", BASE, { body: { name: "Staf Dua", email: "dua@example.com", pages: ["ukm"] } });
+    assert.equal(ok.status, 201, ok.text);
+    assert.equal((await client().login("dua@example.com", ok.json.data.temporaryPassword)).status, 200);
+    const dup = await boss.call("POST", BASE, { body: { name: "Kembar", email: "dua@example.com", pages: ["ukm"] } });
+    assert.equal(dup.json.code, "EMAIL_TAKEN");
+    for (const extra of [{ pages: [] }, { pages: ["akun-admin"] }, { pages: ["ukm"], role: "admin_utama" }]) {
+      const r = await boss.call("POST", BASE, { body: { name: "Coba", email: "coba@example.com", ...extra } });
+      assert.equal(r.status, 400, JSON.stringify(extra));
+    }
+  });
+  await test("ubah halaman berlaku seketika tanpa login ulang", async () => {
+    const c = client(); await c.login("baru@example.com", NEW_PW);
+    assert.equal((await boss.call("PATCH", `${BASE}/${newId}`, { body: { pages: ["fasilitas"] } })).status, 200);
+    assert.deepEqual((await c.call("GET", "/api/auth/me")).json.data.admin.pages, ["fasilitas"]);
+    assert.equal((await c.call("GET", "/api/admin/profile")).status, 403);
+  });
+  await test("halaman & menu website bisa diberikan per halaman", async () => {
+    await boss.call("PATCH", `${BASE}/${newId}`, { body: { pages: ["footer-website"] } });
+    const c = client(); await c.login("baru@example.com", NEW_PW);
+    assert.notEqual((await c.call("GET", "/api/admin/cms/footer")).status, 403);
+    assert.equal((await c.call("GET", "/api/admin/cms/pages")).status, 403);
+    assert.equal((await c.call("GET", "/api/admin/cms/menu")).status, 403);
+  });
+  await test("edit email: sesi dicabut, login pakai email baru; email milik akun lain ditolak", async () => {
+    const c = client(); await c.login("baru@example.com", NEW_PW);
+    assert.equal((await boss.call("PATCH", `${BASE}/${newId}`, { body: { email: "dua@example.com" } })).json.code, "EMAIL_TAKEN");
+    assert.equal((await boss.call("PATCH", `${BASE}/${newId}`, { body: { email: "ganti@example.com" } })).status, 200);
+    assert.equal((await c.call("GET", "/api/auth/me")).status, 401);
+    assert.equal((await client().login("baru@example.com", NEW_PW)).status, 401);
+    assert.equal((await client().login("ganti@example.com", NEW_PW)).status, 200);
+  });
+  await test("nonaktifkan lalu aktifkan lagi: sesi lama tetap mati", async () => {
+    const c = client(); await c.login("ganti@example.com", NEW_PW);
+    assert.equal((await boss.call("PATCH", `${BASE}/${newId}`, { body: { isActive: false } })).status, 200);
+    assert.equal((await c.call("GET", "/api/auth/me")).status, 401);
+    assert.equal((await client().login("ganti@example.com", NEW_PW)).status, 401);
+    assert.equal((await boss.call("PATCH", `${BASE}/${newId}`, { body: { isActive: true } })).status, 200);
+    assert.equal((await c.call("GET", "/api/auth/me")).status, 401);
+    assert.equal((await client().login("ganti@example.com", NEW_PW)).status, 200);
+  });
+  await test("akun sendiri & sesama admin utama tidak bisa diubah/dihapus; admin biasa 403; tanpa CSRF 403", async () => {
+    for (const id of [U, U2]) {
+      assert.equal((await boss.call("PATCH", `${BASE}/${id}`, { body: { isActive: false } })).status, 403);
+      assert.equal((await boss.call("DELETE", `${BASE}/${id}`)).status, 403);
+    }
+    assert.equal((await boss.call("DELETE", `${BASE}/${newId}`, { csrf: false })).status, 403);
+    const c = client(); await c.login("ganti@example.com", NEW_PW);
+    assert.equal((await c.call("POST", BASE, { body: { name: "Xx", email: "x@example.com", pages: ["ukm"] } })).status, 403);
+    assert.equal((await c.call("DELETE", `${BASE}/${P}`)).status, 403);
+  });
+  await test("hapus admin: akun hilang dan tidak bisa login; data terkait -> 409", async () => {
+    sb.faults.push({ table: "admins", op: "delete", error: { code: "23503", message: "fk" } });
+    assert.equal((await boss.call("DELETE", `${BASE}/${newId}`)).json.code, "ADMIN_HAS_DATA");
+    assert.equal((await boss.call("DELETE", `${BASE}/${newId}`)).status, 200);
+    assert.ok(!db.admins.some((a) => a.id === newId));
+    assert.equal((await client().login("ganti@example.com", NEW_PW)).status, 401);
+    assert.equal((await boss.call("DELETE", `${BASE}/${newId}`)).status, 404);
+  });
+
   console.log("7. Rate limit login, konfigurasi");
   await test("login gagal beruntun dibatasi per akun (429)", async () => {
     const c = client(); let last;

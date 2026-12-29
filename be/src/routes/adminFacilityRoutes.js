@@ -13,7 +13,7 @@ const {
   deleteFacilityImage,
 } = require("../controllers/adminFacilityController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
@@ -27,7 +27,7 @@ const {
 
 const router = express.Router();
 
-router.use(requireAdmin, requireModule("profil"));
+router.use(requireAdmin, requirePage("fasilitas"));
 
 // Pengaturan header halaman fasilitas
 router.get("/settings", getFacilitySettings);

@@ -57,6 +57,7 @@ const publicAssistantRoutes = require("./publicAssistantRoutes");
 const publicSearchRoutes = require("./publicSearchRoutes");
 const publicTracerStudyRoutes = require("./publicTracerStudyRoutes");
 const adminTracerStudyRoutes = require("./adminTracerStudyRoutes");
+const adminAlumniRecordRoutes = require("./adminAlumniRecordRoutes");
 const googleOAuthRoutes = require("./googleOAuthRoutes");
 const adminVideoRoutes = require("./adminVideoRoutes");
 const publicVideoRoutes = require("./publicVideoRoutes");
@@ -185,6 +186,9 @@ router.use("/tracer-study", publicTracerStudyRoutes);
 
 // Tracer Study khusus admin (data responden, import)
 router.use("/admin/tracer-study", adminTracerStudyRoutes);
+
+// Data alumni: unggah PDF ke Google Drive (khusus admin)
+router.use("/admin/alumni-records", adminAlumniRecordRoutes);
 
 // CMS: halaman kustom buatan admin utama + menu dinamis.
 // Admin (khusus admin_utama): /api/admin/cms/pages, /api/admin/cms/menu

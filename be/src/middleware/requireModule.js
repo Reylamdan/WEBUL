@@ -1,26 +1,25 @@
 const supabase = require("../config/supabase");
 const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
-const { MODULES, isMasterRole, hasModuleAccess } = require("../config/adminRoles");
+const { ASSIGNABLE_PAGES, isMasterRole } = require("../config/adminRoles");
 
-const forbidden = (message = "Anda tidak memiliki akses ke modul ini") =>
+const forbidden = (message = "Anda tidak memiliki akses ke halaman ini") =>
   new AppError(message, 403, "FORBIDDEN");
 
-// Dipasang SETELAH requireAdmin (butuh req.admin.role):
-//   router.use(requireAdmin, requireModule("profil"));
-// Admin utama selalu lolos. Role lain hanya lolos bila modul tercantum di config/adminRoles.js.
-const requireModule = (moduleName) => {
-  if (!Object.values(MODULES).includes(moduleName)) {
-    // Salah ketik nama modul harus ketahuan saat server start, bukan diam-diam membuka/menutup akses.
-    throw new Error(`requireModule: modul tidak dikenal "${moduleName}"`);
+// req.admin.pages diisi requireAdmin dari database pada SETIAP request.
+const canOpen = (admin, pages) =>
+  Boolean(admin) && (isMasterRole(admin.role) || pages.some((page) => admin.pages?.includes(page)));
+
+// Dipasang SETELAH requireAdmin:
+//   router.use(requireAdmin, requirePage("akreditasi"));
+// Admin utama selalu lolos. Role lain lolos bila memiliki SALAH SATU halaman yang disebut.
+const requirePage = (...pages) => {
+  if (!pages.length || pages.some((page) => !ASSIGNABLE_PAGES.includes(page))) {
+    // Salah ketik nama halaman harus ketahuan saat server start, bukan diam-diam membuka/menutup akses.
+    throw new Error(`requirePage: halaman tidak dikenal "${pages.join(", ")}"`);
   }
 
-  return (req, res, next) => {
-    if (!req.admin || !hasModuleAccess(req.admin.role, moduleName)) {
-      return next(forbidden());
-    }
-    return next();
-  };
+  return (req, res, next) => (canOpen(req.admin, pages) ? next() : next(forbidden()));
 };
 
 // Hanya admin utama (pengaturan tingkat sistem, mis. koneksi Google Drive).
@@ -31,19 +30,19 @@ const requireMaster = (req, res, next) => {
   return next();
 };
 
-// Video dipakai lintas modul. Hak aksesnya mengikuti modul pemilik konten induknya.
-const VIDEO_OWNER_MODULES = Object.freeze({
-  news: MODULES.KEHIDUPAN_KAMPUS,
-  announcements: MODULES.KEHIDUPAN_KAMPUS,
-  "homepage-videos": MODULES.BERANDA,
+// Video dipakai lintas halaman. Hak aksesnya mengikuti halaman pemilik konten induknya.
+const VIDEO_OWNER_PAGES = Object.freeze({
+  news: "berita-terkini",
+  announcements: "pengumuman",
+  "homepage-videos": "beranda",
 });
 
-// Untuk rute /:module/:recordId (modul ada di URL).
+// Untuk rute /:module/:recordId (jenis konten ada di URL).
 const requireVideoModuleAccess = (req, res, next) => {
   if (req.admin && isMasterRole(req.admin.role)) return next();
 
-  const owner = VIDEO_OWNER_MODULES[String(req.params.module || "").trim().toLowerCase()];
-  if (!owner || !req.admin || !hasModuleAccess(req.admin.role, owner)) {
+  const owner = VIDEO_OWNER_PAGES[String(req.params.module || "").trim().toLowerCase()];
+  if (!owner || !canOpen(req.admin, [owner])) {
     return next(forbidden());
   }
   return next();
@@ -65,15 +64,15 @@ const requireVideoIdAccess = async (req, res, next) => {
   // Video tidak ada: biarkan controller menjawab 404 yang sama untuk semua role.
   if (!data) return next();
 
-  const owner = VIDEO_OWNER_MODULES[data.owner_module];
-  if (!owner || !req.admin || !hasModuleAccess(req.admin.role, owner)) {
+  const owner = VIDEO_OWNER_PAGES[data.owner_module];
+  if (!owner || !canOpen(req.admin, [owner])) {
     return next(forbidden());
   }
   return next();
 };
 
 module.exports = {
-  requireModule,
+  requirePage,
   requireMaster,
   requireVideoModuleAccess,
   requireVideoIdAccess,

@@ -9,7 +9,7 @@ const {
 } = require("../controllers/adminOrganizationUnitController");
 const { loadUnitForImage, putImage, deleteImage } = require("../controllers/adminOrganizationUnitImageController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
 const { coverUploadLimiter } = require("../middleware/rateLimiters");
@@ -23,7 +23,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint admin struktur organisasi wajib login
-router.use(requireAdmin, requireModule("profil"));
+router.use(requireAdmin, requirePage("struktur-organisasi"));
 
 // "/categories" harus didaftarkan SEBELUM "/:id".
 router.get("/categories", listCategories);

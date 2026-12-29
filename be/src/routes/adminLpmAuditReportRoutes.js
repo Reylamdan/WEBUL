@@ -1,7 +1,7 @@
 const express = require("express");
 const handlers = require("../controllers/adminLpmAuditReportController");
 const requireAdmin = require("../middleware/requireAdmin");
-const { requireModule } = require("../middleware/requireModule");
+const { requirePage } = require("../middleware/requireModule");
 const validate = require("../middleware/validate");
 const { uploadDocument } = require("../middleware/uploadLpmArchive");
 const uploadCoverImage = require("../middleware/uploadCoverImage");
@@ -16,7 +16,7 @@ const {
 const router = express.Router();
 
 // Semua endpoint khusus admin yang sudah login.
-router.use(requireAdmin, requireModule("lpm"));
+router.use(requireAdmin, requirePage("laporan-audit-mutu"));
 
 router.get("/", validate(adminListQuerySchema, "query"), handlers.list);
 router.get("/:id", validate(idParamsSchema, "params"), handlers.get);

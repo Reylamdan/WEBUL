@@ -4,6 +4,7 @@ const AppError = require("../utils/AppError");
 const { throwDbError } = require("../utils/dbError");
 const { verifyAdminToken } = require("../utils/token");
 const { getSessionToken, clearSessionCookie } = require("../utils/cookies");
+const { getAdminPages } = require("../config/adminRoles");
 const { csrfTokenFor, safeEqual, getSessionById } = require("../services/adminSessionService");
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -89,7 +90,7 @@ const requireAdmin = async (req, res, next) => {
 
   const { data: admin, error } = await supabase
     .from("admins")
-    .select("id, name, email, role, is_active, last_login_at, created_at, session_version")
+    .select("id, name, email, role, is_active, last_login_at, created_at, session_version, page_access")
     .eq("id", payload.sub)
     .maybeSingle();
 
@@ -111,6 +112,7 @@ const requireAdmin = async (req, res, next) => {
     name: admin.name,
     email: admin.email,
     role: admin.role,
+    pages: getAdminPages(admin),
     lastLoginAt: admin.last_login_at,
     createdAt: admin.created_at,
   };

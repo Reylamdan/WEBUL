@@ -5,14 +5,15 @@ const { throwDbError } = require("../utils/dbError");
 const { hashPassword, comparePassword } = require("../utils/password");
 const { setSessionCookie, clearSessionCookie } = require("../utils/cookies");
 const { createSession, revokeSession } = require("../services/adminSessionService");
-const { getRoleModules, getRoleLabel } = require("../config/adminRoles");
+const { getAdminPages, modulesForPages, getRoleLabel } = require("../config/adminRoles");
 
 // Bentuk data admin untuk FE: role + modul yang boleh diakses (dipakai FE untuk menyaring menu sidebar).
 // Penyaringan di FE hanya kenyamanan tampilan; penegak aksesnya tetap middleware di backend.
-const accessInfo = (role) => ({
+const accessInfo = ({ role, pages }) => ({
   role,
   roleLabel: getRoleLabel(role),
-  modules: getRoleModules(role),
+  modules: modulesForPages(pages),
+  pages,
 });
 
 // Hash palsu untuk menyamakan waktu respons ketika email tidak terdaftar,
@@ -28,7 +29,7 @@ const login = async (req, res) => {
 
   const { data: admin, error } = await supabase
     .from("admins")
-    .select("id, name, email, role, password_hash, is_active, session_version")
+    .select("id, name, email, role, password_hash, is_active, session_version, page_access")
     .eq("email", email)
     .maybeSingle();
 
@@ -63,7 +64,7 @@ const login = async (req, res) => {
     data: {
       expiresAt: session.expiresAt,
       csrfToken: session.csrfToken,
-      admin: { id: admin.id, name: admin.name, email: admin.email, ...accessInfo(admin.role) },
+      admin: { id: admin.id, name: admin.name, email: admin.email, ...accessInfo({ role: admin.role, pages: getAdminPages(admin) }) },
     },
   });
 };
@@ -73,7 +74,7 @@ const me = async (req, res) => {
   noStore(res);
   return res.json({
     success: true,
-    data: { csrfToken: req.session.csrfToken, admin: { ...req.admin, ...accessInfo(req.admin.role) } },
+    data: { csrfToken: req.session.csrfToken, admin: { ...req.admin, ...accessInfo(req.admin) } },
   });
 };
 

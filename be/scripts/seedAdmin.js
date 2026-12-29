@@ -4,9 +4,9 @@
 
 require("../src/config/env"); // memuat .env dan memvalidasi variabel wajib
 const supabase = require("../src/config/supabase");
-const { createAdminSchema } = require("../src/validators/authValidator");
+const { createAdminSchema, SEED_ROLE_KEYS } = require("../src/validators/authValidator");
 const { hashPassword } = require("../src/utils/password");
-const { ROLES, ROLE_KEYS } = require("../src/config/adminRoles");
+const { ROLES } = require("../src/config/adminRoles");
 
 const readAllStdin = () =>
   new Promise((resolve) => {
@@ -89,9 +89,9 @@ const main = async () => {
   const confirmation = await prompt.askHidden("Ulangi password    : ");
 
   console.log("\nRole yang tersedia:");
-  ROLE_KEYS.forEach((key, index) => console.log(` ${index + 1}. ${key}  (${ROLES[key].label})`));
+  SEED_ROLE_KEYS.forEach((key, index) => console.log(` ${index + 1}. ${key}  (${ROLES[key].label})`));
   const roleInput = (await prompt.ask("Role (nomor atau nama): ")).trim();
-  const role = ROLE_KEYS[Number(roleInput) - 1] || roleInput;
+  const role = SEED_ROLE_KEYS[Number(roleInput) - 1] || roleInput;
 
   if (password !== confirmation) {
     fail("Password dan konfirmasi tidak sama.");

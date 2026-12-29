@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const { ROLE_KEYS } = require("../config/adminRoles");
+const { ROLE_KEYS, CUSTOM_ROLE, ASSIGNABLE_PAGES } = require("../config/adminRoles");
 const { MAX_PASSWORD_BYTES, isWithinBcryptLimit } = require("../utils/password");
 const { checkPasswordStrength } = require("../utils/passwordPolicy");
 
@@ -21,6 +21,9 @@ const loginSchema = z.object({
     .refine(isWithinBcryptLimit, `Password maksimal ${MAX_PASSWORD_BYTES} byte`),
 });
 
+// admin_custom dibuat lewat panel (butuh daftar halaman), bukan lewat script seed.
+const SEED_ROLE_KEYS = ROLE_KEYS.filter((key) => key !== CUSTOM_ROLE);
+
 // Untuk MEMBUAT admin (dipakai script seed): aturan kekuatan password diterapkan di sini.
 const createAdminSchema = z.object({
   name: z
@@ -34,7 +37,7 @@ const createAdminSchema = z.object({
     .superRefine((value, ctx) => {
       for (const message of checkPasswordStrength(value)) ctx.addIssue({ code: "custom", message });
     }),
-  role: z.enum(ROLE_KEYS, { error: `Role harus salah satu dari: ${ROLE_KEYS.join(", ")}` }),
+  role: z.enum(SEED_ROLE_KEYS, { error: `Role harus salah satu dari: ${SEED_ROLE_KEYS.join(", ")}` }),
 });
 
 const uuidParam = z.object({
@@ -77,7 +80,39 @@ const changeOwnPasswordSchema = z
 // Body kosong untuk pembuatan password sementara (tidak menerima field apa pun).
 const emptyBodySchema = z.object({}).strict();
 
+const nameField = createAdminSchema.shape.name;
+
+const pagesField = z
+  .array(z.enum(ASSIGNABLE_PAGES, { error: "Halaman tidak dikenal" }), { error: "Pilih halaman untuk admin ini" })
+  .min(1, "Pilih minimal satu halaman")
+  .transform((pages) => [...new Set(pages)]);
+
+// Tambah admin dari panel. Tanpa newPassword = sistem membuat password sementara.
+const createAccountSchema = z
+  .object({
+    name: nameField,
+    email: emailField,
+    pages: pagesField,
+    newPassword: newPasswordField.optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .strict()
+  .superRefine(confirmMatches);
+
+const updateAccountSchema = z
+  .object({
+    name: nameField.optional(),
+    email: emailField.optional(),
+    pages: pagesField.optional(),
+    isActive: z.boolean({ error: "Status akun tidak valid" }).optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, "Tidak ada data yang diubah");
+
 module.exports = {
+  SEED_ROLE_KEYS,
+  createAccountSchema,
+  updateAccountSchema,
   loginSchema,
   createAdminSchema,
   uuidParam,

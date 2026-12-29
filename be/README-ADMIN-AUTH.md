@@ -41,6 +41,22 @@ tidak dapat mengubah password sesama admin_utama (hak sederajat) — hanya akun 
 Kebijakan password: >= 12 karakter, huruf kecil+besar, angka, simbol, maks 72 byte, tidak memuat bagian email, bukan
 password umum. Disimpan sebagai bcrypt (12 rounds). Tidak ada endpoint untuk membaca password.
 
+## Kelola akun admin & hak akses per halaman
+Hanya `admin_utama`. Berlaku untuk akun lain yang haknya lebih rendah (bukan diri sendiri / sesama admin_utama).
+
+| Method | Path | Fungsi |
+| --- | --- | --- |
+| POST | `/api/admin/admin-accounts` | tambah admin `{name, email, pages[], newPassword?, confirmPassword?}`; tanpa password = password sementara |
+| PATCH | `/api/admin/admin-accounts/:id` | `{name?, email?, pages?, isActive?}`; ganti email / nonaktif mencabut semua sesi |
+| DELETE | `/api/admin/admin-accounts/:id` | hapus permanen; `409 ADMIN_HAS_DATA` bila masih direferensikan data lain |
+
+- Daftar halaman ada di `src/config/adminRoles.js` (`ASSIGNABLE_PAGES`), sama dengan `id` menu di `fe/components/admin/admin-nav-data.ts`.
+  Route dijaga `requirePage(...)`. Halaman akun admin tidak bisa diberikan.
+- Admin baru ber-role `admin_custom` (kolom `admins.page_access`). Halaman `halaman-kustom` juga boleh mengubah item menu
+  (dipakai dialog penempatan menu).
+- **Jalankan `supabase/migrations/20261229_admin_custom_page_access.sql` sebelum deploy backend**, kalau tidak semua
+  request admin gagal (kolom `page_access` belum ada).
+
 ## Konfigurasi yang harus disesuaikan saat hosting ditentukan
 1. `NODE_ENV=production`, `FRONTEND_URL=https://<domain-frontend>` (persis origin yang dipakai browser).
 2. `TRUST_PROXY=<jumlah hop>`: **wajib dipikirkan**. Frontend meneruskan request lewat proxy Next.js, sehingga tanpa
