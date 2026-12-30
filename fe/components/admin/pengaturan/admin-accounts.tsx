@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
@@ -230,18 +232,12 @@ export function AdminAccountsAdmin() {
           {notice}
         </p>
       ) : null}
-      {error ? (
-        <p className="aa-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {accounts === null ? (
+      {error ? <LoadError retry={load} /> : accounts === null ? (
         <p className="aa-page-info">Memuat daftar akun...</p>
       ) : (
         <Register title="Akun dan hak akses">
           <label className="aa-field ul-directory">Cari akun
-            <input type="search" value={query} placeholder="Nama, email, atau role" onChange={event => setQuery(event.target.value)} />
+            <input type="search" value={query} placeholder="Nama, email, atau peran" onChange={event => setQuery(event.target.value)} />
           </label>
           <div className="aa-table-wrap">
           <table className="aa-table">
@@ -258,7 +254,7 @@ export function AdminAccountsAdmin() {
               </tr>
             </thead>
             <tbody>
-              {visibleAccounts?.length === 0 && <tr><td colSpan={8}>Tidak ada akun yang cocok.</td></tr>}
+              {visibleAccounts?.length === 0 && <tr><td colSpan={8}><EmptyState filtered={Boolean(query.trim())} onAdd={() => setForm({ account: null })} label="Tambah akun" /></td></tr>}
               {visibleAccounts?.map((account) => (
                 <tr data-record="" key={account.id}>
                   <td data-label="Nama">

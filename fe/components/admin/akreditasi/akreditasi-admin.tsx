@@ -1,11 +1,11 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { errorMessage, resolveApiUrl, type Paged } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-api";
-import { AdminIcon } from "@/components/admin/admin-icons";
 import {
   EXPIRY_LABELS,
   institutionAdminApi,
@@ -106,7 +106,7 @@ function ExpiryBadge({ item }: { item: AnyItem }) {
         display: "inline-block",
         padding: "2px 8px",
         borderRadius: 999,
-        fontSize: 11.5,
+        fontSize: 14,
         fontWeight: 600,
         background: color.bg,
         color: color.text,
@@ -131,7 +131,7 @@ function DocumentCell({ document, onManage }: { document: AccreditationDocument 
             borderRadius: 4,
             background: "#fef3c7",
             color: "#b45309",
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: 600,
             marginBottom: 4,
           }}
@@ -142,7 +142,7 @@ function DocumentCell({ document, onManage }: { document: AccreditationDocument 
           <button
             className="aa-btn aa-btn-sm aa-btn-primary"
             onClick={onManage}
-            style={{ padding: "3px 8px", fontSize: 11 }}
+            style={{ padding: "3px 8px", fontSize: 14 }}
             type="button"
           >
             + Unggah SK
@@ -159,7 +159,7 @@ function DocumentCell({ document, onManage }: { document: AccreditationDocument 
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <div
         style={{
-          fontSize: 11.5,
+          fontSize: 14,
           maxWidth: 170,
           overflow: "hidden",
           textOverflow: "ellipsis",
@@ -176,7 +176,7 @@ function DocumentCell({ document, onManage }: { document: AccreditationDocument 
             className="aa-btn aa-btn-sm"
             href={previewUrl}
             rel="noopener noreferrer"
-            style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }}
+            style={{ padding: "2px 6px", fontSize: 14, textDecoration: "none" }}
             target="_blank"
           >
             Lihat
@@ -187,13 +187,13 @@ function DocumentCell({ document, onManage }: { document: AccreditationDocument 
             className="aa-btn aa-btn-sm"
             href={downloadUrl}
             rel="noopener noreferrer"
-            style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }}
+            style={{ padding: "2px 6px", fontSize: 14, textDecoration: "none" }}
             target="_blank"
           >
             Unduh
           </a>
         )}
-        <button className="aa-btn aa-btn-sm" onClick={onManage} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
+        <button className="aa-btn aa-btn-sm" onClick={onManage} style={{ padding: "2px 6px", fontSize: 14 }} type="button">
           Ganti
         </button>
       </div>
@@ -522,7 +522,7 @@ function AccreditationModal({
               gap: 8,
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--admin-ink)" }}>
+            <span style={{ fontSize: 14, fontWeight: 600, color: "var(--admin-ink)" }}>
               Dokumen SK (PDF, JPEG, PNG — Maks. 10 MB)
             </span>
 
@@ -537,7 +537,7 @@ function AccreditationModal({
                   background: "#ffffff",
                   border: "1px solid var(--admin-border, #e2e8f0)",
                   borderRadius: 6,
-                  fontSize: 12.5,
+                  fontSize: 14,
                   opacity: removeExisting ? 0.5 : 1,
                 }}
               >
@@ -546,7 +546,7 @@ function AccreditationModal({
                   <span style={{ color: "var(--admin-muted)" }}>({formatFileSize(existingDoc.size)})</span>
                 </span>
                 {!file && (
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, whiteSpace: "nowrap" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, whiteSpace: "nowrap" }}>
                     <input checked={removeExisting} onChange={(e) => setRemoveExisting(e.target.checked)} type="checkbox" />
                     Hapus dokumen
                   </label>
@@ -557,7 +557,7 @@ function AccreditationModal({
             <div>
               <label
                 htmlFor={`${uid}-file`}
-                style={{ display: "block", fontSize: 12, color: "var(--admin-muted)", marginBottom: 4 }}
+                style={{ display: "block", fontSize: 14, color: "var(--admin-muted)", marginBottom: 4 }}
               >
                 {existingDoc ? "Pilih file baru untuk menggantikan dokumen lama:" : "Pilih file dokumen:"}
               </label>
@@ -568,7 +568,7 @@ function AccreditationModal({
                 type="file"
               />
               {file && (
-                <div style={{ marginTop: 4, fontSize: 12, color: "#166534" }}>
+                <div style={{ marginTop: 4, fontSize: 14, color: "#166534" }}>
                   File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
                 </div>
               )}
@@ -580,11 +580,11 @@ function AccreditationModal({
               Status Publikasi <Required />
             </span>
             <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
                 <input checked={status === "draft"} name={`${uid}-status`} onChange={() => setStatus("draft")} type="radio" />
                 <span>Draf (hanya terlihat admin)</span>
               </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
                 <input
                   checked={status === "published"}
                   name={`${uid}-status`}
@@ -690,7 +690,7 @@ function UploadModal({
 
           <div>
             <div style={{ fontSize: 14, fontWeight: 700, color: "var(--admin-ink)" }}>{itemTitle(item)}</div>
-            <div style={{ fontSize: 12, color: "var(--admin-muted)", marginTop: 2 }}>
+            <div style={{ fontSize: 14, color: "var(--admin-muted)", marginTop: 2 }}>
               {item.skNumber} • Peringkat {item.rank}
             </div>
           </div>
@@ -702,10 +702,10 @@ function UploadModal({
                 background: "#f8fafc",
                 border: "1px solid var(--admin-border, #e2e8f0)",
                 borderRadius: 6,
-                fontSize: 12.5,
+                fontSize: 14,
               }}
             >
-              <div style={{ color: "var(--admin-muted)", fontSize: 11, marginBottom: 2 }}>Dokumen saat ini:</div>
+              <div style={{ color: "var(--admin-muted)", fontSize: 14, marginBottom: 2 }}>Dokumen saat ini:</div>
               <strong>{item.document.name ?? "dokumen"}</strong>{" "}
               <span style={{ color: "var(--admin-muted)" }}>({formatFileSize(item.document.size)})</span>
             </div>
@@ -719,7 +719,7 @@ function UploadModal({
               type="file"
             />
             {file && (
-              <div style={{ marginTop: 4, fontSize: 12, color: "#166534" }}>
+              <div style={{ marginTop: 4, fontSize: 14, color: "#166534" }}>
                 File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
               </div>
             )}
@@ -795,7 +795,7 @@ function DeleteModal({
               background: "#fff1f2",
               border: "1px solid #fecdd3",
               borderRadius: 6,
-              fontSize: 12,
+              fontSize: 14,
               color: "#9f1239",
             }}
           >
@@ -882,9 +882,9 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
         setTotal(res.pagination.total);
         setTotalPages(res.pagination.totalPages || 1);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setError(errorMessage(err));
+        setError("Gagal memuat data.");
         setItems([]);
         setTotal(0);
         setTotalPages(1);
@@ -949,10 +949,10 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
 
       {notice && (
         <p className="aa-notice" onClick={() => setNotice(null)} style={{ cursor: "pointer" }}>
-          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 12, marginLeft: 8 }}>(klik untuk menutup)</span>
+          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 14, marginLeft: 8 }}>(klik untuk menutup)</span>
         </p>
       )}
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       <section
         style={{
@@ -1053,7 +1053,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
           </button>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--admin-muted)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: "var(--admin-muted)" }}>
           <span>
             Menampilkan data ke-<strong>{firstItem}</strong> sampai <strong>{lastItem}</strong> dari total{" "}
             <strong>{total}</strong> data
@@ -1087,23 +1087,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={colCount}>
-                  <div className="aa-empty">
-                    <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada data akreditasi yang ditemukan.</p>
-                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
-                      {hasFilters
-                        ? "Coba ubah kata kunci atau bersihkan filter pencarian."
-                        : "Belum ada data. Tambahkan data akreditasi pertama sekarang."}
-                    </p>
-                    {hasFilters ? (
-                      <button className="aa-btn aa-btn-sm" onClick={resetFilters} type="button">
-                        Bersihkan Filter
-                      </button>
-                    ) : (
-                      <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setCreateOpen(true)} type="button">
-                        + Tambah Data
-                      </button>
-                    )}
-                  </div>
+                  <EmptyState filtered={Boolean(hasFilters)} onAdd={() => setCreateOpen(true)} onReset={resetFilters} />
                 </td>
               </tr>
             ) : (
@@ -1116,7 +1100,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                       {itemTitle(item)}
                     </div>
                     {"programName" in item && (
-                      <div style={{ color: "var(--admin-muted)", fontSize: 12.5, marginTop: 2 }}>
+                      <div style={{ color: "var(--admin-muted)", fontSize: 14, marginTop: 2 }}>
                         {item.educationLevel}
                         {item.faculty ? ` • ${item.faculty}` : ""}
                       </div>
@@ -1132,7 +1116,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                         display: "inline-block",
                         padding: "3px 9px",
                         borderRadius: 999,
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: 700,
                         background: "#e0f2fe",
                         color: "#0369a1",
@@ -1144,12 +1128,12 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                   </td>
 
                   <td data-label="Nomor SK">
-                    <div style={{ fontSize: 12.5, lineHeight: 1.4, wordBreak: "break-word" }}>{item.skNumber}</div>
+                    <div style={{ fontSize: 14, lineHeight: 1.4, wordBreak: "break-word" }}>{item.skNumber}</div>
                     <small style={{ color: "var(--admin-muted)" }}>Keputusan: {formatDate(item.decisionDate)}</small>
                   </td>
 
                   <td data-label="Masa Berlaku">
-                    <div style={{ fontSize: 12.5, marginBottom: 4 }}>
+                    <div style={{ fontSize: 14, marginBottom: 4 }}>
                       {formatDate(item.validFrom)} – {item.validUntil ? formatDate(item.validUntil) : "…"}
                     </div>
                     <ExpiryBadge item={item} />
@@ -1167,7 +1151,7 @@ function AccreditationPanel({ kind }: { kind: Kind }) {
                       <button
                         className="aa-btn aa-btn-sm"
                         onClick={() => toggleStatus(item)}
-                        style={{ fontSize: 11, padding: "2px 6px", color: item.status === "published" ? "#b45309" : "#166534" }}
+                        style={{ fontSize: 14, padding: "2px 6px", color: item.status === "published" ? "#b45309" : "#166534" }}
                         type="button"
                       >
                         {item.status === "published" ? "Jadikan Draf" : "Terbitkan"}
@@ -1266,16 +1250,6 @@ export function AkreditasiAdmin() {
             Dipublikasikan yang tampil di website.
           </p>
         </div>
-        <Link
-          className="aa-btn"
-          href="/profil/akreditasi"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
-          target="_blank"
-          title="Lihat halaman akreditasi publik"
-        >
-          <span>Halaman Publik</span>
-          <AdminIcon name="external" size={14} />
-        </Link>
       </header>
 
       <div role="tablist" className="aa-tabs" aria-label="Jenis akreditasi">

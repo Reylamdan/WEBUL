@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/admin/empty-state";
 import { useEffect, useRef, useState } from "react";
 import { readSheet } from "read-excel-file/browser";
 import { Bar } from "@/components/charts/bar";
@@ -119,7 +120,7 @@ function BerkasTersimpan({ npm, jenis, label }: { npm: string; jenis: string; la
     }
   }
 
-  if (terhapus) return <p className="text-sm text-gray-500">{label} sudah dihapus.</p>;
+  if (terhapus) return <p className="text-sm text-gray-600">{label} sudah dihapus.</p>;
   return (
     <figure className="rounded-lg border p-2 text-center">
       {url ? (
@@ -128,7 +129,7 @@ function BerkasTersimpan({ npm, jenis, label }: { npm: string; jenis: string; la
           <img src={url} alt={label} className="h-28 w-full object-contain" />
         </a>
       ) : (
-        <p className="flex h-28 items-center justify-center text-sm text-gray-500">{status}</p>
+        <p className="flex h-28 items-center justify-center text-sm text-gray-600">{status}</p>
       )}
       <figcaption className="text-sm font-semibold">{label}</figcaption>
       <button type="button" className="text-sm text-red-700 underline" onClick={hapus}>Hapus</button>
@@ -148,7 +149,7 @@ function KotakGambar({ jenis, label, npm }: { jenis: string; label: string; npm:
           <img src={pilihan.url} alt={`Pratinjau ${label}`} className="h-24 w-full object-contain" />
         )}
         <span className="font-semibold">{npm ? `Ganti ${label}` : `+ ${label}`}</span>
-        <span className="w-full truncate text-xs text-gray-500">{pilihan?.nama ?? "JPG/PNG, maks. 5 MB"}</span>
+        <span className="w-full truncate text-sm text-gray-600">{pilihan?.nama ?? "JPG/PNG, maks. 5 MB"}</span>
         <input type="file" name={`berkas-${jenis}`} accept="image/jpeg,image/png" className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -248,7 +249,7 @@ export default function DataAlumniPage() {
         tandai(hasil.ok, false);
         selesai += hasil.ok.length;
         gagal += hasil.failed.length;
-        if (!hasil.ok.length) throw new Error("Upload ke Drive gagal, cek terminal backend.");
+        if (!hasil.ok.length) throw new Error("Unggah ke Drive gagal, cek terminal backend.");
       }
       setInfo(`${selesai} PDF tersimpan di folder data-alumni${gagal ? `, ${gagal} gagal (masih tercentang)` : ""}.`);
     } catch (e) {
@@ -391,7 +392,7 @@ export default function DataAlumniPage() {
           <option value="Baru">Baru ditambahkan (7 hari)</option>
           <option value="Diperbarui">Baru diperbarui (7 hari)</option>
         </select>
-        <button type="button" className="aa-btn aa-btn-secondary" onClick={() => ubah({ q: "", tahun: "", jurusan: "", jenjang: "", gender: "", tanda: "", masa: "", lama: "" })}>Reset</button>
+        <button type="button" className="aa-btn aa-btn-secondary" onClick={() => ubah({ q: "", tahun: "", jurusan: "", jenjang: "", gender: "", tanda: "", masa: "", lama: "" })}>Atur ulang</button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -435,7 +436,7 @@ export default function DataAlumniPage() {
                   ubah({ lama: filter.lama === String(sem) ? "" : String(sem) });
                   document.getElementById("tabel-alumni")?.scrollIntoView({ behavior: "smooth" });
                 }}>
-                <p className="text-sm text-gray-500">{sem ? tahunStudi(sem) : "Tidak diketahui"}</p>
+                <p className="text-sm text-gray-600">{sem ? tahunStudi(sem) : "Tidak diketahui"}</p>
                 <strong className="text-xl">{n}</strong> orang
               </button>
             ))}
@@ -494,16 +495,16 @@ export default function DataAlumniPage() {
                 <td>{o.npm}</td><td>
                   {o.nama}
                   {labelTanda(o) && (
-                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${o.tanda === "Baru" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{o.tanda}</span>
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-sm font-semibold ${o.tanda === "Baru" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{o.tanda}</span>
                   )}
-                </td><td>{o.gender || "-"}</td><td>{o.jurusan}</td><td>{o.jenjang}</td><td>{o.tahun}</td><td>{lamaStudi(o)}<div className="text-xs text-gray-500">{masaStudi(o)}</div></td>
+                </td><td>{o.gender || "-"}</td><td>{o.jurusan}</td><td>{o.jenjang}</td><td>{o.tahun}</td><td>{lamaStudi(o)}<div className="text-sm text-gray-600">{masaStudi(o)}</div></td>
                 <td><button type="button" className="aa-btn aa-btn-secondary aa-btn-sm" onClick={() => { muatBerkas(o.npm); setPilih(o); }}>Detail</button>
-                  <button type="button" className="aa-btn aa-btn-secondary aa-btn-sm ml-2" disabled={!!proses} onClick={() => { setError(""); muatBerkas(o.npm); setForm(o); }}>Edit</button></td>
+                  <button type="button" className="aa-btn aa-btn-secondary aa-btn-sm ml-2" disabled={!!proses} onClick={() => { setError(""); muatBerkas(o.npm); setForm(o); }}>Ubah</button></td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!list.length && <p className="aa-empty">{data.length ? "Tidak ada data yang cocok." : "Belum ada data. Impor file Excel dulu."}</p>}
+        {!list.length && <EmptyState filtered={Boolean(data.length)} onAdd={siap && !proses ? () => setForm("baru") : undefined} label="Tambah alumni" />}
       </div>
 
       <div className="aa-pagination">
@@ -573,10 +574,10 @@ export default function DataAlumniPage() {
                 </>
               )}
               {pratinjau.url && (
-                <a className="aa-btn aa-btn-secondary" href={pratinjau.url} download={`${pratinjau.daftar[pratinjau.i].npm} - ${pratinjau.daftar[pratinjau.i].nama}.pdf`}>Download</a>
+                <a className="aa-btn aa-btn-secondary" href={pratinjau.url} download={`${pratinjau.daftar[pratinjau.i].npm} - ${pratinjau.daftar[pratinjau.i].nama}.pdf`}>Unduh</a>
               )}
               <button type="button" className="aa-btn aa-btn-primary" disabled={!!proses} onClick={() => { const antrean = pratinjau.daftar; tutupPratinjau(); uploadDrive(antrean); }}>
-                Upload ke Drive ({pratinjau.daftar.length})
+                Unggah ke Drive ({pratinjau.daftar.length})
               </button>
             </div>
           </div>
@@ -596,7 +597,7 @@ export default function DataAlumniPage() {
                 ) : (
                   <div key={jenis} className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed text-center">
                     <span className="font-semibold">{nama}</span>
-                    <span className="text-sm text-gray-500">{berkasAda.npm !== pilih.npm ? "Memuat…" : berkasAda.gagal ? "Tidak bisa dimuat" : "Belum ada"}</span>
+                    <span className="text-sm text-gray-600">{berkasAda.npm !== pilih.npm ? "Memuat…" : berkasAda.gagal ? "Tidak bisa dimuat" : "Belum ada"}</span>
                   </div>
                 ),
               )}
@@ -606,7 +607,7 @@ export default function DataAlumniPage() {
             ))}
             <div className="aa-modal-actions">
               <button type="button" className="aa-btn aa-btn-secondary" onClick={() => setPilih(null)}>Tutup</button>
-              <button type="button" className="aa-btn aa-btn-primary" onClick={() => { setPilih(null); lihat([pilih], 0); }}>Preview PDF</button>
+              <button type="button" className="aa-btn aa-btn-primary" onClick={() => { setPilih(null); lihat([pilih], 0); }}>Pratinjau PDF</button>
             </div>
           </div>
         </div>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   facilityAdminApi,
   type AdminCampusFacility,
@@ -189,8 +191,8 @@ function FacilityModal({
         <label className="aa-field">
           <span>Status Publikasi</span>
           <select onChange={(e) => set("status", e.target.value as FacilityStatus)} value={form.status}>
-            <option value="draft">Draft (hanya terlihat di admin)</option>
-            <option value="published">Published (tampil di website)</option>
+            <option value="draft">Belum tayang (hanya terlihat di admin)</option>
+            <option value="published">Tayang (tampil di website)</option>
           </select>
         </label>
 
@@ -230,7 +232,7 @@ export function FasilitasAdmin() {
 
   useEffect(() => setPage(1), [search, status]);
 
-  const facilitiesList = useApi(`facility-admin-list:${page}:${search}:${status}:${refreshFacilities}`, () =>
+  const facilitiesList = useAdminList(`facility-admin-list:${page}:${search}:${status}:${refreshFacilities}`, () =>
     facilityAdminApi.list({ page, limit: PAGE_LIMIT, search, status })
   );
 
@@ -243,7 +245,7 @@ export function FasilitasAdmin() {
       await facilityAdminApi.update(item.id, {
         status: item.status === "published" ? "draft" : "published",
       });
-      setNotice(item.status === "published" ? "Fasilitas dikembalikan ke draft." : "Fasilitas dipublikasikan.");
+      setNotice(item.status === "published" ? "Fasilitas tidak lagi tayang." : "Fasilitas dipublikasikan.");
       setRefreshFacilities((n) => n + 1);
     } catch (err) {
       setActionError(errorMessage(err));
@@ -265,7 +267,7 @@ export function FasilitasAdmin() {
 
   // --- Tab 2: Pengaturan Header Halaman ---
   const [refreshSettings, setRefreshSettings] = useState(0);
-  const settingsApiData = useApi(`facility-admin-settings:${refreshSettings}`, facilityAdminApi.getSettings);
+  const settingsApiData = useAdminData(`facility-admin-settings:${refreshSettings}`, facilityAdminApi.getSettings);
   const reloadSettings = () => setRefreshSettings((n) => n + 1);
 
   const [settingsForm, setSettingsForm] = useState<FacilitySettingsInput>({});
@@ -333,7 +335,7 @@ export function FasilitasAdmin() {
         setRemoveHero(false);
       }
 
-      setNotice("Pengaturan header fasilitas kampus berhasil disimpan.");
+      setNotice("Pengaturan Judul halaman fasilitas kampus berhasil disimpan.");
       reloadSettings();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -373,7 +375,7 @@ export function FasilitasAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header Halaman
+          Pengaturan Judul halaman
         </button>
       </nav>
 
@@ -402,8 +404,8 @@ export function FasilitasAdmin() {
             />
             <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as FacilityStatus | "")} value={status}>
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -416,7 +418,7 @@ export function FasilitasAdmin() {
               Memuat data fasilitas...
             </p>
           ) : items.length === 0 ? (
-            <p className="aa-empty">Belum ada fasilitas kampus. Klik &quot;+ Tambah Fasilitas&quot; untuk membuat yang pertama.</p>
+            <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setEditingFacility("new")} />
           ) : (
             <Register title="Direktori fasilitas">
               <div className="aa-table-wrap">
@@ -447,7 +449,7 @@ export function FasilitasAdmin() {
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                fontSize: 10,
+                                fontSize: 14,
                                 color: "#8c9ba5",
                               }}
                             >
@@ -463,12 +465,12 @@ export function FasilitasAdmin() {
                       <td data-label="Urutan">{facility.sortOrder}</td>
                       <td data-label="Status">
                         <span className={`aa-badge aa-badge-${facility.status}`}>
-                          {facility.status === "published" ? "Published" : "Draft"}
+                          {facility.status === "published" ? "Tayang" : "Belum tayang"}
                         </span>
                       </td>
                       <td data-label="Aksi" className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => toggleStatus(facility)} type="button">
-                          {facility.status === "published" ? "Jadikan Draft" : "Publish"}
+                          {facility.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                         </button>
                         <button className="aa-btn aa-btn-sm" onClick={() => setEditingFacility(facility)} type="button">
                           Ubah
@@ -523,10 +525,10 @@ export function FasilitasAdmin() {
         <form onSubmit={handleSaveSettings} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {/* Section Hero */}
           <div className="aa-card-box">
-            <h2 className="aa-section-title">1. Bagian Hero (Header Halaman Fasilitas)</h2>
+            <h2 className="aa-section-title">1. Banner atas fasilitas</h2>
 
             <label className="aa-field">
-              <span>Judul Hero *</span>
+              <span>Judul Banner atas *</span>
               <input
                 maxLength={150}
                 onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroTitle: e.target.value }))}
@@ -537,7 +539,7 @@ export function FasilitasAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Subjudul Hero *</span>
+              <span>Subjudul Banner atas *</span>
               <textarea
                 maxLength={500}
                 onChange={(e) => setSettingsForm((prev) => ({ ...prev, heroSubtitle: e.target.value }))}
@@ -549,7 +551,7 @@ export function FasilitasAdmin() {
             </label>
 
             <div className="aa-field">
-              <span>Gambar Hero (Opsional)</span>
+              <span>Gambar Banner atas (Opsional)</span>
               <div className="aa-image-box">
                 {shownHeroImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -560,18 +562,18 @@ export function FasilitasAdmin() {
                 <div className="aa-image-actions">
                   <input
                     accept="image/jpeg,image/png,image/webp"
-                    aria-label="Pilih gambar hero fasilitas"
+                    aria-label="Pilih gambar Banner atas fasilitas"
                     hidden
                     onChange={(e) => pickHeroImage(e.target.files?.[0])}
                     ref={heroFileInput}
                     type="file"
                   />
                   <button className="aa-btn aa-btn-sm" onClick={() => heroFileInput.current?.click()} type="button">
-                    {shownHeroImage ? "Ganti Gambar Hero" : "Pilih Gambar Hero"}
+                    {shownHeroImage ? "Ganti Gambar Banner atas" : "Pilih Gambar Banner atas"}
                   </button>
                   {shownHeroImage && (
                     <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={clearHeroImage} type="button">
-                      Hapus Gambar Hero
+                      Hapus Gambar Banner atas
                     </button>
                   )}
                   <small>JPEG, PNG, atau WebP · maks. 5 MB</small>
@@ -591,7 +593,7 @@ export function FasilitasAdmin() {
 
             <div className="aa-row">
               <label className="aa-field" style={{ maxWidth: 220 }}>
-                <span>Eyebrow Galeri *</span>
+                <span>Teks kecil di atas judul Galeri *</span>
                 <input
                   maxLength={100}
                   onChange={(e) => setSettingsForm((prev) => ({ ...prev, galleryEyebrow: e.target.value }))}
@@ -628,7 +630,7 @@ export function FasilitasAdmin() {
 
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button className="aa-btn aa-btn-primary" disabled={savingSettings} style={{ padding: "12px 24px" }} type="submit">
-              {savingSettings ? "Menyimpan Pengaturan..." : "Simpan Pengaturan Header"}
+              {savingSettings ? "Menyimpan Pengaturan..." : "Simpan Pengaturan Judul halaman"}
             </button>
           </div>
         </form>

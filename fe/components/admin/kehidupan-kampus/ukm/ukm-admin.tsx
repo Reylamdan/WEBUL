@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   ukmAdminApi,
   type AdminUkmItem,
@@ -195,8 +197,8 @@ function UkmItemModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -262,7 +264,7 @@ export function UkmAdmin() {
   });
 
   // Queries
-  const itemsList = useApi(
+  const itemsList = useAdminList(
     `ukm-items-${statusFilter}-${categoryFilter}-${search}-${refreshItems}`,
     () =>
       ukmAdminApi.listItems({
@@ -273,7 +275,7 @@ export function UkmAdmin() {
       })
   );
 
-  const settingsData = useApi(`ukm-settings-${refreshSettings}`, () => ukmAdminApi.getSettings());
+  const settingsData = useAdminData(`ukm-settings-${refreshSettings}`, () => ukmAdminApi.getSettings());
 
   useEffect(() => {
     if (settingsData.data?.settings) {
@@ -423,8 +425,8 @@ export function UkmAdmin() {
               value={statusFilter}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -433,7 +435,7 @@ export function UkmAdmin() {
           ) : itemsList.loading && !itemsList.data ? (
             <p className="aa-empty">Memuat daftar kegiatan mahasiswa...</p>
           ) : (itemsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada data UKM / kegiatan mahasiswa.</p>
+            <EmptyState filtered={Boolean(searchInput || statusFilter || categoryFilter)} onAdd={() => setEditingItem("new")} />
           ) : (
             <Register title="Direktori UKM">
               <div className="aa-table-wrap">
@@ -478,7 +480,7 @@ export function UkmAdmin() {
                           title="Klik untuk ubah status"
                           type="button"
                         >
-                          {item.status === "published" ? "Published" : "Draft"}
+                          {item.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -512,10 +514,10 @@ export function UkmAdmin() {
       {activeTab === "settings" && (
         <form className="aa-form-panel" onSubmit={handleSaveSettings}>
           <h2 style={{ fontSize: "1.1rem", fontWeight: 600, marginBottom: 12 }}>
-            1. Banner Utama (Hero)
+            1. Banner atas
           </h2>
           <div>
-            <label htmlFor="ukm-hero-eyebrow">Eyebrow Banner</label>
+            <label htmlFor="ukm-hero-eyebrow">Teks kecil di atas judul Banner</label>
             <input
               id="ukm-hero-eyebrow"
               onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroEyebrow: e.target.value }))}
@@ -566,7 +568,7 @@ export function UkmAdmin() {
             2. Bagian Pengantar (Intro)
           </h2>
           <div>
-            <label htmlFor="ukm-intro-eyebrow">Eyebrow Pengantar</label>
+            <label htmlFor="ukm-intro-eyebrow">Teks kecil di atas judul Pengantar</label>
             <input
               id="ukm-intro-eyebrow"
               onChange={(e) => setSettingsForm((cur) => ({ ...cur, introEyebrow: e.target.value }))}

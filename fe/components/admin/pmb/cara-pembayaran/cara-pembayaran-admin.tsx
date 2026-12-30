@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   paymentGuideAdminApi,
   type AdminPaymentChannel,
@@ -63,7 +65,7 @@ function ChannelModal({
       return;
     }
     if (!form.channelId.trim()) {
-      setError("ID / Slug kanal pembayaran wajib diisi.");
+      setError("Alamat halaman kanal pembayaran wajib diisi.");
       return;
     }
 
@@ -132,7 +134,7 @@ function ChannelModal({
             </div>
             <div>
               <label htmlFor={`${uid}-id`}>
-                ID / Slug Kanal <span className="aa-required">*</span>
+                Alamat halaman kanal <span className="aa-required">*</span>
               </label>
               <input
                 id={`${uid}-id`}
@@ -168,8 +170,8 @@ function ChannelModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -190,7 +192,7 @@ function ChannelModal({
               <button
                 className="aa-btn aa-btn-secondary"
                 onClick={handleAddStep}
-                style={{ fontSize: "0.8rem", padding: "0.25rem 0.5rem" }}
+                style={{ fontSize: "14px", padding: "0.25rem 0.5rem" }}
                 type="button"
               >
                 + Tambah Langkah
@@ -208,8 +210,8 @@ function ChannelModal({
                       alignItems: "center",
                       justifyContent: "center",
                       fontWeight: 600,
-                      color: "#64748b",
-                      fontSize: "0.85rem",
+                      color: "#50616c",
+                      fontSize: "14px",
                     }}
                   >
                     {idx + 1}.
@@ -227,7 +229,7 @@ function ChannelModal({
                       aria-label={`Hapus langkah ${idx + 1}`}
                       className="aa-btn aa-btn-danger"
                       onClick={() => handleRemoveStep(idx)}
-                      style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem", alignSelf: "center" }}
+                      style={{ padding: "0.3rem 0.6rem", fontSize: "14px", alignSelf: "center" }}
                       type="button"
                     >
                       Hapus
@@ -401,8 +403,8 @@ function VaStepModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -466,7 +468,7 @@ export function CaraPembayaranAdmin() {
   });
 
   // Queries
-  const channelsList = useApi(
+  const channelsList = useAdminList(
     `payment-channels-${channelStatus}-${channelSearch}-${refreshChannels}`,
     () =>
       paymentGuideAdminApi.listChannels({
@@ -476,7 +478,7 @@ export function CaraPembayaranAdmin() {
       })
   );
 
-  const stepsList = useApi(`payment-steps-${stepStatus}-${stepSearch}-${refreshSteps}`, () =>
+  const stepsList = useAdminList(`payment-steps-${stepStatus}-${stepSearch}-${refreshSteps}`, () =>
     paymentGuideAdminApi.listVaSteps({
       status: stepStatus,
       search: stepSearch,
@@ -484,7 +486,7 @@ export function CaraPembayaranAdmin() {
     })
   );
 
-  const settingsData = useApi(`payment-settings-${refreshSettings}`, () =>
+  const settingsData = useAdminData(`payment-settings-${refreshSettings}`, () =>
     paymentGuideAdminApi.getSettings()
   );
 
@@ -625,7 +627,7 @@ export function CaraPembayaranAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header & Screenshot
+          Pengaturan Judul halaman & Tangkapan layar
         </button>
       </nav>
 
@@ -658,8 +660,8 @@ export function CaraPembayaranAdmin() {
               value={channelStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -668,7 +670,7 @@ export function CaraPembayaranAdmin() {
           ) : channelsList.loading && !channelsList.data ? (
             <p className="aa-empty">Memuat daftar kanal pembayaran...</p>
           ) : (channelsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada kanal pembayaran. Tambahkan yang pertama!</p>
+            <EmptyState filtered={Boolean(channelSearchInput || channelStatus)} onAdd={() => setEditingChannel("new")} />
           ) : (
             <Register title="Panduan pembayaran">
               <div className="aa-table-wrap">
@@ -691,22 +693,22 @@ export function CaraPembayaranAdmin() {
                       </td>
                       <td data-label="Nama Kanal & ID">
                         <strong>{ch.name}</strong>
-                        <div style={{ fontSize: "0.8rem", color: "#64748b" }}>ID: {ch.channelId}</div>
+                        <div style={{ fontSize: "14px", color: "#50616c" }}>ID: {ch.channelId}</div>
                       </td>
                       <td data-label="Jumlah Langkah">
-                        <span style={{ fontSize: "0.875rem", fontWeight: 600 }}>
+                        <span style={{ fontSize: "14px", fontWeight: 600 }}>
                           {ch.steps?.length || 0} Langkah Instruksi
                         </span>
                       </td>
                       <td data-label="Catatan Tambahan">
                         {ch.note ? (
-                          <span style={{ fontSize: "0.8rem", color: "#b45309" }} title={ch.note}>
+                          <span style={{ fontSize: "14px", color: "#b45309" }} title={ch.note}>
                             Ada catatan khusus
                           </span>
                         ) : ch.technicalNote ? (
-                          <span style={{ fontSize: "0.8rem", color: "#0369a1" }}>Ada catatan teknis</span>
+                          <span style={{ fontSize: "14px", color: "#0369a1" }}>Ada catatan teknis</span>
                         ) : (
-                          <span style={{ fontSize: "0.8rem", color: "#94a3b8" }}>-</span>
+                          <span style={{ fontSize: "14px", color: "#50616c" }}>-</span>
                         )}
                       </td>
                       <td data-label="Status" style={{ textAlign: "center" }}>
@@ -716,7 +718,7 @@ export function CaraPembayaranAdmin() {
                           style={{ cursor: "pointer", border: "none" }}
                           type="button"
                         >
-                          {ch.status === "published" ? "Published" : "Draft"}
+                          {ch.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -724,7 +726,7 @@ export function CaraPembayaranAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingChannel(ch)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -732,7 +734,7 @@ export function CaraPembayaranAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteChannel(ch)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -766,8 +768,8 @@ export function CaraPembayaranAdmin() {
               value={stepStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -776,7 +778,7 @@ export function CaraPembayaranAdmin() {
           ) : stepsList.loading && !stepsList.data ? (
             <p className="aa-empty">Memuat daftar langkah SiAkad...</p>
           ) : (stepsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada langkah SiAkad.</p>
+            <EmptyState filtered={Boolean(stepSearchInput || stepStatus)} onAdd={() => setEditingStep("new")} />
           ) : (
             <Register title="Panduan pembayaran">
               <div className="aa-table-wrap">
@@ -800,7 +802,7 @@ export function CaraPembayaranAdmin() {
                         <strong>{s.title}</strong>
                       </td>
                       <td data-label="Keterangan Instruksi">
-                        <span style={{ fontSize: "0.875rem", color: "#475569" }}>{s.description}</span>
+                        <span style={{ fontSize: "14px", color: "#475569" }}>{s.description}</span>
                       </td>
                       <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
@@ -809,7 +811,7 @@ export function CaraPembayaranAdmin() {
                           style={{ cursor: "pointer", border: "none" }}
                           type="button"
                         >
-                          {s.status === "published" ? "Published" : "Draft"}
+                          {s.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -817,7 +819,7 @@ export function CaraPembayaranAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingStep(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -825,7 +827,7 @@ export function CaraPembayaranAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteStep(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -847,11 +849,11 @@ export function CaraPembayaranAdmin() {
         <form className="aa-form" onSubmit={handleSaveSettings} style={{ maxWidth: 760 }}>
           <section className="aa-settings-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, borderBottom: "1px solid #e2e8f0", paddingBottom: "0.5rem" }}>
-              Teks Pengantar Hero
+              Teks pengantar banner atas
             </h2>
 
             <div>
-              <label htmlFor="settings-hero-eyebrow">Eyebrow Hero</label>
+              <label htmlFor="settings-hero-eyebrow">Teks kecil di atas judul banner</label>
               <input
                 id="settings-hero-eyebrow"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroEyebrow: e.target.value }))}
@@ -871,7 +873,7 @@ export function CaraPembayaranAdmin() {
             </div>
 
             <div>
-              <label htmlFor="settings-hero-desc">Deskripsi Hero</label>
+              <label htmlFor="settings-hero-desc">Deskripsi Banner atas</label>
               <textarea
                 id="settings-hero-desc"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroDescription: e.target.value }))}
@@ -908,9 +910,9 @@ export function CaraPembayaranAdmin() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
               <div style={{ border: "1px solid #e2e8f0", padding: "0.75rem", borderRadius: "6px" }}>
-                <strong style={{ fontSize: "0.9rem" }}>Screenshot SiAkad 1</strong>
+                <strong style={{ fontSize: "0.9rem" }}>Tangkapan layar SiAkad 1</strong>
                 <div style={{ marginTop: "0.5rem" }}>
-                  <label htmlFor="settings-img1-url" style={{ fontSize: "0.8rem" }}>Path / URL Gambar</label>
+                  <label htmlFor="settings-img1-url" style={{ fontSize: "14px" }}>Path / URL Gambar</label>
                   <input
                     id="settings-img1-url"
                     onChange={(e) => setSettingsForm((cur) => ({ ...cur, vaImage1Url: e.target.value }))}
@@ -919,7 +921,7 @@ export function CaraPembayaranAdmin() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-img1-caption" style={{ fontSize: "0.8rem" }}>Keterangan (Caption)</label>
+                  <label htmlFor="settings-img1-caption" style={{ fontSize: "14px" }}>Keterangan (Caption)</label>
                   <input
                     id="settings-img1-caption"
                     onChange={(e) =>
@@ -932,9 +934,9 @@ export function CaraPembayaranAdmin() {
               </div>
 
               <div style={{ border: "1px solid #e2e8f0", padding: "0.75rem", borderRadius: "6px" }}>
-                <strong style={{ fontSize: "0.9rem" }}>Screenshot SiAkad 2</strong>
+                <strong style={{ fontSize: "0.9rem" }}>Tangkapan layar SiAkad 2</strong>
                 <div style={{ marginTop: "0.5rem" }}>
-                  <label htmlFor="settings-img2-url" style={{ fontSize: "0.8rem" }}>Path / URL Gambar</label>
+                  <label htmlFor="settings-img2-url" style={{ fontSize: "14px" }}>Path / URL Gambar</label>
                   <input
                     id="settings-img2-url"
                     onChange={(e) => setSettingsForm((cur) => ({ ...cur, vaImage2Url: e.target.value }))}
@@ -943,7 +945,7 @@ export function CaraPembayaranAdmin() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="settings-img2-caption" style={{ fontSize: "0.8rem" }}>Keterangan (Caption)</label>
+                  <label htmlFor="settings-img2-caption" style={{ fontSize: "14px" }}>Keterangan (Caption)</label>
                   <input
                     id="settings-img2-caption"
                     onChange={(e) =>

@@ -1,12 +1,12 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-api";
-import { AdminIcon } from "@/components/admin/admin-icons";
 import {
   lpmRtmRtlReportAdminApi,
   type AdminRtmRtlReportItem,
@@ -39,7 +39,7 @@ function FileTypeBadge({ type }: { type: "PDF" | "DOCX" | "XLSX" | null }) {
     XLSX: { bg: "#dcfce7", text: "#15803d" },
   }[type];
   return (
-    <span style={{ display: "inline-block", padding: "2px 7px", borderRadius: 4, fontSize: 11, fontWeight: 700, background: color.bg, color: color.text }}>
+    <span style={{ display: "inline-block", padding: "2px 7px", borderRadius: 4, fontSize: 14, fontWeight: 700, background: color.bg, color: color.text }}>
       {type}
     </span>
   );
@@ -195,11 +195,11 @@ function ReportModal({
           <div className="aa-field">
             <span>Status Publikasi</span>
             <div style={{ display: "flex", gap: 20, marginTop: 4, flexWrap: "wrap" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
                 <input checked={status === "draft"} name={`${uid}-status`} onChange={() => setStatus("draft")} type="radio" />
                 <span>Draf (hanya admin)</span>
               </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
                 <input checked={status === "published"} name={`${uid}-status`} onChange={() => setStatus("published")} type="radio" />
                 <span style={{ color: "#166534", fontWeight: 600 }}>Dipublikasikan (tampil di website)</span>
               </label>
@@ -339,7 +339,7 @@ function DeleteConfirmModal({
           Anda yakin ingin menghapus <strong>&ldquo;{item.title}&rdquo;</strong>?
         </p>
         {item.fileName && (
-          <div style={{ padding: "8px 12px", background: "#fff1f2", border: "1px solid #fecdd3", borderRadius: 6, fontSize: 12, color: "#9f1239" }}>
+          <div style={{ padding: "8px 12px", background: "#fff1f2", border: "1px solid #fecdd3", borderRadius: 6, fontSize: 14, color: "#9f1239" }}>
             ⚠️ Berkas <strong>{item.fileName}</strong> di Google Drive juga akan dihapus.
           </div>
         )}
@@ -394,9 +394,9 @@ export function LaporanRtmRtlAdmin() {
         setTotal(res.pagination.total);
         setTotalPages(res.pagination.totalPages || 1);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setError(errorMessage(err));
+        setError("Gagal memuat data.");
         setItems([]);
         setTotal(0);
         setTotalPages(1);
@@ -446,15 +446,6 @@ export function LaporanRtmRtlAdmin() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <Link
-            className="aa-btn"
-            href="/lpm/laporan-lpm/laporan-tahunan-rtm-rtl"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
-            target="_blank"
-          >
-            <span>Halaman Publik</span>
-            <AdminIcon name="external" size={14} />
-          </Link>
           <button className="aa-btn aa-btn-primary" onClick={() => setCreating(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }} type="button">
             <span style={{ fontSize: 16, fontWeight: 700 }}>+</span>
             <span>Tambah Laporan</span>
@@ -464,10 +455,10 @@ export function LaporanRtmRtlAdmin() {
 
       {notice && (
         <p className="aa-notice" onClick={() => setNotice(null)} style={{ cursor: "pointer" }}>
-          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 12, marginLeft: 8 }}>(klik untuk menutup)</span>
+          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 14, marginLeft: 8 }}>(klik untuk menutup)</span>
         </p>
       )}
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       <section className="ul-criteria">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
@@ -497,7 +488,7 @@ export function LaporanRtmRtlAdmin() {
             Reset Filter
           </button>
         </div>
-        <div style={{ fontSize: 12.5, color: "var(--admin-muted)" }}>
+        <div style={{ fontSize: 14, color: "var(--admin-muted)" }}>
           Menampilkan <strong>{firstItem}</strong>–<strong>{lastItem}</strong> dari <strong>{total}</strong> laporan
           {hasFilters ? " (filter aktif)" : ""}
         </div>
@@ -526,21 +517,7 @@ export function LaporanRtmRtlAdmin() {
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={6}>
-                  <div className="aa-empty">
-                    <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada laporan RTM & RTL.</p>
-                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
-                      {hasFilters ? "Coba ubah kata kunci atau bersihkan filter." : "Belum ada laporan. Tambahkan laporan tahun pertama."}
-                    </p>
-                    {hasFilters ? (
-                      <button className="aa-btn aa-btn-sm" onClick={resetFilters} type="button">
-                        Bersihkan Filter
-                      </button>
-                    ) : (
-                      <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setCreating(true)} type="button">
-                        + Tambah Laporan
-                      </button>
-                    )}
-                  </div>
+                  <EmptyState filtered={Boolean(hasFilters)} onAdd={() => setCreating(true)} onReset={resetFilters} />
                 </td>
               </tr>
             ) : (
@@ -560,9 +537,9 @@ export function LaporanRtmRtlAdmin() {
                             style={{ width: 50, height: 68, objectFit: "cover", borderRadius: 4, border: "1px solid #e2e8ed" }}
                           />
                         ) : (
-                          <span style={{ fontSize: 11, color: "var(--admin-muted)" }}>Belum ada</span>
+                          <span style={{ fontSize: 14, color: "var(--admin-muted)" }}>Belum ada</span>
                         )}
-                        <button className="aa-btn aa-btn-sm" onClick={() => setCoverItem(item)} style={{ padding: "2px 6px", fontSize: 11 }} type="button">
+                        <button className="aa-btn aa-btn-sm" onClick={() => setCoverItem(item)} style={{ padding: "2px 6px", fontSize: 14 }} type="button">
                           {item.coverUrl ? "Ganti Cover" : "+ Cover"}
                         </button>
                       </div>
@@ -573,7 +550,7 @@ export function LaporanRtmRtlAdmin() {
                         <div
                           style={{
                             color: "var(--admin-muted)",
-                            fontSize: 12.5,
+                            fontSize: 14,
                             marginTop: 4,
                             lineHeight: 1.4,
                             display: "-webkit-box",
@@ -588,30 +565,30 @@ export function LaporanRtmRtlAdmin() {
                     </td>
                     <td data-label="Link File">
                       {item.fileUrl ? (
-                        <a href={item.fileUrl} rel="noopener noreferrer" style={{ color: "var(--admin-blue)", fontSize: 12, wordBreak: "break-all" }} target="_blank">
+                        <a href={item.fileUrl} rel="noopener noreferrer" style={{ color: "var(--admin-blue)", fontSize: 14, wordBreak: "break-all" }} target="_blank">
                           {item.fileUrl}
                         </a>
                       ) : item.file ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             <FileTypeBadge type={item.fileType} />
-                            <span style={{ fontSize: 11.5, color: "var(--admin-muted)" }}>{formatFileSize(item.fileSize)}</span>
+                            <span style={{ fontSize: 14, color: "var(--admin-muted)" }}>{formatFileSize(item.fileSize)}</span>
                           </div>
                           <div style={{ display: "flex", gap: 6 }}>
                             {previewUrl && (
-                              <a className="aa-btn aa-btn-sm" href={previewUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }} target="_blank">
+                              <a className="aa-btn aa-btn-sm" href={previewUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 14, textDecoration: "none" }} target="_blank">
                                 Lihat
                               </a>
                             )}
                             {downloadUrl && (
-                              <a className="aa-btn aa-btn-sm" href={downloadUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 11, textDecoration: "none" }} target="_blank">
+                              <a className="aa-btn aa-btn-sm" href={downloadUrl} rel="noopener noreferrer" style={{ padding: "2px 6px", fontSize: 14, textDecoration: "none" }} target="_blank">
                                 Unduh
                               </a>
                             )}
                           </div>
                         </div>
                       ) : (
-                        <span style={{ fontSize: 12, color: "var(--admin-muted)" }}>—</span>
+                        <span style={{ fontSize: 14, color: "var(--admin-muted)" }}>—</span>
                       )}
                     </td>
                     <td data-label="Status">
@@ -622,7 +599,7 @@ export function LaporanRtmRtlAdmin() {
                         <button
                           className="aa-btn aa-btn-sm"
                           onClick={() => toggleStatus(item)}
-                          style={{ fontSize: 11, padding: "2px 6px", color: item.status === "published" ? "#b45309" : "#166534" }}
+                          style={{ fontSize: 14, padding: "2px 6px", color: item.status === "published" ? "#b45309" : "#166534" }}
                           type="button"
                         >
                           {item.status === "published" ? "Jadikan Draf" : "Terbitkan"}

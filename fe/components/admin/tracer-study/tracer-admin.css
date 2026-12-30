@@ -12,7 +12,7 @@
 @media (max-width: 560px) { .tsa-filters { grid-template-columns: 1fr; } }
 
 /* Bilah pilihan data */
-.tsa-selection { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: #f1f6fa; font-size: 13.5px; color: var(--admin-ink); }
+.tsa-selection { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: #f1f6fa; font-size: 14px; color: var(--admin-ink); }
 
 /* Tabel kiriman alumni */
 .tsa-check-col { width: 40px; text-align: center; }
@@ -22,13 +22,13 @@
 
 /* Dialog unduh PDF */
 .tsa-fieldset { display: grid; gap: 10px; margin: 0; padding: 12px 14px 14px; border: 1px solid var(--admin-line); border-radius: 10px; }
-.tsa-fieldset legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--admin-ink); }
-.tsa-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
+.tsa-fieldset legend { padding: 0 6px; font-size: 14px; font-weight: 600; color: var(--admin-ink); }
+.tsa-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; cursor: pointer; }
 .tsa-check input { flex: none; margin-top: 2px; }
 .tsa-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
 .tsa-indent { margin-left: 24px; }
 .tsa-columns { display: grid; gap: 12px; }
-.tsa-group { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); }
+.tsa-group { margin: 0 0 6px; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); }
 
 /* Grafik: komponen halaman publik dipakai apa adanya, hanya lebar dan jarak yang disesuaikan dengan area admin. */
 .tsa-charts { padding: 4px 16px 12px; }

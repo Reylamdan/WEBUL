@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
 import { errorMessage } from "@/lib/api";
@@ -138,7 +140,7 @@ function PartnerModal({
             type="number"
             value={sortOrder}
           />
-          <small style={{ color: "var(--admin-muted)", fontSize: 11.5 }}>
+          <small style={{ color: "var(--admin-muted)", fontSize: 14 }}>
             Angka terkecil ditampilkan lebih dulu.
           </small>
         </div>
@@ -164,7 +166,7 @@ function PartnerModal({
               {file ? ` · dipilih: ${file.name} (${formatFileSize(file.size)})` : ""}
             </small>
             {item?.logoUrl && !file && (
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
                 <input
                   checked={removeLogo}
                   onChange={(e) => setRemoveLogo(e.target.checked)}
@@ -210,7 +212,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
     homepageAdminApi
       .listPartners()
       .then((res) => active && setItems(res))
-      .catch((err) => active && setError(errorMessage(err)))
+      .catch(() => active && setError("Gagal memuat data."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -267,7 +269,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
         </button>
       </section>
 
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       <Register title="Daftar mitra">
         <section className="aa-table-wrap">
@@ -291,19 +293,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={5}>
-                    <div className="aa-empty">
-                      <p style={{ margin: 0, fontWeight: 600 }}>Belum ada mitra berlogo.</p>
-                      <p style={{ margin: "4px 0 14px", fontSize: 13 }}>
-                        Tanpa data mitra di sini, beranda menampilkan daftar teks mitra bawaan.
-                      </p>
-                      <button
-                        className="aa-btn aa-btn-primary aa-btn-sm"
-                        onClick={() => setCreating(true)}
-                        type="button"
-                      >
-                        + Tambah Mitra
-                      </button>
-                    </div>
+                    <EmptyState filtered={Boolean(filter)} onAdd={() => setCreating(true)} />
                   </td>
                 </tr>
               ) : (
@@ -319,7 +309,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
                           style={{ objectFit: "contain", background: "#fff" }}
                         />
                       ) : (
-                        <span style={{ fontSize: 11, color: "var(--admin-muted)" }}>Teks saja</span>
+                        <span style={{ fontSize: 14, color: "var(--admin-muted)" }}>Teks saja</span>
                       )}
                     </td>
                     <td data-label="Nama Mitra">
@@ -328,7 +318,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
                         <a
                           href={item.websiteUrl}
                           rel="noreferrer"
-                          style={{ color: "var(--admin-accent)", fontSize: 12, textDecoration: "underline" }}
+                          style={{ color: "var(--admin-accent)", fontSize: 14, textDecoration: "underline" }}
                           target="_blank"
                         >
                           {item.websiteUrl}
@@ -350,7 +340,7 @@ export function PartnersTab({ onNotice }: { onNotice: (msg: string) => void }) {
                         <button
                           className="aa-btn aa-btn-sm"
                           onClick={() => toggle(item)}
-                          style={{ fontSize: 11, padding: "2px 6px" }}
+                          style={{ fontSize: 14, padding: "2px 6px" }}
                           type="button"
                         >
                           {item.status === "published" ? "Jadikan Draf" : "Terbitkan"}

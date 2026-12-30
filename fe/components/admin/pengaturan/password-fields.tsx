@@ -21,7 +21,7 @@ export function PasswordInput({
   const [show, setShow] = useState(false);
   return (
     <div className="aa-field">
-      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600 }}>
+      <label htmlFor={id} style={{ fontSize: 14, fontWeight: 600 }}>
         {label} <span className="aa-required">*</span>
       </label>
       <div style={{ display: "flex", gap: 8 }}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Landmark, GraduationCap, CalendarDays, Building2, Files, Settings2, PanelsTopLeft, ChevronDown } from "lucide-react";
+import { UsersRound, Landmark, GraduationCap, CalendarDays, Building2, Files, Settings2, PanelsTopLeft, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,7 +9,7 @@ import { AdminIcon } from "./admin-icons";
 import type { AdminProfile } from "@/lib/admin-auth";
 import { getAllowedNavGroups } from "@/lib/admin-access";
 
-const sectionIcons: Record<string, typeof Landmark> = { profil: Landmark, akademik: GraduationCap, pmb: CalendarDays, kehidupan_kampus: Building2, lpm: Files };
+const sectionIcons: Record<string, typeof Landmark> = { alumni: UsersRound, profil: Landmark, akademik: GraduationCap, pmb: CalendarDays, kehidupan_kampus: Building2, lpm: Files };
 
 export function AdminSidebar({
   admin,

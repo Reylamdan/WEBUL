@@ -1,11 +1,13 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, ListLoading, FilterReset } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { announcementApi, errorMessage, formatDate } from "@/lib/api";
 import { announcementDetailHref } from "@/lib/content-routes";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   announcementAdminApi,
   type AdminAnnouncement,
@@ -104,8 +106,8 @@ function AnnouncementForm({
           <label className="aa-field">
             <span>Status</span>
             <select onChange={(e) => setStatus(e.target.value as AnnouncementStatus)} value={status}>
-              <option value="draft">Draft (belum tampil di website)</option>
-              <option value="published">Published (tampil di website)</option>
+              <option value="draft">Belum tayang (belum tampil di website)</option>
+              <option value="published">Tayang (tampil di website)</option>
             </select>
           </label>
         </div>
@@ -130,7 +132,7 @@ function AnnouncementForm({
         {announcement && (
           <label className="aa-field">
             <span>
-              Slug (alamat pengumuman) <small className="aa-hint">— jangan diubah kecuali perlu, tautan lama akan tidak berlaku</small>
+              Alamat halaman <small className="aa-hint">— jangan diubah kecuali perlu, tautan lama akan tidak berlaku</small>
             </span>
             <input maxLength={120} onChange={(e) => setSlug(e.target.value)} value={slug} />
           </label>
@@ -167,7 +169,7 @@ function AnnouncementFormLoader({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const detail = useApi(`announcement-admin-detail:${announcement?.id ?? "new"}`, () =>
+  const detail = useAdminData(`announcement-admin-detail:${announcement?.id ?? "new"}`, () =>
     announcement ? announcementAdminApi.detail(announcement.id) : Promise.resolve(null),
   );
 
@@ -222,8 +224,8 @@ export function PengumumanAdmin() {
 
   useEffect(() => setPage(1), [search, category, status]);
 
-  const categories = useApi("announcement-admin-categories", announcementApi.categories);
-  const list = useApi(`announcement-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
+  const categories = useAdminData("announcement-admin-categories", announcementApi.categories);
+  const list = useAdminList(`announcement-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
     announcementAdminApi.list({ page, limit: PAGE_LIMIT, search, category, status }),
   );
 
@@ -235,7 +237,7 @@ export function PengumumanAdmin() {
     setActionError(null);
     try {
       await announcementAdminApi.update(item.id, { status: item.status === "published" ? "draft" : "published" });
-      setNotice(item.status === "published" ? "Pengumuman dikembalikan ke draft." : "Pengumuman dipublikasikan.");
+      setNotice(item.status === "published" ? "Pengumuman tidak lagi tayang." : "Pengumuman dipublikasikan.");
       reload();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -290,8 +292,8 @@ export function PengumumanAdmin() {
           value={status}
         >
           <option value="">Semua status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="published">Tayang</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
       {(searchInput || category || status) && (
@@ -321,7 +323,7 @@ export function PengumumanAdmin() {
       ) : list.loading && !list.data ? (
         <ListLoading label="Memuat pengumuman..." />
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada pengumuman yang cocok. Klik &quot;Tambah Pengumuman&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status || category)} onAdd={() => setEditing("new")} />
       ) : (
         <Register summary={items.filter(item => item.status === "published").length + " dari " + items.length + " terbit di halaman ini"} title="Daftar pengumuman">
           <div className="aa-table-wrap">
@@ -348,7 +350,7 @@ export function PengumumanAdmin() {
                     <small>{item.publishedAt ? "Dipublikasikan" : "Dibuat"}</small>
                   </td>
                   <td data-label="Status">
-                    <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Published" : "Draft"}</span>
+                    <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Tayang" : "Belum tayang"}</span>
                   </td>
                   <td data-label="Aksi" className="aa-actions">
                     {item.status === "published" && (
@@ -357,7 +359,7 @@ export function PengumumanAdmin() {
                       </Link>
                     )}
                     <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(item)} type="button">
-                      {item.status === "published" ? "Jadikan Draft" : "Publish"}
+                      {item.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                     </button>
                     <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                       Ubah

@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RotateCcw, Newspaper, Megaphone, CalendarDays, Files, ArrowUpRight, List, Rows3, PanelLeft, Maximize2, Minimize2 } from "lucide-react";
-import { getAllowedNavGroups } from "@/lib/admin-access";
+import { getAllowedNavGroups, canAccessPath } from "@/lib/admin-access";
 import type { AdminProfile } from "@/lib/admin-auth";
 
 export function CampusLines() {
@@ -20,9 +19,20 @@ export function CampusLines() {
 }
 
 export function Launchpad({ admin }: { admin: AdminProfile }) {
-  const groups = getAllowedNavGroups(admin);
-  const modules = groups.flatMap(group => group.items).filter(item => item.href !== "/admin/beranda");
-  const shortcuts = modules.filter(item => /berita-terkini|pengumuman|agenda-acara|halaman-kustom$/.test(item.href));
+  const tasks = [
+    ["kehidupan-kampus/berita-terkini", "Tulis berita", "Tambahkan cerita dan foto kegiatan kampus."],
+    ["kehidupan-kampus/pengumuman", "Buat pengumuman", "Sampaikan informasi penting untuk mahasiswa."],
+    ["pmb/biaya-kuliah", "Ubah biaya kuliah", "Perbarui biaya tiap program studi."],
+    ["pmb/periode-pendaftaran", "Buka jadwal pendaftaran", "Atur tanggal mulai dan akhir pendaftaran."],
+    ["alumni/tracer-study", "Lihat jawaban alumni", "Periksa hasil Tracer Study dan unduh laporannya."],
+    ["beranda", "Ganti foto beranda", "Pilih foto yang tampil di halaman depan."],
+  ].map(([path, label, detail]) => ({ href: "/admin/" + path, label, detail }))
+    .filter(task => canAccessPath(admin, task.href));
+  if (!tasks.length) {
+    for (const item of getAllowedNavGroups(admin).flatMap(group => group.items).slice(0, 4)) {
+      tasks.push({ ...item, detail: "Buka bagian ini untuk melihat dan mengelola isinya." });
+    }
+  }
   return (
     <section className="ul-launch">
       <div className="lia-welcome">
@@ -30,12 +40,13 @@ export function Launchpad({ admin }: { admin: AdminProfile }) {
         <h1>Selamat datang, {admin.name}</h1>
         <CampusLines />
       </div>
-      {modules.length > 0 && <nav aria-label="Akses cepat">
-        {(shortcuts.length ? shortcuts : modules.slice(0, 4)).map(item => {
+      <h2>Mau ubah apa?</h2>
+      <nav aria-label="Pilihan tugas">
+        {tasks.map(item => {
           const Icon = item.href.endsWith("/berita-terkini") ? Newspaper : item.href.endsWith("/pengumuman") ? Megaphone : item.href.endsWith("/agenda-acara") ? CalendarDays : Files;
-          return <Link key={item.href} href={item.href}><Icon size={18} />{item.label}<ArrowUpRight size={15}/></Link>;
+          return <a key={item.href} href={item.href === "/admin/beranda" ? "#foto-beranda" : item.href}><Icon size={18} /><span>{item.label}<small>{item.detail}</small></span><ArrowUpRight size={15}/></a>;
         })}
-      </nav>}
+      </nav>
     </section>
   );
 }

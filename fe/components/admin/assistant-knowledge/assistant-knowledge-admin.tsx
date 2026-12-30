@@ -1,10 +1,12 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { errorMessage, formatDate } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   KNOWLEDGE_LIMITS,
   assistantKnowledgeAdminApi,
@@ -196,7 +198,7 @@ function KnowledgeForm({
 
     if (!cleanTitle) return setError("Judul wajib diisi.");
     if (!cleanCategory) return setError("Kategori wajib diisi.");
-    if (!cleanContent) return setError("Isi knowledge wajib diisi.");
+    if (!cleanContent) return setError("Isi Bahan jawaban wajib diisi.");
     if (overLimit) return setError(`Isi knowledge maksimal ${KNOWLEDGE_LIMITS.content.toLocaleString("id-ID")} karakter.`);
     if (cleanPath && !isSafeSourcePath(cleanPath)) {
       return setError("Sumber harus berupa URL http/https atau path yang diawali satu '/', contoh: /pmb/jalur-rpl.");
@@ -229,7 +231,7 @@ function KnowledgeForm({
     <div className="aa-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
       <form aria-labelledby={`${uid}-title`} aria-modal="true" className="aa-modal aa-modal-wide" onSubmit={submit} role="dialog">
         <h2 className="aa-modal-title" id={`${uid}-title`}>
-          {knowledge ? "Ubah Knowledge" : "Tambah Knowledge"}
+          {knowledge ? "Ubah Bahan jawaban" : "Tambah Bahan jawaban"}
         </h2>
 
         <label className="aa-field">
@@ -263,15 +265,15 @@ function KnowledgeForm({
           <label className="aa-field">
             <span>Status</span>
             <select onChange={(e) => setStatus(e.target.value as KnowledgeStatus)} value={status}>
-              <option value="published">Published (dipakai AI Assistant)</option>
-              <option value="draft">Draft (belum dipakai)</option>
+              <option value="published">Tayang (dipakai AI Assistant)</option>
+              <option value="draft">Belum tayang (belum dipakai)</option>
             </select>
           </label>
         </div>
 
         <div className="aa-field">
           <label htmlFor={`${uid}-content`}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Isi knowledge *</span>{" "}
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Isi Bahan jawaban *</span>{" "}
             <small className="aa-hint">— tulis fakta resmi dengan kalimat jelas. AI hanya menjawab dari isi ini.</small>
           </label>
           <textarea
@@ -325,8 +327,8 @@ function KnowledgeForm({
 
         <div className="aa-field">
           <label htmlFor={`${uid}-valid`}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>Berlaku sampai</span>{" "}
-            <small className="aa-hint">— kosongkan jika tidak ada batas. Setelah tanggal ini, AI berhenti memakai knowledge ini.</small>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Berlaku sampai</span>{" "}
+            <small className="aa-hint">— kosongkan jika tidak ada batas. Setelah tanggal ini, AI berhenti memakai Bahan jawaban ini.</small>
           </label>
           <input id={`${uid}-valid`} onChange={(e) => setValidUntil(e.target.value)} type="date" value={validUntil} />
           {validUntil && (
@@ -347,7 +349,7 @@ function KnowledgeForm({
             Batal
           </button>
           <button className="aa-btn aa-btn-primary" disabled={saving || overLimit} type="submit">
-            {saving ? "Menyimpan..." : knowledge ? "Simpan Perubahan" : "Tambah Knowledge"}
+            {saving ? "Menyimpan..." : knowledge ? "Simpan Perubahan" : "Tambah Bahan jawaban"}
           </button>
         </div>
       </form>
@@ -367,14 +369,14 @@ function KnowledgeFormLoader({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const detail = useApi(`assistant-knowledge-detail:${knowledge?.id ?? "new"}`, () =>
+  const detail = useAdminData(`assistant-knowledge-detail:${knowledge?.id ?? "new"}`, () =>
     knowledge ? assistantKnowledgeAdminApi.detail(knowledge.id) : Promise.resolve(null),
   );
 
   if (knowledge && (detail.loading || detail.error)) {
     return (
       <div className="aa-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div aria-label="Memuat knowledge" aria-modal="true" className="aa-modal aa-modal-wide" role="dialog">
+        <div aria-label="Memuat bahan jawaban" aria-modal="true" className="aa-modal aa-modal-wide" role="dialog">
           {detail.error ? (
             <>
               <p className="aa-error" role="alert">
@@ -388,7 +390,7 @@ function KnowledgeFormLoader({
             </>
           ) : (
             <p aria-live="polite" className="aa-empty">
-              Memuat isi knowledge...
+              Memuat isi Bahan jawaban...
             </p>
           )}
         </div>
@@ -423,7 +425,7 @@ export function AssistantKnowledgeAdmin() {
 
   useEffect(() => setPage(1), [search, category, status]);
 
-  const list = useApi(`assistant-knowledge-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
+  const list = useAdminList(`assistant-knowledge-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
     assistantKnowledgeAdminApi.list({ page, limit: PAGE_LIMIT, search, category, status }),
   );
 
@@ -450,7 +452,7 @@ export function AssistantKnowledgeAdmin() {
     setActionError(null);
     try {
       await assistantKnowledgeAdminApi.update(item.id, { status: item.status === "published" ? "draft" : "published" });
-      setNotice(item.status === "published" ? "Knowledge dikembalikan ke draft." : "Knowledge dipublikasikan.");
+      setNotice(item.status === "published" ? "Bahan jawaban tidak lagi tayang." : "Bahan jawaban dipublikasikan.");
       reload();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -462,7 +464,7 @@ export function AssistantKnowledgeAdmin() {
     setActionError(null);
     try {
       await assistantKnowledgeAdminApi.remove(item.id);
-      setNotice("Knowledge dihapus.");
+      setNotice("Bahan jawaban dihapus.");
       // Jika yang dihapus adalah satu-satunya item di halaman terakhir, mundur satu halaman.
       if (items.length === 1 && page > 1) setPage(page - 1);
       else reload();
@@ -475,25 +477,25 @@ export function AssistantKnowledgeAdmin() {
     <section className="aa-page" data-module="assistant-knowledge">
       <header className="aa-header">
         <div>
-          <h1 className="aa-title">Knowledge AI Assistant</h1>
+          <h1 className="aa-title">Bahan jawaban asisten AI</h1>
           <p className="aa-subtitle">Kelola informasi resmi yang menjadi sumber jawaban AI Assistant di website.</p>
         </div>
         <button className="aa-btn aa-btn-primary" onClick={() => setEditing("new")} type="button">
-          + Tambah Knowledge
+          + Tambah Bahan jawaban
         </button>
       </header>
 
       <details className="ak-info"><summary>Sumber jawaban dan masa berlaku</summary><p>
-        <strong>Cara kerja:</strong> AI hanya memakai knowledge berstatus <strong>Published</strong> yang belum melewati tanggal
+        <strong>Cara kerja:</strong> AI hanya memakai Bahan jawaban berstatus <strong>Tayang</strong> yang belum melewati tanggal
         &quot;Berlaku sampai&quot;. Berita, pengumuman, kalender akademik, dan akreditasi dibaca otomatis dari modulnya masing-masing,
         jadi <strong>tidak perlu</strong> ditulis ulang di sini. Jangan memasukkan data pribadi atau informasi yang belum pasti.
       </p></details>
 
       <div className="aa-filters ak-filters">
         <input
-          aria-label="Cari judul knowledge"
+          aria-label="Cari judul Bahan jawaban"
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Cari judul knowledge..."
+          placeholder="Cari judul Bahan jawaban..."
           type="search"
           value={searchInput}
         />
@@ -507,8 +509,8 @@ export function AssistantKnowledgeAdmin() {
         </select>
         <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as KnowledgeStatus | "")} value={status}>
           <option value="">Semua status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="published">Tayang</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
 
@@ -529,17 +531,17 @@ export function AssistantKnowledgeAdmin() {
         </p>
       ) : list.loading && !list.data ? (
         <p aria-live="polite" className="aa-empty">
-          Memuat knowledge...
+          Memuat bahan jawaban...
         </p>
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada knowledge yang cocok. Klik &quot;Tambah Knowledge&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status || category)} onAdd={() => setEditing("new")} />
       ) : (
         <Register title="Basis pengetahuan">
           <div className="aa-table-wrap">
           <table className="aa-table">
             <thead>
               <tr>
-                <th>Knowledge</th>
+                <th>Bahan jawaban</th>
                 <th>Kategori</th>
                 <th>Berlaku sampai</th>
                 <th>Status</th>
@@ -552,7 +554,7 @@ export function AssistantKnowledgeAdmin() {
                 const validity = validityOf(item.validUntil);
                 return (
                   <tr data-record="" key={item.id}>
-                    <td data-label="Knowledge">
+                    <td data-label="Bahan jawaban">
                       <div className="ak-title-cell">
                         <strong>{item.title}</strong>
                         {item.keywords.length > 0 && (
@@ -585,7 +587,7 @@ export function AssistantKnowledgeAdmin() {
                       )}
                     </td>
                     <td data-label="Status">
-                      <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Published" : "Draft"}</span>
+                      <span className={`aa-badge aa-badge-${item.status}`}>{item.status === "published" ? "Tayang" : "Belum tayang"}</span>
                     </td>
                     <td data-label="Diperbarui">
                       {formatDate(item.updatedAt)}
@@ -595,7 +597,7 @@ export function AssistantKnowledgeAdmin() {
                     </td>
                     <td data-label="Aksi" className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(item)} type="button">
-                        {item.status === "published" ? "Jadikan Draft" : "Publish"}
+                        {item.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                       </button>
                       <button className="aa-btn aa-btn-sm" onClick={() => setEditing(item)} type="button">
                         Ubah
@@ -619,7 +621,7 @@ export function AssistantKnowledgeAdmin() {
             Sebelumnya
           </button>
           <span>
-            Halaman {pagination.page} dari {pagination.totalPages} · {pagination.total} knowledge
+            Halaman {pagination.page} dari {pagination.totalPages} · {pagination.total} Bahan jawaban
           </span>
           <button className="aa-btn aa-btn-sm" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)} type="button">
             Berikutnya
@@ -633,7 +635,7 @@ export function AssistantKnowledgeAdmin() {
           knowledge={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {
-            setNotice(editing === "new" ? "Knowledge ditambahkan." : "Perubahan disimpan.");
+            setNotice(editing === "new" ? "Bahan jawaban ditambahkan." : "Perubahan disimpan.");
             setEditing(null);
             reload();
           }}

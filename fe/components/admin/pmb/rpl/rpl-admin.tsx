@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   rplAdminApi,
   type AdminRplFee,
@@ -131,8 +133,8 @@ function StepModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -265,8 +267,8 @@ function RequirementModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -390,8 +392,8 @@ function ScheduleModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -515,8 +517,8 @@ function FeeModal({
                 }
                 value={form.status}
               >
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
+                <option value="published">Tayang</option>
+                <option value="draft">Belum tayang</option>
               </select>
             </div>
           </div>
@@ -587,11 +589,11 @@ export function RplAdmin() {
   });
 
   // Queries
-  const stepsList = useApi(`rpl-steps-${stepStatus}-${stepSearch}-${refreshSteps}`, () =>
+  const stepsList = useAdminList(`rpl-steps-${stepStatus}-${stepSearch}-${refreshSteps}`, () =>
     rplAdminApi.listSteps({ status: stepStatus, search: stepSearch, limit: PAGE_LIMIT })
   );
 
-  const reqsList = useApi(
+  const reqsList = useAdminList(
     `rpl-reqs-${reqType}-${reqStatus}-${reqSearch}-${refreshReqs}`,
     () =>
       rplAdminApi.listRequirements({
@@ -602,13 +604,13 @@ export function RplAdmin() {
       })
   );
 
-  const schedulesList = useApi(`rpl-schedules-${refreshSchedules}`, () =>
+  const schedulesList = useAdminData(`rpl-schedules-${refreshSchedules}`, () =>
     rplAdminApi.listSchedules()
   );
 
-  const feesList = useApi(`rpl-fees-${refreshFees}`, () => rplAdminApi.listFees());
+  const feesList = useAdminData(`rpl-fees-${refreshFees}`, () => rplAdminApi.listFees());
 
-  const settingsData = useApi(`rpl-settings-${refreshSettings}`, () =>
+  const settingsData = useAdminData(`rpl-settings-${refreshSettings}`, () =>
     rplAdminApi.getSettings()
   );
 
@@ -795,7 +797,7 @@ export function RplAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header & Teks Umum
+          Pengaturan Judul halaman & Teks Umum
         </button>
       </nav>
 
@@ -828,8 +830,8 @@ export function RplAdmin() {
               value={stepStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -838,7 +840,7 @@ export function RplAdmin() {
           ) : stepsList.loading && !stepsList.data ? (
             <p className="aa-empty">Memuat daftar alur pendaftaran...</p>
           ) : (stepsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada alur pendaftaran. Tambahkan yang pertama!</p>
+            <EmptyState filtered={Boolean(stepSearchInput || stepStatus)} onAdd={() => setEditingStep("new")} />
           ) : (
             <Register title="Data jalur RPL">
               <div className="aa-table-wrap">
@@ -862,7 +864,7 @@ export function RplAdmin() {
                         <strong>{s.title}</strong>
                       </td>
                       <td data-label="Keterangan / Instruksi">
-                        <span style={{ color: "#475569", fontSize: "0.875rem" }}>{s.description}</span>
+                        <span style={{ color: "#475569", fontSize: "14px" }}>{s.description}</span>
                       </td>
                       <td data-label="Status" style={{ textAlign: "center" }}>
                         <button
@@ -871,7 +873,7 @@ export function RplAdmin() {
                           style={{ cursor: "pointer", border: "none" }}
                           type="button"
                         >
-                          {s.status === "published" ? "Published" : "Draft"}
+                          {s.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -879,7 +881,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingStep(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -887,7 +889,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteStep(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -930,8 +932,8 @@ export function RplAdmin() {
               value={reqStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -940,7 +942,7 @@ export function RplAdmin() {
           ) : reqsList.loading && !reqsList.data ? (
             <p className="aa-empty">Memuat daftar syarat & dokumen...</p>
           ) : (reqsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada data syarat atau dokumen yang sesuai.</p>
+            <EmptyState filtered={Boolean(reqSearchInput || reqStatus || reqType)} onAdd={() => setEditingReq("new")} />
           ) : (
             <Register title="Data jalur RPL">
               <div className="aa-table-wrap">
@@ -963,7 +965,7 @@ export function RplAdmin() {
                             display: "inline-block",
                             padding: "0.2rem 0.5rem",
                             borderRadius: "4px",
-                            fontSize: "0.75rem",
+                            fontSize: "14px",
                             fontWeight: 600,
                             backgroundColor: r.type === "syarat" ? "#e0e7ff" : "#fef3c7",
                             color: r.type === "syarat" ? "#3730a3" : "#92400e",
@@ -983,7 +985,7 @@ export function RplAdmin() {
                           style={{ cursor: "pointer", border: "none" }}
                           type="button"
                         >
-                          {r.status === "published" ? "Published" : "Draft"}
+                          {r.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -991,7 +993,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingReq(r)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -999,7 +1001,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteReq(r)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -1068,7 +1070,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingSchedule(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -1076,7 +1078,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteSchedule(s)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -1087,8 +1089,8 @@ export function RplAdmin() {
                   ))}
                   {(schedulesList.data?.length ?? 0) === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ textAlign: "center", color: "#64748b" }}>
-                        Belum ada jadwal perkuliahan.
+                      <td colSpan={4} style={{ textAlign: "center", color: "#50616c" }}>
+                        <EmptyState onAdd={() => setEditingSchedule("new")} label="Tambah jadwal" />
                       </td>
                     </tr>
                   )}
@@ -1147,7 +1149,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingFee(f)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -1155,7 +1157,7 @@ export function RplAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteFee(f)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -1166,8 +1168,8 @@ export function RplAdmin() {
                   ))}
                   {(feesList.data?.length ?? 0) === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ textAlign: "center", color: "#64748b" }}>
-                        Belum ada data komponen biaya.
+                      <td colSpan={4} style={{ textAlign: "center", color: "#50616c" }}>
+                        <EmptyState onAdd={() => setEditingFee("new")} label="Tambah biaya" />
                       </td>
                     </tr>
                   )}
@@ -1184,11 +1186,11 @@ export function RplAdmin() {
         <form className="aa-form" onSubmit={handleSaveSettings} style={{ maxWidth: 760 }}>
           <section className="aa-settings-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, borderBottom: "1px solid #e2e8f0", paddingBottom: "0.5rem" }}>
-              Teks Pengantar Hero
+              Teks pengantar banner atas
             </h2>
 
             <div>
-              <label htmlFor="rpl-hero-eyebrow">Eyebrow Hero</label>
+              <label htmlFor="rpl-hero-eyebrow">Teks kecil di atas judul banner</label>
               <input
                 id="rpl-hero-eyebrow"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroEyebrow: e.target.value }))}
@@ -1198,7 +1200,7 @@ export function RplAdmin() {
             </div>
 
             <div>
-              <label htmlFor="rpl-hero-title">Judul Hero</label>
+              <label htmlFor="rpl-hero-title">Judul Banner atas</label>
               <input
                 id="rpl-hero-title"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroTitle: e.target.value }))}
@@ -1208,7 +1210,7 @@ export function RplAdmin() {
             </div>
 
             <div>
-              <label htmlFor="rpl-hero-desc">Deskripsi Hero</label>
+              <label htmlFor="rpl-hero-desc">Deskripsi Banner atas</label>
               <textarea
                 id="rpl-hero-desc"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroDescription: e.target.value }))}
@@ -1219,7 +1221,7 @@ export function RplAdmin() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
               <div>
-                <label htmlFor="rpl-art-mark">Badge / Singkatan Hero Art</label>
+                <label htmlFor="rpl-art-mark">Badge / Singkatan Banner atas Art</label>
                 <input
                   id="rpl-art-mark"
                   onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroArtMark: e.target.value }))}
@@ -1228,7 +1230,7 @@ export function RplAdmin() {
                 />
               </div>
               <div>
-                <label htmlFor="rpl-art-caption">Caption Art Hero</label>
+                <label htmlFor="rpl-art-caption">Caption Art Banner atas</label>
                 <input
                   id="rpl-art-caption"
                   onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroArtCaption: e.target.value }))}
@@ -1324,7 +1326,7 @@ export function RplAdmin() {
                     backgroundColor: "#f1f5f9",
                     border: "1px solid #cbd5e1",
                     borderRadius: "4px",
-                    fontSize: "0.85rem",
+                    fontSize: "14px",
                   }}
                 >
                   {b}

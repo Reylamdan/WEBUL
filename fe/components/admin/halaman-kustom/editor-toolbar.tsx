@@ -32,7 +32,7 @@ export function EditorToolbar({ model }: { model: EditorToolbarModel }) {
         </button>
         {model.isPublished && (
           <a className="aa-btn aa-btn-sm" href={model.publicPath} rel="noopener" target="_blank">
-            Lihat
+            Lihat di website
           </a>
         )}
         {model.isPublished && (
@@ -41,7 +41,7 @@ export function EditorToolbar({ model }: { model: EditorToolbarModel }) {
           </button>
         )}
         <button className="aa-btn aa-btn-sm" disabled={busy || !model.dirty} onClick={model.onSave} type="button">
-          Simpan Draft
+          Simpan tanpa menayangkan
         </button>
         <button className="aa-btn aa-btn-sm aa-btn-primary" disabled={busy} onClick={model.onPublish} type="button">
           {model.publishing ? "Menerbitkan..." : model.isPublished ? "Terbitkan Perubahan" : "Terbitkan"}

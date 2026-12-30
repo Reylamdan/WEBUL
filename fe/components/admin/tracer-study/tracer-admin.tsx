@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { TracerStudy } from "@/components/alumni/tracer-study";
@@ -19,6 +21,25 @@ import "@/components/admin/berita-terkini/berita-admin.css";
 import "./tracer-admin.css";
 
 const PAGE_LIMIT = 20;
+
+// Grafik memuat ringkasan terpisah dari daftar. Tangani kegagalan di dalam grafik.
+const chartSource: typeof adminTracerSource = {
+  ...adminTracerSource,
+  async fetchSummary(params, signal) {
+    try {
+      const summary = await adminTracerSource.fetchSummary(params, signal);
+      if (Number.isFinite(summary?.totalRespondents) && Array.isArray(summary.metrics) &&
+          summary.metrics.every(metric => typeof metric?.title === "string" &&
+            Array.isArray(metric.items) && metric.items.every(item =>
+              typeof item?.label === "string" && Number.isFinite(item.count) && Number.isFinite(item.percentage)))) {
+        return summary;
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+    }
+    throw new Error("Ringkasan belum dapat ditampilkan. Data dari server tidak tersedia atau tidak lengkap.");
+  },
+};
 
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const formatNumber = (value: number | null) => (value === null ? "—" : value.toLocaleString("id-ID"));
@@ -208,18 +229,18 @@ export function TracerAdmin() {
   useEffect(() => setPage(1), [query, year, program]);
 
   const filters = useApi(`tracer-admin-filters:${refresh}`, tracerAdminApi.filters);
-  const yearRows = filters.data?.years ?? [];
-  const programs = filters.data?.programs ?? [];
-  const totalAll = yearRows.reduce((sum, row) => sum + row.total, 0);
+  const yearRows = Array.isArray(filters.data?.years) ? filters.data.years : [];
+  const programs = Array.isArray(filters.data?.programs) ? filters.data.programs : [];
+  const totalAll = yearRows.reduce((sum, row) => sum + (Number.isFinite(row?.total) ? row.total : 0), 0);
 
   const list = useApi(`tracer-admin:${page}:${year}:${program}:${query}:${refresh}`, () =>
     tracerAdminApi.list({ page, limit: PAGE_LIMIT, year, program, q: query }),
   );
-  const items = list.data?.items ?? [];
+  const items = Array.isArray(list.data?.items) ? list.data.items : [];
   const pagination = list.data?.pagination;
 
-  const pageAllSelected = items.length > 0 && items.every((row) => selected.has(row.id));
-  const pageSomeSelected = items.some((row) => selected.has(row.id));
+  const pageAllSelected = items.length > 0 && items.every((row) => selected.has(row?.id));
+  const pageSomeSelected = items.some((row) => selected.has(row?.id));
   const headCheckbox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (headCheckbox.current) headCheckbox.current.indeterminate = pageSomeSelected && !pageAllSelected;
@@ -285,14 +306,32 @@ export function TracerAdmin() {
     }
   }
 
+  const badFilters = !filters.loading && (
+    !Array.isArray(filters.data?.years) || !Array.isArray(filters.data?.programs) ||
+    yearRows.some(row => !Number.isInteger(row?.year) || !Number.isFinite(row.total)) ||
+    programs.some(name => typeof name !== "string")
+  );
+  const badList = !list.loading && (
+    !Array.isArray(list.data?.items) || !pagination ||
+    ![pagination.page, pagination.total, pagination.totalPages].every(Number.isInteger) ||
+    items.some(row => !row || typeof row.id !== "string" ||
+      ![row.fullName, row.nim, row.email, row.studyProgram, row.submittedAt].every(value => typeof value === "string") ||
+      !Number.isFinite(Date.parse(row.submittedAt)) ||
+      ![row.graduationYear, row.surveyYear].every(Number.isFinite) ||
+      ![row.f8, row.f14, row.f502, row.f505].every(value => value === null || Number.isFinite(value)))
+  );
+  if (badFilters || badList || filters.error || list.error) {
+    return <LoadError retry={() => setRefresh(value => value + 1)} />;
+  }
+  if (filters.loading || list.loading) return <p role="status">Memuat data alumni...</p>;
+
   return (
     <section className="aa-page" data-module="tracer">
       <header className="aa-header">
         <div>
           <h1 className="aa-title">Tracer Study</h1>
           <p className="aa-subtitle">
-            Data masuk otomatis dari form Tracer Study yang diisi alumni di halaman website. Admin tidak mengisi atau
-            mengimpor data; pilih data yang ingin dimuat, lalu unduh sebagai PDF yang tertata rapi.
+            Jawaban alumni muncul di sini setelah mereka mengisi formulir di website. Pilih jawaban yang ingin diunduh sebagai PDF.
           </p>
         </div>
         <div className="tsa-actions-row">
@@ -317,11 +356,7 @@ export function TracerAdmin() {
           {actionError}
         </p>
       )}
-      {Boolean(filters.error) && !filters.data && (
-        <p className="aa-error" role="alert">
-          {errorMessage(filters.error)}
-        </p>
-      )}
+
 
       <nav className="ul-switch" aria-label="Bagian tracer study"><a href="#ul-responses">Kiriman alumni</a><a href="#ul-charts">Grafik survei</a></nav>
       <div className="tsa-panel" id="ul-responses">
@@ -396,20 +431,8 @@ export function TracerAdmin() {
           </div>
         </div>
 
-        {list.error && !list.data ? (
-          <p className="aa-error" role="alert">
-            {errorMessage(list.error)}
-          </p>
-        ) : list.loading && !list.data ? (
-          <p aria-live="polite" className="aa-empty">
-            Memuat data alumni...
-          </p>
-        ) : items.length === 0 ? (
-          <p className="aa-empty">
-            {hasFilter
-              ? "Tidak ada data yang cocok dengan filter."
-              : "Belum ada alumni yang mengisi form Tracer Study di halaman website."}
-          </p>
+        {items.length === 0 ? (
+          <EmptyState filtered={hasFilter} detail="Jawaban akan muncul setelah alumni mengisi formulir." href="/alumni/tracer-study" label="Buka formulir alumni" />
         ) : (
           <Register title="Respons alumni">
             <div className="aa-table-wrap">
@@ -439,11 +462,11 @@ export function TracerAdmin() {
               </thead>
               <tbody>
                 {items.map((row) => (
-                  <tr className={selected.has(row.id) ? "is-selected" : undefined} key={row.id}>
+                  <tr className={selected.has(row?.id) ? "is-selected" : undefined} key={row.id}>
                     <td className="tsa-check-col">
                       <input
                         aria-label={`Pilih ${row.fullName}`}
-                        checked={selected.has(row.id)}
+                        checked={selected.has(row?.id)}
                         onChange={() => toggleOne(row.id)}
                         type="checkbox"
                       />
@@ -498,7 +521,7 @@ export function TracerAdmin() {
           <small className="tsa-muted"> · dihitung dari data yang diisi alumni lewat form</small>
         </summary>
         <div className="tsa-charts">
-          <TracerStudy key={refresh} source={adminTracerSource} />
+          <TracerStudy key={refresh} source={chartSource} />
         </div>
       </details>
 

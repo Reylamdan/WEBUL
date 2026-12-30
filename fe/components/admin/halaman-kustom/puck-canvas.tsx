@@ -10,7 +10,7 @@ import type { CmsBlock } from "@/lib/cms-api";
 import "@/components/page-builder/page-builder.css";
 import { createImageRegistry, createPuckConfig, toPuckData, toSavedBlocks } from "./puck-config";
 
-// Tombol "Publish" bawaan Puck disembunyikan: alur simpan/terbit memakai bilah aksi kita (editor-toolbar.tsx)
+// Tombol "Tayangkan" bawaan Puck disembunyikan: alur simpan/terbit memakai bilah aksi kita (editor-toolbar.tsx)
 // yang ada di atas kanvas dan selalu satu baris.
 const HideDefaultActions = () => <></>;
 

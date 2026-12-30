@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/lib/api";
@@ -87,7 +88,7 @@ function SectionCard<K extends ContentKey>({
       >
         <span>
           <strong style={{ fontSize: 16 }}>{title}</strong>
-          <span style={{ display: "block", fontSize: 12.5, color: "var(--admin-muted)", marginTop: 2 }}>{description}</span>
+          <span style={{ display: "block", fontSize: 14, color: "var(--admin-muted)", marginTop: 2 }}>{description}</span>
         </span>
         {dirty && <small>Belum disimpan</small>}
         <ChevronDown size={18} />
@@ -130,7 +131,7 @@ function ItemBox({ children, onRemove, label }: { children: React.ReactNode; onR
   return (
     <div style={{ border: "1px solid var(--admin-border, #e2e8ed)", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 10, background: "#f8fafc" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <strong style={{ fontSize: 13 }}>{label}</strong>
+        <strong style={{ fontSize: 14 }}>{label}</strong>
         <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={onRemove} type="button">
           Hapus
         </button>
@@ -176,7 +177,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
     };
   }, []);
 
-  if (error) return <p className="aa-error">{error}</p>;
+  if (error) return <LoadError />;
   if (!content) return <p style={{ color: "var(--admin-muted)", padding: 24 }}>Memuat konten beranda...</p>;
 
   const common = { onNotice, onSaved: (next: HomepageContent) => setContent(next) };
@@ -187,7 +188,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
         {(d, set) => (
           <>
             <div className="aa-row">
-              <TextField label="Label kecil (eyebrow)" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
+              <TextField label="Teks kecil di atas judul" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
               <TextField label="Teks catatan gambar" max={100} onChange={(v) => set({ ...d, imageNote: v })} value={d.imageNote} />
             </div>
             <div className="aa-row">
@@ -212,12 +213,12 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
         {(d, set) => (
           <>
             <div className="aa-row">
-              <TextField label="Label kecil (eyebrow)" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
+              <TextField label="Teks kecil di atas judul" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
               <TextField label="Judul" max={150} onChange={(v) => set({ ...d, title: v })} value={d.title} />
             </div>
             <TextField label="Ringkasan" max={400} multiline onChange={(v) => set({ ...d, lead: v })} value={d.lead} />
 
-            <strong style={{ fontSize: 13 }}>Poin nilai</strong>
+            <strong style={{ fontSize: 14 }}>Poin nilai</strong>
             {d.values.map((val, i) => (
               <ItemBox key={i} label={`Poin ${i + 1}`} onRemove={() => set({ ...d, values: d.values.filter((_, k) => k !== i) })}>
                 <div className="aa-row">
@@ -254,7 +255,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
         {(d, set) => (
           <>
             <div className="aa-row">
-              <TextField label="Label kecil (eyebrow)" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
+              <TextField label="Teks kecil di atas judul" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
               <TextField label="Judul" max={120} onChange={(v) => set({ ...d, title: v })} value={d.title} />
             </div>
             <TextField label="Kalimat pengantar" max={300} onChange={(v) => set({ ...d, lead: v })} value={d.lead} />
@@ -263,7 +264,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
               <LinkField label="Tautan 'lihat semua' — tujuan" onChange={(v) => set({ ...d, linkHref: v })} value={d.linkHref} />
             </div>
 
-            <strong style={{ fontSize: 13 }}>Kartu program</strong>
+            <strong style={{ fontSize: 14 }}>Kartu program</strong>
             {d.items.map((item, i) => (
               <ItemBox key={i} label={`Program ${i + 1}${item.title ? ` — ${item.title}` : ""}`} onRemove={() => set({ ...d, items: d.items.filter((_, k) => k !== i) })}>
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -307,7 +308,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
         {(d, set) => (
           <>
             <div className="aa-row">
-              <TextField label="Label kecil (eyebrow)" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
+              <TextField label="Teks kecil di atas judul" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
               <TextField label="Judul" max={150} onChange={(v) => set({ ...d, title: v })} value={d.title} />
             </div>
             <TextField label="Deskripsi" max={400} multiline onChange={(v) => set({ ...d, description: v })} value={d.description} />
@@ -324,7 +325,7 @@ export function ContentTab({ onNotice }: { onNotice: (msg: string) => void }) {
         {(d, set) => (
           <>
             <div className="aa-row">
-              <TextField label="Label kecil (eyebrow)" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
+              <TextField label="Teks kecil di atas judul" max={60} onChange={(v) => set({ ...d, eyebrow: v })} value={d.eyebrow} />
               <TextField label="Judul" max={150} onChange={(v) => set({ ...d, title: v })} value={d.title} />
             </div>
             <TextField label="Deskripsi" max={400} multiline onChange={(v) => set({ ...d, description: v })} value={d.description} />

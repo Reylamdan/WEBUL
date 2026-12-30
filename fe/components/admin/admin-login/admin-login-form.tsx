@@ -232,6 +232,7 @@ export function AdminLoginForm() {
                 )}
               </button>
             </form>
+            <p className="admin-login-security-note">Lupa password? Hubungi Admin Utama</p>
 
             {signedInAs ? (
               <p className="admin-login-welcome" role="status">
@@ -245,12 +246,13 @@ export function AdminLoginForm() {
               Akses dilindungi dan hanya tersedia untuk administrator aktif.
             </p>
           </section>
+          <p className="admin-login-copyright">
+            © Universitas LIA. Seluruh hak cipta dilindungi.
+          </p>
         </div>
       </div>
 
-      <p className="admin-login-copyright">
-        © Universitas LIA. Seluruh hak cipta dilindungi.
-      </p>
+
     </main>
   );
 }

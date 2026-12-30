@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, ListLoading, FilterReset } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage, formatDate } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   agendaAdminApi,
   type AdminAgendaEvent,
@@ -232,8 +234,8 @@ function EventForm({
         <label className="aa-field">
           <span>Status</span>
           <select onChange={(e) => set("status", e.target.value as AgendaStatus)} value={form.status}>
-            <option value="draft">Draft (belum tampil di website)</option>
-            <option value="published">Published (tampil di website)</option>
+            <option value="draft">Belum tayang (belum tampil di website)</option>
+            <option value="published">Tayang (tampil di website)</option>
           </select>
         </label>
 
@@ -271,8 +273,8 @@ export function AgendaAdmin() {
 
   useEffect(() => setPage(1), [search, category, status]);
 
-  const categories = useApi("agenda-admin-categories", agendaAdminApi.categories);
-  const list = useApi(`agenda-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
+  const categories = useAdminData("agenda-admin-categories", agendaAdminApi.categories);
+  const list = useAdminList(`agenda-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
     agendaAdminApi.list({ page, limit: PAGE_LIMIT, search, category, status }),
   );
 
@@ -284,7 +286,7 @@ export function AgendaAdmin() {
     setActionError(null);
     try {
       await agendaAdminApi.update(event.id, { status: event.status === "published" ? "draft" : "published" });
-      setNotice(event.status === "published" ? "Acara dikembalikan ke draft." : "Acara dipublikasikan.");
+      setNotice(event.status === "published" ? "Acara tidak lagi tayang." : "Acara dipublikasikan.");
       reload();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -335,8 +337,8 @@ export function AgendaAdmin() {
         </select>
         <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as AgendaStatus | "")} value={status}>
           <option value="">Semua status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="published">Tayang</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
       {(searchInput || category || status) && (
@@ -366,7 +368,7 @@ export function AgendaAdmin() {
       ) : list.loading && !list.data ? (
         <ListLoading label="Memuat acara..." />
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada acara yang cocok. Klik &quot;Tambah Acara&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status || category)} onAdd={() => setEditing("new")} />
       ) : (
         <Register summary={items.filter(item => item.status === "published").length + " dari " + items.length + " terbit di halaman ini"} title="Jadwal acara">
           <div className="aa-table-wrap">
@@ -403,11 +405,11 @@ export function AgendaAdmin() {
                     {event.endDate !== event.startDate && <small>s.d. {formatDate(event.endDate)}</small>}
                   </td>
                   <td data-label="Status">
-                    <span className={`aa-badge aa-badge-${event.status}`}>{event.status === "published" ? "Published" : "Draft"}</span>
+                    <span className={`aa-badge aa-badge-${event.status}`}>{event.status === "published" ? "Tayang" : "Belum tayang"}</span>
                   </td>
                   <td data-label="Aksi" className="aa-actions">
                     <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(event)} type="button">
-                      {event.status === "published" ? "Jadikan Draft" : "Publish"}
+                      {event.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                     </button>
                     <button className="aa-btn aa-btn-sm" onClick={() => setEditing(event)} type="button">
                       Ubah

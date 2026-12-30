@@ -1,10 +1,11 @@
 "use client";
 
+import { useAdminData } from "@/components/admin/use-admin-data";
 import { FocusMode } from "@/components/admin/workspace";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useApi } from "@/lib/use-api";
+
 import type { CmsBlock } from "@/lib/cms-api";
 import {
   CmsApiError,
@@ -127,7 +128,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
     clearMessages();
     setSaving(true);
     try {
-      if (await save()) setNotice("Draft disimpan. Belum tampil ke pengunjung sebelum diterbitkan.");
+      if (await save()) setNotice("Perubahan disimpan dan belum tayang.");
     } finally {
       busyRef.current = false;
       setSaving(false);
@@ -164,12 +165,12 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
 
   async function handleUnpublish() {
     if (busyRef.current) return;
-    if (!window.confirm("Tarik halaman dari publik? Halaman kembali menjadi draft dan langsung tidak bisa dibuka pengunjung.")) return;
+    if (!window.confirm("Tarik halaman dari publik? Pengunjung tidak bisa lagi membuka halaman ini.")) return;
     busyRef.current = true;
     clearMessages();
     try {
       commitPage(await cmsAdminApi.unpublishPage(pageRef.current.id));
-      setNotice("Halaman ditarik dari publik dan kembali menjadi draft.");
+      setNotice("Halaman tidak lagi tayang.");
     } catch (err) {
       reportError(err);
     } finally {
@@ -205,7 +206,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
       setDirty(false);
       setVersionsOpen(false);
       clearMessages();
-      setNotice(`Versi ${versionNo} dimuat ke draft. Terbitkan agar tampil ke pengunjung.`);
+      setNotice(`Versi ${versionNo} dimuat sebagai versi yang belum tayang. Terbitkan agar tampil ke pengunjung.`);
       return null;
     } catch (err) {
       if (err instanceof CmsApiError && err.code === "PAGE_CONFLICT") setConflict(true);
@@ -244,7 +245,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
             <span className="aa-badge aa-badge-published">Terbit</span>
           )
         ) : (
-          <span className="aa-badge aa-badge-draft">Draft</span>
+          <span className="aa-badge aa-badge-draft">Belum tayang</span>
         )}
       </header>
 
@@ -305,7 +306,7 @@ function EditorSession({ initialPage, onReload }: { initialPage: CmsAdminPage; o
 // Memuat halaman dari server, lalu menyerahkan ke sesi editor. Key berubah saat "muat ulang".
 export function PageEditor({ pageId }: { pageId: string }) {
   const [reloadKey, setReloadKey] = useState(0);
-  const load = useApi(`cms-page:${pageId}:${reloadKey}`, () => cmsAdminApi.getPage(pageId));
+  const load = useAdminData(`cms-page:${pageId}:${reloadKey}`, () => cmsAdminApi.getPage(pageId));
 
   if (load.error && !load.loading) {
     const notFound = load.error instanceof CmsApiError && load.error.status === 404;

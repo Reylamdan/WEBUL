@@ -1,11 +1,11 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
 import { errorMessage, resolveApiUrl } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-api";
-import { AdminIcon } from "@/components/admin/admin-icons";
 import {
   ARCHIVE_CATEGORIES,
   lpmArchiveAdminApi,
@@ -68,7 +68,7 @@ function getFileTypeBadge(type: "PDF" | "DOCX" | "XLSX" | null) {
         display: "inline-block",
         padding: "2px 7px",
         borderRadius: "4px",
-        fontSize: "11px",
+        fontSize: "14px",
         fontWeight: 700,
         backgroundColor: config.bg,
         color: config.text,
@@ -156,7 +156,7 @@ function ArchiveModal({
         onSaved("Data arsip berhasil diperbarui.");
       } else {
         // Mode Tambah
-        setSaveStep("Menyimpan draft arsip...");
+        setSaveStep("Menyimpan arsip yang belum tayang...");
         const created = await lpmArchiveAdminApi.create({
           title: title.trim(),
           category,
@@ -181,7 +181,7 @@ function ArchiveModal({
             ? status === "published"
               ? "Arsip baru berhasil ditambahkan dan dipublikasikan."
               : "Arsip baru beserta dokumen berhasil disimpan sebagai draf."
-            : "Draft arsip baru berhasil disimpan. Silakan unggah dokumen berkas agar dapat dipublikasikan."
+            : "Arsip baru disimpan dan belum tayang. Unggah dokumen agar arsip bisa ditayangkan."
         );
       }
       onClose();
@@ -292,7 +292,7 @@ function ArchiveModal({
               gap: 8,
             }}
           >
-            <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--admin-ink)" }}>
+            <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--admin-ink)" }}>
               Berkas Dokumen (PDF, DOCX, XLSX — Maks. 20 MB)
             </span>
 
@@ -306,7 +306,7 @@ function ArchiveModal({
                   background: "#ffffff",
                   border: "1px solid var(--admin-border, #e2e8f0)",
                   borderRadius: "6px",
-                  fontSize: "12.5px",
+                  fontSize: "14px",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
@@ -322,7 +322,7 @@ function ArchiveModal({
                   >
                     {item.fileName}
                   </span>
-                  <span style={{ color: "var(--admin-muted)", fontSize: "11px", flexShrink: 0 }}>
+                  <span style={{ color: "var(--admin-muted)", fontSize: "14px", flexShrink: 0 }}>
                     ({formatFileSize(item.fileSize)})
                   </span>
                 </div>
@@ -331,7 +331,7 @@ function ArchiveModal({
                     className="aa-btn aa-btn-sm"
                     href={resolveApiUrl(item.file.downloadUrl) || "#"}
                     rel="noopener noreferrer"
-                    style={{ textDecoration: "none", fontSize: "11.5px", padding: "3px 8px" }}
+                    style={{ textDecoration: "none", fontSize: "14px", padding: "3px 8px" }}
                     target="_blank"
                   >
                     Unduh
@@ -345,7 +345,7 @@ function ArchiveModal({
                 htmlFor={`${uid}-file`}
                 style={{
                   display: "block",
-                  fontSize: "12px",
+                  fontSize: "14px",
                   color: "var(--admin-muted)",
                   marginBottom: 4,
                 }}
@@ -359,7 +359,7 @@ function ArchiveModal({
                 type="file"
               />
               {file && (
-                <div style={{ marginTop: 4, fontSize: "12px", color: "#166534" }}>
+                <div style={{ marginTop: 4, fontSize: "14px", color: "#166534" }}>
                   File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
                 </div>
               )}
@@ -371,7 +371,7 @@ function ArchiveModal({
               Status Publikasi <strong style={{ color: "#b3261e" }}>*</strong>
             </span>
             <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 4 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "13.5px", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "14px", cursor: "pointer" }}>
                 <input
                   checked={status === "draft"}
                   name="status"
@@ -379,10 +379,10 @@ function ArchiveModal({
                   type="radio"
                   value="draft"
                 />
-                <span>Draft (Hanya dapat dilihat admin)</span>
+                <span>Belum tayang (Hanya dapat dilihat admin)</span>
               </label>
 
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "13.5px", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "14px", cursor: "pointer" }}>
                 <input
                   checked={status === "published"}
                   name="status"
@@ -394,7 +394,7 @@ function ArchiveModal({
               </label>
             </div>
             {!hasExistingFile && !file && status === "published" && (
-              <small style={{ color: "#b45309", fontSize: "12px", marginTop: 4 }}>
+              <small style={{ color: "#b45309", fontSize: "14px", marginTop: 4 }}>
                 ⚠️ Berkas dokumen wajib dilampirkan jika memilih status Dipublikasikan.
               </small>
             )}
@@ -474,7 +474,7 @@ function UploadDocumentModal({
 
           <div>
             <div style={{ fontSize: "14px", fontWeight: 700, color: "var(--admin-ink)" }}>{item.title}</div>
-            <div style={{ fontSize: "12px", color: "var(--admin-muted)", marginTop: 2 }}>
+            <div style={{ fontSize: "14px", color: "var(--admin-muted)", marginTop: 2 }}>
               Kategori: {item.category} • Tahun: {item.year}
             </div>
           </div>
@@ -486,10 +486,10 @@ function UploadDocumentModal({
                 background: "#f8fafc",
                 border: "1px solid var(--admin-border, #e2e8f0)",
                 borderRadius: "6px",
-                fontSize: "12.5px",
+                fontSize: "14px",
               }}
             >
-              <div style={{ color: "var(--admin-muted)", fontSize: "11px", marginBottom: 2 }}>Berkas Saat Ini:</div>
+              <div style={{ color: "var(--admin-muted)", fontSize: "14px", marginBottom: 2 }}>Berkas Saat Ini:</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {getFileTypeBadge(item.fileType)}
                 <strong>{item.fileName}</strong>
@@ -507,14 +507,14 @@ function UploadDocumentModal({
               type="file"
             />
             {file && (
-              <div style={{ marginTop: 4, fontSize: "12px", color: "#166534" }}>
+              <div style={{ marginTop: 4, fontSize: "14px", color: "#166534" }}>
                 File dipilih: <strong>{file.name}</strong> ({formatFileSize(file.size)})
               </div>
             )}
           </div>
 
           {item.status === "draft" && (
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "13px", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "14px", cursor: "pointer" }}>
               <input
                 checked={publishAfterUpload}
                 onChange={(e) => setPublishAfterUpload(e.target.checked)}
@@ -583,7 +583,7 @@ function DeleteConfirmModal({
               background: "#fff1f2",
               border: "1px solid #fecdd3",
               borderRadius: "6px",
-              fontSize: "12px",
+              fontSize: "14px",
               color: "#9f1239",
             }}
           >
@@ -663,9 +663,9 @@ export function ManajemenArsipAdmin() {
         setTotal(res.pagination.total);
         setTotalPages(res.pagination.totalPages || 1);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setError(errorMessage(err));
+        setError("Gagal memuat data.");
         setItems([]);
         setTotal(0);
         setTotalPages(1);
@@ -761,16 +761,6 @@ export function ManajemenArsipAdmin() {
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <Link
-            className="aa-btn"
-            href="/lpm/manajemen-arsip"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
-            target="_blank"
-            title="Lihat Halaman Direktori Publik"
-          >
-            <span>Halaman Publik</span>
-            <AdminIcon name="external" size={14} />
-          </Link>
 
           <button
             className="aa-btn aa-btn-primary"
@@ -800,7 +790,7 @@ export function ManajemenArsipAdmin() {
             border: "1px solid var(--admin-border, #e2e8ed)",
           }}
         >
-          <div style={{ fontSize: "12px", color: "var(--admin-muted)", fontWeight: 600, textTransform: "uppercase" }}>
+          <div style={{ fontSize: "14px", color: "var(--admin-muted)", fontWeight: 600, textTransform: "uppercase" }}>
             Total Arsip Terdata
           </div>
           <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--admin-ink-dark)", marginTop: 4 }}>
@@ -816,7 +806,7 @@ export function ManajemenArsipAdmin() {
             border: "1px solid var(--admin-border, #e2e8ed)",
           }}
         >
-          <div style={{ fontSize: "12px", color: "#166534", fontWeight: 600, textTransform: "uppercase" }}>
+          <div style={{ fontSize: "14px", color: "#166534", fontWeight: 600, textTransform: "uppercase" }}>
             Dipublikasikan (Halaman ini)
           </div>
           <div style={{ fontSize: "24px", fontWeight: 800, color: "#15803d", marginTop: 4 }}>
@@ -832,7 +822,7 @@ export function ManajemenArsipAdmin() {
             border: "1px solid var(--admin-border, #e2e8ed)",
           }}
         >
-          <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600, textTransform: "uppercase" }}>
+          <div style={{ fontSize: "14px", color: "#50616c", fontWeight: 600, textTransform: "uppercase" }}>
             Draf (Halaman ini)
           </div>
           <div style={{ fontSize: "24px", fontWeight: 800, color: "#475569", marginTop: 4 }}>
@@ -848,7 +838,7 @@ export function ManajemenArsipAdmin() {
             border: "1px solid var(--admin-border, #e2e8ed)",
           }}
         >
-          <div style={{ fontSize: "12px", color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>
+          <div style={{ fontSize: "14px", color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>
             Memiliki Berkas File
           </div>
           <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--admin-blue)", marginTop: 4 }}>
@@ -860,11 +850,11 @@ export function ManajemenArsipAdmin() {
       {/* Notifikasi & Error */}
       {notice && (
         <p className="aa-notice" onClick={() => setNotice(null)} style={{ cursor: "pointer" }}>
-          ✓ {notice} <span style={{ opacity: 0.6, fontSize: "12px", marginLeft: 8 }}>(klik untuk menutup)</span>
+          ✓ {notice} <span style={{ opacity: 0.6, fontSize: "14px", marginLeft: 8 }}>(klik untuk menutup)</span>
         </p>
       )}
 
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       {/* Filter & Pencarian Bar */}
       <section
@@ -955,7 +945,7 @@ export function ManajemenArsipAdmin() {
           </div>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "var(--admin-muted)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px", color: "var(--admin-muted)" }}>
           <span>
             Menampilkan data ke-<strong>{firstItem}</strong> sampai <strong>{lastItem}</strong> dari total <strong>{total}</strong> dokumen arsip
           </span>
@@ -988,27 +978,7 @@ export function ManajemenArsipAdmin() {
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={7}>
-                  <div className="aa-empty">
-                    <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada dokumen arsip yang ditemukan.</p>
-                    <p style={{ margin: "4px 0 14px", fontSize: "13px" }}>
-                      {hasActiveFilters
-                        ? "Coba ubah kata kunci atau bersihkan filter pencarian."
-                        : "Belum ada dokumen arsip. Tambahkan dokumen arsip pertama Anda sekarang."}
-                    </p>
-                    {hasActiveFilters ? (
-                      <button className="aa-btn aa-btn-sm" onClick={resetFilters} type="button">
-                        Bersihkan Filter
-                      </button>
-                    ) : (
-                      <button
-                        className="aa-btn aa-btn-primary aa-btn-sm"
-                        onClick={() => setCreateModalOpen(true)}
-                        type="button"
-                      >
-                        + Tambah Arsip Baru
-                      </button>
-                    )}
-                  </div>
+                  <EmptyState filtered={Boolean(hasActiveFilters)} onAdd={() => setCreateModalOpen(true)} onReset={resetFilters} />
                 </td>
               </tr>
             ) : (
@@ -1033,7 +1003,7 @@ export function ManajemenArsipAdmin() {
                         <div
                           style={{
                             color: "var(--admin-muted)",
-                            fontSize: "12.5px",
+                            fontSize: "14px",
                             marginTop: 4,
                             lineHeight: 1.4,
                             display: "-webkit-box",
@@ -1054,7 +1024,7 @@ export function ManajemenArsipAdmin() {
                           display: "inline-block",
                           padding: "3px 9px",
                           borderRadius: "999px",
-                          fontSize: "11.5px",
+                          fontSize: "14px",
                           fontWeight: 600,
                           backgroundColor: catColor.bg,
                           color: catColor.text,
@@ -1077,14 +1047,14 @@ export function ManajemenArsipAdmin() {
                         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             {getFileTypeBadge(item.fileType)}
-                            <span style={{ fontSize: "11.5px", color: "var(--admin-muted)" }}>
+                            <span style={{ fontSize: "14px", color: "var(--admin-muted)" }}>
                               {formatFileSize(item.fileSize)}
                             </span>
                           </div>
                           {item.fileName && (
                             <div
                               style={{
-                                fontSize: "11px",
+                                fontSize: "14px",
                                 color: "var(--admin-ink)",
                                 overflow: "hidden",
                                 textOverflow: "ellipsis",
@@ -1102,7 +1072,7 @@ export function ManajemenArsipAdmin() {
                                 className="aa-btn aa-btn-sm"
                                 href={previewUrl}
                                 rel="noopener noreferrer"
-                                style={{ padding: "2px 6px", fontSize: "11px", textDecoration: "none" }}
+                                style={{ padding: "2px 6px", fontSize: "14px", textDecoration: "none" }}
                                 target="_blank"
                                 title="Lihat Pratinjau Dokumen"
                               >
@@ -1114,7 +1084,7 @@ export function ManajemenArsipAdmin() {
                                 className="aa-btn aa-btn-sm"
                                 href={downloadUrl}
                                 rel="noopener noreferrer"
-                                style={{ padding: "2px 6px", fontSize: "11px", textDecoration: "none" }}
+                                style={{ padding: "2px 6px", fontSize: "14px", textDecoration: "none" }}
                                 target="_blank"
                                 title="Unduh Berkas"
                               >
@@ -1124,7 +1094,7 @@ export function ManajemenArsipAdmin() {
                             <button
                               className="aa-btn aa-btn-sm"
                               onClick={() => setUploadingItem(item)}
-                              style={{ padding: "2px 6px", fontSize: "11px" }}
+                              style={{ padding: "2px 6px", fontSize: "14px" }}
                               title="Ganti Berkas Dokumen"
                               type="button"
                             >
@@ -1141,7 +1111,7 @@ export function ManajemenArsipAdmin() {
                               borderRadius: "4px",
                               backgroundColor: "#fef3c7",
                               color: "#b45309",
-                              fontSize: "11px",
+                              fontSize: "14px",
                               fontWeight: 600,
                               marginBottom: 4,
                             }}
@@ -1152,7 +1122,7 @@ export function ManajemenArsipAdmin() {
                             <button
                               className="aa-btn aa-btn-sm aa-btn-primary"
                               onClick={() => setUploadingItem(item)}
-                              style={{ padding: "3px 8px", fontSize: "11px" }}
+                              style={{ padding: "3px 8px", fontSize: "14px" }}
                               type="button"
                             >
                               + Unggah File
@@ -1176,7 +1146,7 @@ export function ManajemenArsipAdmin() {
                           className="aa-btn aa-btn-sm"
                           onClick={() => toggleStatus(item)}
                           style={{
-                            fontSize: "11px",
+                            fontSize: "14px",
                             padding: "2px 6px",
                             color: item.status === "published" ? "#b45309" : "#166534",
                           }}

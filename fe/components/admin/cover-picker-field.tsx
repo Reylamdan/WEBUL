@@ -77,7 +77,7 @@ export function CoverPickerField({
             {file ? ` · dipilih: ${file.name} (${formatSize(file.size)})` : ""}
           </small>
           {currentUrl && !file && onRemoveCurrentChange && (
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
               <input
                 checked={removeCurrent}
                 onChange={(e) => onRemoveCurrentChange(e.target.checked)}

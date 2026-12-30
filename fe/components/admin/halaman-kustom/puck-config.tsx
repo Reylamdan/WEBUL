@@ -299,7 +299,7 @@ export function createPuckConfig({ pageId, images }: { pageId: string; images: I
 
     // ---------------- Media ----------------
     hero: {
-      label: "Hero (banner utama)",
+      label: "Banner atas",
       defaultProps: { title: "Judul halaman", subtitle: "", imagePath: "", buttonLabel: "", buttonHref: "" },
       fields: {
         title: { type: "text", label: "Judul" },

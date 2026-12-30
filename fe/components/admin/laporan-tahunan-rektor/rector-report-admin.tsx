@@ -1,12 +1,12 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { CoverPickerField, validateCoverImage } from "@/components/admin/cover-picker-field";
 import { useEffect, useId, useMemo, useState } from "react";
-import Link from "next/link";
 import { errorMessage } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/use-api";
-import { AdminIcon } from "@/components/admin/admin-icons";
 import {
   rectorReportAdminApi,
   type AdminRectorReportItem,
@@ -224,7 +224,7 @@ function ReportModal({
           <div className="aa-field">
             <span>Status Publikasi</span>
             <div style={{ display: "flex", gap: 20, marginTop: 4 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "13.5px", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "14px", cursor: "pointer" }}>
                 <input
                   checked={form.status === "published"}
                   name="report-status"
@@ -235,7 +235,7 @@ function ReportModal({
                 <span style={{ color: "#166534", fontWeight: 600 }}>Dipublikasikan (Tampil di website publik)</span>
               </label>
 
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "13.5px", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "14px", cursor: "pointer" }}>
                 <input
                   checked={form.status === "draft"}
                   name="report-status"
@@ -243,7 +243,7 @@ function ReportModal({
                   type="radio"
                   value="draft"
                 />
-                <span>Draft (Hanya terlihat di admin)</span>
+                <span>Belum tayang (Hanya terlihat di admin)</span>
               </label>
             </div>
           </div>
@@ -370,9 +370,9 @@ export function RectorReportAdmin() {
         setTotal(res.pagination.total);
         setTotalPages(res.pagination.totalPages || 1);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setError(errorMessage(err));
+        setError("Gagal memuat data.");
         setItems([]);
         setTotal(0);
         setTotalPages(1);
@@ -486,16 +486,6 @@ export function RectorReportAdmin() {
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <Link
-            className="aa-btn"
-            href="/laporan-tahunan-rektor"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
-            target="_blank"
-            title="Buka Halaman Publik Laporan Tahunan Rektor"
-          >
-            <span>Halaman Publik</span>
-            <AdminIcon name="external" size={14} />
-          </Link>
 
           {activeTab === "reports" && (
             <button
@@ -533,11 +523,11 @@ export function RectorReportAdmin() {
       {/* Notifikasi & Error */}
       {notice && (
         <p className="aa-notice" onClick={() => setNotice(null)} style={{ cursor: "pointer" }}>
-          ✓ {notice} <span style={{ opacity: 0.6, fontSize: "12px", marginLeft: 8 }}>(klik untuk menutup)</span>
+          ✓ {notice} <span style={{ opacity: 0.6, fontSize: "14px", marginLeft: 8 }}>(klik untuk menutup)</span>
         </p>
       )}
 
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       {activeTab === "reports" ? (
         <>
@@ -557,7 +547,7 @@ export function RectorReportAdmin() {
                 border: "1px solid var(--admin-border, #e2e8ed)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--admin-muted)", fontWeight: 600, textTransform: "uppercase" }}>
+              <div style={{ fontSize: "14px", color: "var(--admin-muted)", fontWeight: 600, textTransform: "uppercase" }}>
                 Total Laporan Terdata
               </div>
               <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--admin-ink-dark)", marginTop: 4 }}>
@@ -573,7 +563,7 @@ export function RectorReportAdmin() {
                 border: "1px solid var(--admin-border, #e2e8ed)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "#166534", fontWeight: 600, textTransform: "uppercase" }}>
+              <div style={{ fontSize: "14px", color: "#166534", fontWeight: 600, textTransform: "uppercase" }}>
                 Dipublikasikan (Halaman Ini)
               </div>
               <div style={{ fontSize: "24px", fontWeight: 800, color: "#15803d", marginTop: 4 }}>
@@ -589,7 +579,7 @@ export function RectorReportAdmin() {
                 border: "1px solid var(--admin-border, #e2e8ed)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600, textTransform: "uppercase" }}>
+              <div style={{ fontSize: "14px", color: "#50616c", fontWeight: 600, textTransform: "uppercase" }}>
                 Draf (Halaman Ini)
               </div>
               <div style={{ fontSize: "24px", fontWeight: 800, color: "#475569", marginTop: 4 }}>
@@ -605,7 +595,7 @@ export function RectorReportAdmin() {
                 border: "1px solid var(--admin-border, #e2e8ed)",
               }}
             >
-              <div style={{ fontSize: "12px", color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>
+              <div style={{ fontSize: "14px", color: "var(--admin-blue)", fontWeight: 600, textTransform: "uppercase" }}>
                 Memiliki Gambar Sampul
               </div>
               <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--admin-blue)", marginTop: 4 }}>
@@ -697,7 +687,7 @@ export function RectorReportAdmin() {
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12.5px", color: "var(--admin-muted)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px", color: "var(--admin-muted)" }}>
               <span>
                 Menampilkan data ke-<strong>{firstItem}</strong> sampai <strong>{lastItem}</strong> dari total <strong>{total}</strong> dokumen laporan
               </span>
@@ -730,21 +720,7 @@ export function RectorReportAdmin() {
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={7}>
-                      <div className="aa-empty">
-                        <p style={{ margin: 0, fontWeight: 600 }}>Tidak ada laporan tahunan rektor yang ditemukan.</p>
-                        <p style={{ margin: "4px 0 14px", fontSize: "13px" }}>
-                          {hasActiveFilters
-                            ? "Coba ubah kata kunci atau bersihkan filter pencarian."
-                            : "Belum ada arsip laporan. Tambahkan laporan tahunan pertama sekarang."}
-                        </p>
-                        <button
-                          className="aa-btn aa-btn-primary aa-btn-sm"
-                          onClick={() => setCreateModalOpen(true)}
-                          type="button"
-                        >
-                          + Tambah Laporan Baru
-                        </button>
-                      </div>
+                      <EmptyState filtered={Boolean(hasActiveFilters)} onAdd={() => setCreateModalOpen(true)} />
                     </td>
                   </tr>
                 ) : (
@@ -787,8 +763,8 @@ export function RectorReportAdmin() {
                               alignItems: "center",
                               justifyContent: "center",
                               margin: "0 auto",
-                              fontSize: "10px",
-                              color: "#94a3b8",
+                              fontSize: "14px",
+                              color: "#50616c",
                               border: "1px dashed #cbd5e1",
                             }}
                           >
@@ -804,7 +780,7 @@ export function RectorReportAdmin() {
                             display: "inline-block",
                             padding: "3px 9px",
                             borderRadius: "999px",
-                            fontSize: "12px",
+                            fontSize: "14px",
                             fontWeight: 700,
                             backgroundColor: "#e0f2fe",
                             color: "#0369a1",
@@ -823,7 +799,7 @@ export function RectorReportAdmin() {
                           <div
                             style={{
                               color: "var(--admin-muted)",
-                              fontSize: "12.5px",
+                              fontSize: "14px",
                               marginTop: 4,
                               lineHeight: 1.4,
                               display: "-webkit-box",
@@ -836,7 +812,7 @@ export function RectorReportAdmin() {
                           </div>
                         ) : null}
                         {item.contactEmail && (
-                          <small style={{ display: "block", color: "var(--admin-blue)", marginTop: 4, fontSize: "11.5px" }}>
+                          <small style={{ display: "block", color: "var(--admin-blue)", marginTop: 4, fontSize: "14px" }}>
                             Email khusus: {item.contactEmail}
                           </small>
                         )}
@@ -849,14 +825,14 @@ export function RectorReportAdmin() {
                             className="aa-btn aa-btn-sm"
                             href={item.fileUrl}
                             rel="noopener noreferrer"
-                            style={{ textDecoration: "none", fontSize: "12px", padding: "4px 8px" }}
+                            style={{ textDecoration: "none", fontSize: "14px", padding: "4px 8px" }}
                             target="_blank"
                             title="Buka Berkas Laporan"
                           >
                             Buka File ↗
                           </a>
                         ) : (
-                          <span style={{ fontSize: "12px", color: "var(--admin-muted)" }}>
+                          <span style={{ fontSize: "14px", color: "var(--admin-muted)" }}>
                             Permintaan email
                           </span>
                         )}
@@ -876,7 +852,7 @@ export function RectorReportAdmin() {
                             className="aa-btn aa-btn-sm"
                             onClick={() => toggleStatus(item)}
                             style={{
-                              fontSize: "11px",
+                              fontSize: "14px",
                               padding: "2px 6px",
                               color: item.status === "published" ? "#b45309" : "#166534",
                             }}
@@ -945,7 +921,7 @@ export function RectorReportAdmin() {
         /* Tab 2: Pengaturan Halaman & Kontak */
         <section className="aa-card-box" style={{ maxWidth: 760 }}>
           <h2 className="aa-section-title">Pengaturan Teks Halaman & Email Kontak</h2>
-          <p style={{ margin: "0 0 14px", fontSize: "13.5px", color: "var(--admin-muted)" }}>
+          <p style={{ margin: "0 0 14px", fontSize: "14px", color: "var(--admin-muted)" }}>
             Atur judul, deskripsi banner utama, dan alamat email tujuan penerima saat pengunjung menekan tombol &ldquo;Minta Laporan&rdquo;.
           </p>
 
@@ -955,7 +931,7 @@ export function RectorReportAdmin() {
             <form className="aa-form" onSubmit={handleSaveSettings} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div className="aa-field">
                 <span>
-                  Judul Utama Halaman (Hero Title) <strong style={{ color: "#b3261e" }}>*</strong>
+                  Judul Utama Halaman <strong style={{ color: "#b3261e" }}>*</strong>
                 </span>
                 <input
                   maxLength={200}
@@ -967,7 +943,7 @@ export function RectorReportAdmin() {
               </div>
 
               <div className="aa-field">
-                <span>Deskripsi Halaman (Hero Description)</span>
+                <span>Deskripsi Halaman</span>
                 <textarea
                   maxLength={1000}
                   onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroDescription: e.target.value }))}
@@ -998,7 +974,7 @@ export function RectorReportAdmin() {
                   type="email"
                   value={settingsForm.contactEmail || ""}
                 />
-                <small style={{ color: "var(--admin-muted)", fontSize: "12px" }}>
+                <small style={{ color: "var(--admin-muted)", fontSize: "14px" }}>
                   Tombol &ldquo;Minta Laporan&rdquo; di halaman publik akan otomatis membuka email klien ke alamat ini.
                 </small>
               </div>

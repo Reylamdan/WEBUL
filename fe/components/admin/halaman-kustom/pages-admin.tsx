@@ -1,11 +1,13 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { errorMessage, formatDate } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import { cmsAdminApi, cmsErrorMessage, type CmsAdminPageSummary, type CmsPageStatus } from "@/lib/cms-admin-api";
 import { CmsModal } from "./cms-modal";
 import { EMPTY_PLACEMENT, MenuPlacementPicker, applyPagePlacement, normalizePlacement, type MenuPlacement } from "./menu-placement";
@@ -14,10 +16,10 @@ import "./halaman-kustom.css";
 const PAGE_LIMIT = 10;
 
 function StatusBadge({ page }: { page: CmsAdminPageSummary }) {
-  if (!page.isPublished) return <span className="aa-badge aa-badge-draft">Draft</span>;
+  if (!page.isPublished) return <span className="aa-badge aa-badge-draft">Belum tayang</span>;
   if (page.hasUnpublishedChanges) {
     return (
-      <span className="aa-badge aa-badge-info" title="Halaman terbit, tetapi ada perubahan draft yang belum diterbitkan">
+      <span className="aa-badge aa-badge-info" title="Halaman terbit, tetapi ada perubahan Belum tayang yang belum diterbitkan">
         Terbit · ada perubahan
       </span>
     );
@@ -37,7 +39,7 @@ function CreatePageDialog({ onClose }: { onClose: () => void }) {
   // Halaman sudah dibuat tetapi penempatan menunya gagal: dialog tetap terbuka agar admin bisa membuka editor.
   const [createdId, setCreatedId] = useState<string | null>(null);
 
-  const menu = useApi("cms-menu-picker", () => cmsAdminApi.listMenu());
+  const menu = useAdminData("cms-menu-picker", () => cmsAdminApi.listMenu());
   const menuItems = menu.data ?? [];
 
   async function submit(event: FormEvent) {
@@ -86,7 +88,7 @@ function CreatePageDialog({ onClose }: { onClose: () => void }) {
         </label>
         <label className="aa-field">
           <span>
-            Alamat (slug) <small className="aa-hint">— opsional; kosong = dibuat otomatis dari judul. Hanya huruf kecil, angka, dan tanda hubung.</small>
+            Alamat halaman <small className="aa-hint">— opsional; kosong = dibuat otomatis dari judul. Hanya huruf kecil, angka, dan tanda hubung.</small>
           </span>
           <input maxLength={100} onChange={(e) => setSlug(e.target.value)} placeholder="contoh: sejarah-singkat" value={slug} />
         </label>
@@ -97,7 +99,7 @@ function CreatePageDialog({ onClose }: { onClose: () => void }) {
           <textarea maxLength={300} onChange={(e) => setDescription(e.target.value)} rows={3} value={description} />
         </label>
         <MenuPlacementPicker items={menuItems} loading={menu.loading} onChange={setPlacement} pageTitle={title} value={placement} />
-        <p className="aa-page-info">Halaman dibuat sebagai draft. Isinya disusun di editor, lalu diterbitkan saat siap.</p>
+        <p className="aa-page-info">Halaman baru belum tayang. Isinya disusun di editor, lalu diterbitkan saat siap.</p>
         {error && (
           <p className="aa-error" role="alert">
             {error}
@@ -135,7 +137,7 @@ export function PagesAdmin() {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const list = useApi(`cms-pages:${page}:${search}:${status}:${refresh}`, () =>
+  const list = useAdminList(`cms-pages:${page}:${search}:${status}:${refresh}`, () =>
     cmsAdminApi.listPages({ page, limit: PAGE_LIMIT, search, status }),
   );
 
@@ -169,7 +171,7 @@ export function PagesAdmin() {
         <div>
           <h1 className="aa-title">Halaman Kustom</h1>
           <p className="aa-subtitle">
-            Buat halaman website dari blok (hero, teks, gambar, tombol) tanpa menyentuh kode. Halaman tampil di alamat{" "}
+            Buat halaman website dari blok (Banner atas, teks, gambar, tombol) tanpa menyentuh kode. Halaman tampil di alamat{" "}
             <code>/halaman/nama-halaman</code> setelah diterbitkan.
           </p>
         </div>
@@ -201,7 +203,7 @@ export function PagesAdmin() {
           value={status}>
           <option value="">Semua status</option>
           <option value="published">Terbit</option>
-          <option value="draft">Draft</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
 
@@ -225,7 +227,7 @@ export function PagesAdmin() {
           Memuat halaman...
         </p>
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada halaman yang cocok. Klik &quot;Buat Halaman&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setCreating(true)} />
       ) : (
         <Register title="Indeks halaman">
           <div className="aa-table-wrap">
@@ -255,7 +257,7 @@ export function PagesAdmin() {
                   <td data-label="Aksi" className="aa-actions">
                     {item.isPublished && (
                       <Link className="aa-link" href={item.publicPath} rel="noopener" target="_blank">
-                        Lihat
+                        Lihat di website
                       </Link>
                     )}
                     <Link className="aa-btn aa-btn-sm aa-btn-primary" href={`/admin/halaman-kustom/${item.id}`}>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   organizationAdminApi,
   type AdminOrganizationUnit,
@@ -211,8 +213,8 @@ function UnitForm({
         <label className="aa-field">
           <span>Status</span>
           <select onChange={(e) => set("status", e.target.value as OrganizationStatus)} value={form.status}>
-            <option value="draft">Draft (belum tampil di website)</option>
-            <option value="published">Published (tampil di website)</option>
+            <option value="draft">Belum tayang (belum tampil di website)</option>
+            <option value="published">Tayang (tampil di website)</option>
           </select>
         </label>
 
@@ -250,8 +252,8 @@ export function StrukturAdmin() {
 
   useEffect(() => setPage(1), [search, category, status]);
 
-  const categories = useApi("organization-admin-categories", organizationAdminApi.categories);
-  const list = useApi(`organization-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
+  const categories = useAdminData("organization-admin-categories", organizationAdminApi.categories);
+  const list = useAdminList(`organization-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
     organizationAdminApi.list({ page, limit: PAGE_LIMIT, search, category, status }),
   );
 
@@ -263,7 +265,7 @@ export function StrukturAdmin() {
     setActionError(null);
     try {
       await organizationAdminApi.update(unit.id, { status: unit.status === "published" ? "draft" : "published" });
-      setNotice(unit.status === "published" ? "Dikembalikan ke draft." : "Dipublikasikan.");
+      setNotice(unit.status === "published" ? "Penayangan dihentikan." : "Dipublikasikan.");
       reload();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -315,8 +317,8 @@ export function StrukturAdmin() {
         </select>
         <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as OrganizationStatus | "")} value={status}>
           <option value="">Semua status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="published">Tayang</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
 
@@ -340,7 +342,7 @@ export function StrukturAdmin() {
           Memuat data...
         </p>
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada data yang cocok. Klik &quot;Tambah Data&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status || category)} onAdd={() => setEditing("new")} />
       ) : (
         <Register title="Unit organisasi">
           <div className="aa-table-wrap">
@@ -372,11 +374,11 @@ export function StrukturAdmin() {
                   <td data-label="Kategori">{unit.category.name}</td>
                   <td data-label="Urutan">{unit.sortOrder}</td>
                   <td data-label="Status">
-                    <span className={`aa-badge aa-badge-${unit.status}`}>{unit.status === "published" ? "Published" : "Draft"}</span>
+                    <span className={`aa-badge aa-badge-${unit.status}`}>{unit.status === "published" ? "Tayang" : "Belum tayang"}</span>
                   </td>
                   <td data-label="Aksi" className="aa-actions">
                     <button className="aa-btn aa-btn-sm" onClick={() => togglePublish(unit)} type="button">
-                      {unit.status === "published" ? "Jadikan Draft" : "Publish"}
+                      {unit.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                     </button>
                     <button className="aa-btn aa-btn-sm" onClick={() => setEditing(unit)} type="button">
                       Ubah

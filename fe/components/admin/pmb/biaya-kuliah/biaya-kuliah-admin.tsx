@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, type TuitionFeeItem } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   tuitionFeeAdminApi,
   type AdminTuitionWave,
@@ -258,8 +260,8 @@ function WaveModal({
                 onChange={(e) => set("status", e.target.value as WaveStatus)}
                 value={form.status}
               >
-                <option value="published">Published (Tampil di Publik)</option>
-                <option value="draft">Draft (Disembunyikan)</option>
+                <option value="published">Tayang (Tampil di Publik)</option>
+                <option value="draft">Belum tayang (Disembunyikan)</option>
               </select>
             </div>
           </div>
@@ -284,7 +286,7 @@ function WaveModal({
                 <button
                   className="aa-btn aa-btn-secondary"
                   onClick={handleApplyDefaultPrograms}
-                  style={{ fontSize: "0.8rem", padding: "0.3rem 0.6rem" }}
+                  style={{ fontSize: "14px", padding: "0.3rem 0.6rem" }}
                   title="Sesuaikan baris dengan daftar program studi standar"
                   type="button"
                 >
@@ -293,7 +295,7 @@ function WaveModal({
                 <button
                   className="aa-btn aa-btn-secondary"
                   onClick={handleAddFeeRow}
-                  style={{ fontSize: "0.8rem", padding: "0.3rem 0.6rem" }}
+                  style={{ fontSize: "14px", padding: "0.3rem 0.6rem" }}
                   type="button"
                 >
                   + Tambah Baris
@@ -302,7 +304,7 @@ function WaveModal({
             </div>
 
             <div className="aa-table-wrap" style={{ maxHeight: "320px", overflowY: "auto" }}>
-              <table className="aa-table" style={{ fontSize: "0.875rem" }}>
+              <table className="aa-table" style={{ fontSize: "14px" }}>
                 <thead>
                   <tr>
                     <th style={{ width: "45%" }}>Program Studi</th>
@@ -336,7 +338,7 @@ function WaveModal({
                             type="number"
                             value={fee.amount}
                           />
-                          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                          <span style={{ fontSize: "14px", color: "#50616c" }}>
                             {currencyFormatter.format(fee.amount || 0)}
                           </span>
                         </div>
@@ -346,7 +348,7 @@ function WaveModal({
                           aria-label={`Hapus program studi ${fee.program || idx + 1}`}
                           className="aa-btn aa-btn-danger"
                           onClick={() => handleRemoveFeeRow(idx)}
-                          style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
+                          style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                           type="button"
                         >
                           Hapus
@@ -356,7 +358,7 @@ function WaveModal({
                   ))}
                   {form.fees.length === 0 && (
                     <tr>
-                      <td colSpan={3} style={{ textAlign: "center", color: "#64748b", padding: "1rem" }}>
+                      <td colSpan={3} style={{ textAlign: "center", color: "#50616c", padding: "1rem" }}>
                         Belum ada rincian UKT. Klik tombol <strong>&ldquo;Muat Prodi Standar&rdquo;</strong> atau <strong>&ldquo;+ Tambah Baris&rdquo;</strong> di atas.
                       </td>
                     </tr>
@@ -419,7 +421,7 @@ export function BiayaKuliahAdmin() {
   const [savingSettings, setSavingSettings] = useState(false);
 
   // Fetch Waves
-  const wavesList = useApi(
+  const wavesList = useAdminList(
     `tuition-waves-${page}-${status}-${search}-${refreshWaves}`,
     () =>
       tuitionFeeAdminApi.listWaves({
@@ -431,7 +433,7 @@ export function BiayaKuliahAdmin() {
   );
 
   // Fetch Settings
-  const settingsData = useApi(
+  const settingsData = useAdminData(
     `tuition-settings-${refreshSettings}`,
     () => tuitionFeeAdminApi.getSettings()
   );
@@ -459,7 +461,7 @@ export function BiayaKuliahAdmin() {
       setActionError(null);
       await tuitionFeeAdminApi.updateWave(item.id, { status: nextStatus });
       setNotice(
-        `Status gelombang "${item.name}" diubah menjadi ${nextStatus === "published" ? "Published" : "Draft"}.`
+        `Status gelombang "${item.name}" diubah menjadi ${nextStatus === "published" ? "Tayang" : "Belum tayang"}.`
       );
       setRefreshWaves((n) => n + 1);
     } catch (err) {
@@ -531,7 +533,7 @@ export function BiayaKuliahAdmin() {
     <section className="aa-page pmb-admin-editor" data-module="biaya-kuliah">
       <header className="aa-header">
         <div>
-          <h1 className="aa-title">Biaya Kuliah (UKT)</h1>
+          <h1 className="aa-title">Biaya Kuliah dan Uang Kuliah Tunggal (UKT)</h1>
           <p className="aa-subtitle">
             Kelola gelombang biaya pendidikan, rincian nominal UKT per program studi, serta pengaturan teks pengantar halaman publik.
           </p>
@@ -555,14 +557,14 @@ export function BiayaKuliahAdmin() {
           onClick={() => setActiveTab("waves")}
           type="button"
         >
-          Gelombang Biaya (UKT)
+          Gelombang Uang Kuliah Tunggal (UKT)
         </button>
         <button
           className={`aa-tab ${activeTab === "settings" ? "is-active" : ""}`}
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header & Program Studi
+          Pengaturan Judul halaman & Program Studi
         </button>
       </nav>
 
@@ -600,8 +602,8 @@ export function BiayaKuliahAdmin() {
               value={status}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -612,11 +614,7 @@ export function BiayaKuliahAdmin() {
           ) : wavesList.loading && !wavesList.data ? (
             <p className="aa-empty">Memuat daftar gelombang biaya kuliah...</p>
           ) : waves.length === 0 ? (
-            <p className="aa-empty">
-              {search || status
-                ? "Tidak ada gelombang yang cocok dengan filter."
-                : "Belum ada gelombang biaya kuliah. Tambahkan yang pertama!"}
-            </p>
+            <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setEditingWave("new")} />
           ) : (
             <Register title="Gelombang dan tarif">
               <div className="aa-table-wrap">
@@ -647,10 +645,10 @@ export function BiayaKuliahAdmin() {
                           <span>{item.period}</span>
                         </td>
                         <td data-label="Rincian UKT">
-                          <div style={{ fontSize: "0.85rem" }}>
+                          <div style={{ fontSize: "14px" }}>
                             <span style={{ fontWeight: 600 }}>{feesCount} Program Studi</span>
                             {feesCount > 0 && (
-                              <div style={{ color: "#64748b", marginTop: "2px" }}>
+                              <div style={{ color: "#50616c", marginTop: "2px" }}>
                                 {minAmount === maxAmount
                                   ? currencyFormatter.format(minAmount)
                                   : `${currencyFormatter.format(minAmount)} – ${currencyFormatter.format(maxAmount)}`}
@@ -664,10 +662,10 @@ export function BiayaKuliahAdmin() {
                             className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}
                             onClick={() => handleToggleStatus(item)}
                             style={{ cursor: "pointer", border: "none" }}
-                            title="Klik untuk beralih status Draft / Published"
+                            title="Klik untuk beralih status Belum tayang / Tayang"
                             type="button"
                           >
-                            {item.status === "published" ? "Published" : "Draft"}
+                            {item.status === "published" ? "Tayang" : "Belum tayang"}
                           </button>
                         </td>
                         <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -676,7 +674,7 @@ export function BiayaKuliahAdmin() {
                               aria-label={`Edit ${item.name}`}
                               className="aa-btn aa-btn-secondary"
                               onClick={() => setEditingWave(item)}
-                              style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                              style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                               type="button"
                             >
                               Edit
@@ -685,7 +683,7 @@ export function BiayaKuliahAdmin() {
                               aria-label={`Hapus ${item.name}`}
                               className="aa-btn aa-btn-danger"
                               onClick={() => handleDeleteWave(item)}
-                              style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                              style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                               type="button"
                             >
                               Hapus
@@ -732,11 +730,11 @@ export function BiayaKuliahAdmin() {
         <form className="aa-form" onSubmit={handleSaveSettings} style={{ maxWidth: 760 }}>
           <section className="aa-settings-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, borderBottom: "1px solid #e2e8f0", paddingBottom: "0.5rem" }}>
-              Teks Pengantar Hero (Header)
+              Teks pengantar banner atas (Judul halaman)
             </h2>
 
             <div>
-              <label htmlFor="settings-hero-eyebrow">Eyebrow Hero</label>
+              <label htmlFor="settings-hero-eyebrow">Teks kecil di atas judul banner</label>
               <input
                 id="settings-hero-eyebrow"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroEyebrow: e.target.value }))}
@@ -758,7 +756,7 @@ export function BiayaKuliahAdmin() {
             </div>
 
             <div>
-              <label htmlFor="settings-hero-desc">Deskripsi Hero</label>
+              <label htmlFor="settings-hero-desc">Deskripsi Banner atas</label>
               <textarea
                 id="settings-hero-desc"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroDescription: e.target.value }))}
@@ -773,7 +771,7 @@ export function BiayaKuliahAdmin() {
             </h2>
 
             <div>
-              <label htmlFor="settings-sec-eyebrow">Eyebrow Bagian Tabel</label>
+              <label htmlFor="settings-sec-eyebrow">Teks kecil di atas judul Bagian Tabel</label>
               <input
                 id="settings-sec-eyebrow"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, sectionEyebrow: e.target.value }))}
@@ -836,7 +834,7 @@ export function BiayaKuliahAdmin() {
                     backgroundColor: "#f1f5f9",
                     border: "1px solid #cbd5e1",
                     borderRadius: "4px",
-                    fontSize: "0.85rem",
+                    fontSize: "14px",
                   }}
                 >
                   {prog}

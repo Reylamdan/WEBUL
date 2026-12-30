@@ -118,7 +118,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       {
         id: "rpl",
-        label: "RPL (Rekognisi)",
+        label: "Rekognisi Pembelajaran Lampau (RPL)",
         href: "/admin/pmb/rpl",
         icon: "graduation",
         section: "PMB",
@@ -202,7 +202,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         id: "data-alumni",
         label: "Data Alumni",
         href: "/admin/alumni/data-alumni",
-        icon: "tracer",
+        icon: "users",
         section: "Alumni",
       },
     ],
@@ -261,7 +261,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         id: "assistant-knowledge",
-        label: "Knowledge AI Assistant",
+        label: "Bahan jawaban asisten AI",
         href: "/admin/asisten-ai/knowledge",
         icon: "ai",
         section: "AI Assistant",
@@ -303,7 +303,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       {
         id: "footer-website",
-        label: "Footer",
+        label: "Bagian bawah website",
         href: "/admin/halaman-kustom/footer",
         icon: "globe",
         section: "Halaman & Menu",

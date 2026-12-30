@@ -44,7 +44,7 @@ export function TextField({
       ) : (
         <input id={id} maxLength={max} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="text" value={value} />
       )}
-      {hint && <small style={{ color: "var(--admin-muted)", fontSize: 11.5 }}>{hint}</small>}
+      {hint && <small style={{ color: "var(--admin-muted)", fontSize: 14 }}>{hint}</small>}
     </div>
   );
 }
@@ -74,11 +74,11 @@ export function StatusRadios({
     <div className="aa-field">
       <span>Status Publikasi</span>
       <div style={{ display: "flex", gap: 20, marginTop: 4, flexWrap: "wrap" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
           <input checked={value === "draft"} name={`${uid}-status`} onChange={() => onChange("draft")} type="radio" />
           <span>Draf (hanya admin)</span>
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, cursor: "pointer" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, cursor: "pointer" }}>
           <input checked={value === "published"} name={`${uid}-status`} onChange={() => onChange("published")} type="radio" />
           <span style={{ color: "#166534", fontWeight: 600 }}>Dipublikasikan (tampil di beranda)</span>
         </label>

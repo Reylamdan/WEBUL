@@ -1,11 +1,13 @@
 "use client";
 
+import { useAdminData } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Contents } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { globalNavigation } from "@/components/site-shell";
 import { errorMessage } from "@/lib/api";
-import { useApi } from "@/lib/use-api";
+
 import { toDefaultMenuTree } from "@/lib/cms-menu-defaults";
 import {
   MENU_MAX_DEPTH,
@@ -156,7 +158,7 @@ function MenuItemDialog({
               <option value="">— pilih halaman —</option>
               {pages.map((page) => (
                 <option key={page.id} value={page.id}>
-                  {page.title} {page.isPublished ? "" : "(draft)"}
+                  {page.title} {page.isPublished ? "" : "(Belum tayang)"}
                 </option>
               ))}
             </select>
@@ -214,7 +216,7 @@ function MenuItemDialog({
         </label>
         {item?.isBuiltin && (
           <p className="aa-hint">
-            Ini menu bawaan website. Mengubah teks atau tautan di sini langsung mengubah navbar.
+            Ini menu bawaan website. Mengubah teks atau tautan di sini langsung mengubah Menu atas website.
           </p>
         )}
 
@@ -250,8 +252,8 @@ export function MenuAdmin() {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const menu = useApi(`cms-menu-admin:${refresh}`, () => cmsAdminApi.listMenu());
-  const pages = useApi("cms-menu-pages", () => cmsAdminApi.listPages({ limit: 50 }));
+  const menu = useAdminData(`cms-menu-admin:${refresh}`, () => cmsAdminApi.listMenu());
+  const pages = useAdminData("cms-menu-pages", () => cmsAdminApi.listPages({ limit: 50 }));
 
   const items = useMemo(() => menu.data ?? [], [menu.data]);
   const tree = useMemo(() => buildTree(items), [items]);
@@ -306,7 +308,7 @@ export function MenuAdmin() {
     const childCount = descendantIds(item.id, items).size;
     const extra = childCount > 0 ? ` ${childCount} item di bawahnya ikut terhapus.` : "";
     const builtinNote = item.isBuiltin
-      ? " Ini menu bawaan: hanya hilang dari navbar, halamannya tetap ada di alamatnya dan menunya bisa dipulihkan lewat tombol \"Pulihkan menu bawaan\"."
+      ? " Ini menu bawaan: hanya hilang dari Menu atas website, halamannya tetap ada di alamatnya dan menunya bisa dipulihkan lewat tombol \"Pulihkan menu bawaan\"."
       : "";
     if (!window.confirm(`Hapus item menu "${item.label}"?${extra}${builtinNote}`)) return;
     void run(() => cmsAdminApi.deleteMenuItem(item.id), "Item menu dihapus.");
@@ -373,8 +375,8 @@ export function MenuAdmin() {
           <h1 className="aa-title">Menu Navigasi</h1>
           <p className="aa-subtitle">
             {managed
-              ? "Atur seluruh navbar website: ubah nama, pindahkan ke menu lain, urutkan, sembunyikan, atau hapus. Perubahan langsung terlihat di website."
-              : "Tambahkan halaman kustom atau tautan ke navbar website. Menu bawaan belum bisa diubah; aktifkan pengelolaan penuh di bawah untuk mengatur seluruhnya."}
+              ? "Atur seluruh Menu atas website: ubah nama, pindahkan ke menu lain, urutkan, sembunyikan, atau hapus. Perubahan langsung terlihat di website."
+              : "Tambahkan halaman kustom atau tautan ke Menu atas website. Menu bawaan belum bisa diubah; aktifkan pengelolaan penuh di bawah untuk mengatur seluruhnya."}
           </p>
         </div>
         <div className="cms-header-actions">
@@ -405,7 +407,7 @@ export function MenuAdmin() {
 
       {!menu.loading && menu.data && !managed && (
         <div className="aa-card-box">
-          <h2 className="aa-section-title">Kelola seluruh navbar</h2>
+          <h2 className="aa-section-title">Kelola seluruh Menu atas website</h2>
           <p className="aa-hint">
             Saat ini menu bawaan (Beranda, Profil, Akademik, dst.) masih tertulis di kode dan tidak bisa diubah dari sini. Aktifkan
             pengelolaan penuh agar semua item bisa diubah namanya, dipindah, diurutkan, disembunyikan, atau dihapus. Item buatan Anda
@@ -417,13 +419,13 @@ export function MenuAdmin() {
             disabled={syncing}
             onClick={() =>
               void syncDefaults(
-                "Aktifkan pengelolaan penuh navbar? Menu bawaan akan disalin agar bisa diatur dari halaman ini. Tampilan website tidak berubah.",
+                "Aktifkan pengelolaan seluruh menu atas website? Menu bawaan akan disalin agar bisa diatur dari halaman ini. Tampilan website tidak berubah.",
                 (n) => `Pengelolaan penuh aktif: ${n} item menu bawaan siap diatur.`,
               )
             }
             type="button"
           >
-            {syncing ? "Memproses..." : "Aktifkan pengelolaan penuh navbar"}
+            {syncing ? "Memproses..." : "Aktifkan pengelolaan penuh Menu atas website"}
           </button>
         </div>
       )}
@@ -448,12 +450,12 @@ export function MenuAdmin() {
           Memuat menu...
         </p>
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada item menu buatan. Klik &quot;Tambah Item&quot; untuk menambahkan yang pertama.</p>
+        <EmptyState onAdd={() => setEditing("new")} />
       ) : (
         <div className="cms-menu-groups">
           {tree.top.length > 0 && (
             <div className="aa-card-box">
-              <h2 className="aa-section-title">{managed ? "Struktur navbar" : "Tingkat atas (setelah menu bawaan)"}</h2>
+              <h2 className="aa-section-title">{managed ? "Struktur Menu atas website" : "Tingkat atas (setelah menu bawaan)"}</h2>
               <ul className="cms-menu-list">{renderNodes(tree.top, [tree.top.length], 0)}</ul>
             </div>
           )}

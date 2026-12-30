@@ -1,9 +1,7 @@
 "use client";
 
 import { TextCursorInput, Images, Film, Handshake } from "lucide-react";
-import { useState } from "react";
-import Link from "next/link";
-import { AdminIcon } from "@/components/admin/admin-icons";
+import { useState, useEffect } from "react";
 import { ContentTab } from "./content-tab";
 import { PartnersTab } from "./partners-tab";
 import { PhotosTab } from "./photos-tab";
@@ -24,7 +22,17 @@ export function BerandaAdmin() {
   const [tab, setTab] = useState<Tab>("content");
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    const openPhotos = () => {
+      if (window.location.hash === "#foto-beranda") setTab("photos");
+    };
+    openPhotos();
+    window.addEventListener("hashchange", openPhotos);
+    return () => window.removeEventListener("hashchange", openPhotos);
+  }, []);
+
   function switchTab(next: Tab) {
+    if (window.location.hash === "#foto-beranda") window.history.replaceState(null, "", window.location.pathname);
     setTab(next);
     setNotice(null);
   }
@@ -36,19 +44,10 @@ export function BerandaAdmin() {
           <h2 className="aa-title">Editor beranda</h2>
           <p className="aa-subtitle">Atur teks, tautan, dan media yang tampil di halaman utama.</p>
         </div>
-        <Link
-          className="aa-btn"
-          href="/"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
-          target="_blank"
-        >
-          <span>Lihat Beranda</span>
-          <AdminIcon name="external" size={14} />
-        </Link>
       </header>
 
 
-      <div className="aa-tabs" role="tablist">
+      <div id="foto-beranda" className="aa-tabs" role="tablist">
         {TABS.map((item) => {
           const Icon = tabIcons[item.id];
           return (
@@ -68,7 +67,7 @@ export function BerandaAdmin() {
 
       {notice && (
         <p className="aa-notice" onClick={() => setNotice(null)}>
-          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 12, marginLeft: 8 }}>(klik untuk menutup)</span>
+          ✓ {notice} <span style={{ opacity: 0.6, fontSize: 14, marginLeft: 8 }}>(klik untuk menutup)</span>
         </p>
       )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminData } from "@/components/admin/use-admin-data";
 import { Contents } from "@/components/admin/workspace";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -17,7 +18,7 @@ import {
   type FooterLink,
   type FooterSocial,
 } from "@/lib/cms-footer-types";
-import { useApi } from "@/lib/use-api";
+
 
 // Halaman admin "Footer": mengatur teks, media sosial, kolom tautan, kontak, dan baris bawah footer website.
 // Hanya admin utama (backend menolak role lain). Semua isi divalidasi lagi di backend.
@@ -197,7 +198,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
     try {
       const state = await cmsAdminApi.saveFooter(cleanForSave(draft), updatedAt);
       applyState(state);
-      setNotice("Footer berhasil disimpan dan sudah tampil di website.");
+      setNotice("Perubahan bagian bawah website sudah tayang.");
     } catch (err) {
       setError({
         message: cmsErrorMessage(err),
@@ -210,13 +211,13 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
   }
 
   async function reset() {
-    if (!window.confirm("Kembalikan footer ke tampilan bawaan? Semua pengaturan footer yang sudah Anda simpan akan dihapus.")) return;
+    if (!window.confirm("Kembalikan Bagian bawah website ke tampilan bawaan? Semua pengaturan Bagian bawah website yang sudah Anda simpan akan dihapus.")) return;
     setError(null);
     setNotice(null);
     setSaving(true);
     try {
       applyState(await cmsAdminApi.resetFooter());
-      setNotice("Footer dikembalikan ke tampilan bawaan.");
+      setNotice("Bagian bawah website dikembalikan ke tampilan bawaan.");
     } catch (err) {
       setError({ message: cmsErrorMessage(err), details: [], conflict: false });
     } finally {
@@ -235,7 +236,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
     <section className="aa-page" data-module="footer">
       <header className="aa-header">
         <div>
-          <h1 className="aa-title">Footer Website</h1>
+          <h1 className="aa-title">Bagian bawah website</h1>
           <p className="aa-subtitle">
             Atur bagian bawah website: deskripsi, media sosial, kolom tautan, kontak, dan hak cipta. Perubahan tampil di semua halaman setelah
             disimpan.
@@ -251,15 +252,15 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
             </button>
           )}
           <button className="aa-btn aa-btn-primary" disabled={saving || !dirty} onClick={() => void save()} type="button">
-            {saving ? "Menyimpan..." : "Simpan Footer"}
+            {saving ? "Menyimpan..." : "Simpan Bagian bawah website"}
           </button>
         </div>
       </header>
-      <Contents title="Bagian footer" />
+      <Contents title="Bagian bawah website" />
 
       {!stored && (
         <p className="aa-notice" role="status">
-          Footer belum pernah diubah, jadi yang tampil di website adalah isi bawaan. Anda bisa langsung mengeditnya di bawah ini.
+          Bagian bawah website belum pernah diubah, jadi yang tampil di website adalah isi bawaan. Anda bisa langsung mengeditnya di bawah ini.
         </p>
       )}
       {dirty && (
@@ -284,7 +285,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
           )}
           {error.conflict && (
             <button className="aa-btn aa-btn-sm" onClick={onReload} type="button">
-              Muat ulang footer terbaru
+              Muat ulang Bagian bawah website terbaru
             </button>
           )}
         </div>
@@ -457,7 +458,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
 
       <div className="aa-card-box">
         <h2 className="aa-section-title">Pratinjau</h2>
-        <p className="aa-hint">Tampilan footer dengan isi yang sedang Anda edit (belum tentu sudah disimpan).</p>
+        <p className="aa-hint">Tampilan Bagian bawah website dengan isi yang sedang Anda edit (belum tentu sudah disimpan).</p>
         <div className="cms-footer-preview">
           <FooterView config={cleanForSave(draft)} />
         </div>
@@ -468,7 +469,7 @@ function FooterEditor({ initial, onReload }: { initial: CmsFooterState; onReload
 
 export function FooterAdmin() {
   const [refresh, setRefresh] = useState(0);
-  const state = useApi(`cms-footer-admin:${refresh}`, () => cmsAdminApi.getFooter());
+  const state = useAdminData(`cms-footer-admin:${refresh}`, () => cmsAdminApi.getFooter());
 
   if (state.error && !state.data) {
     return (
@@ -483,7 +484,7 @@ export function FooterAdmin() {
     return (
       <section className="aa-page">
         <p aria-live="polite" className="aa-empty">
-          Memuat footer...
+          Memuat Bagian bawah website...
         </p>
       </section>
     );

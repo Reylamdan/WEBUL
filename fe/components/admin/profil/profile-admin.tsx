@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useRef, useState } from "react";
 import { errorMessage, type ProfileContent } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   profileAdminApi,
   type AdminProfileCard,
@@ -128,8 +130,8 @@ function CardModal({
         <label className="aa-field">
           <span>Status Publikasi</span>
           <select onChange={(e) => set("status", e.target.value as CardStatus)} value={form.status}>
-            <option value="draft">Draft (hanya terlihat admin)</option>
-            <option value="published">Published (tampil di halaman profil)</option>
+            <option value="draft">Belum tayang (hanya terlihat admin)</option>
+            <option value="published">Tayang (tampil di halaman profil)</option>
           </select>
         </label>
 
@@ -161,7 +163,7 @@ export function ProfileAdmin() {
 
   // --- Tab 1: Konten Halaman Profil ---
   const [refreshContent, setRefreshContent] = useState(0);
-  const contentApiData = useApi(`profile-admin-content:${refreshContent}`, profileAdminApi.getContent);
+  const contentApiData = useAdminData(`profile-admin-content:${refreshContent}`, profileAdminApi.getContent);
   const reloadContent = () => setRefreshContent((n) => n + 1);
   const [contentForm, setContentForm] = useState<ProfileContentInput>({});
   const [savingContent, setSavingContent] = useState(false);
@@ -295,7 +297,7 @@ export function ProfileAdmin() {
 
   useEffect(() => setPage(1), [search, status]);
 
-  const cardsList = useApi(`profile-admin-cards:${page}:${search}:${status}:${refreshCards}`, () =>
+  const cardsList = useAdminList(`profile-admin-cards:${page}:${search}:${status}:${refreshCards}`, () =>
     profileAdminApi.listCards({ page, limit: PAGE_LIMIT, search, status })
   );
 
@@ -308,7 +310,7 @@ export function ProfileAdmin() {
       await profileAdminApi.updateCard(card.id, {
         status: card.status === "published" ? "draft" : "published",
       });
-      setNotice(card.status === "published" ? "Kartu dikembalikan ke draft." : "Kartu dipublikasikan.");
+      setNotice(card.status === "published" ? "Kartu tidak lagi tayang." : "Kartu dipublikasikan.");
       setRefreshCards((n) => n + 1);
     } catch (err) {
       setActionError(errorMessage(err));
@@ -380,10 +382,10 @@ export function ProfileAdmin() {
         <form onSubmit={handleSaveContent} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {/* Section 1: Hero */}
           <div className="aa-card-box">
-            <h2 className="aa-section-title">1. Bagian Hero (Header Halaman)</h2>
+            <h2 className="aa-section-title">1. Banner atas</h2>
 
             <label className="aa-field">
-              <span>Judul Utama (Hero Title) *</span>
+              <span>Judul Utama *</span>
               <input
                 maxLength={150}
                 onChange={(e) => setContentForm((prev) => ({ ...prev, heroTitle: e.target.value }))}
@@ -394,7 +396,7 @@ export function ProfileAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Subjudul Hero *</span>
+              <span>Subjudul Banner atas *</span>
               <textarea
                 maxLength={500}
                 onChange={(e) => setContentForm((prev) => ({ ...prev, heroSubtitle: e.target.value }))}
@@ -406,7 +408,7 @@ export function ProfileAdmin() {
             </label>
 
             <div className="aa-field">
-              <span>Gambar Hero (Opsional)</span>
+              <span>Gambar Banner atas (Opsional)</span>
               <div className="aa-image-box">
                 {shownHeroImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -417,18 +419,18 @@ export function ProfileAdmin() {
                 <div className="aa-image-actions">
                   <input
                     accept="image/jpeg,image/png,image/webp"
-                    aria-label="Pilih gambar hero"
+                    aria-label="Pilih gambar Banner atas"
                     hidden
                     onChange={(e) => pickHeroImage(e.target.files?.[0])}
                     ref={heroFileInput}
                     type="file"
                   />
                   <button className="aa-btn aa-btn-sm" onClick={() => heroFileInput.current?.click()} type="button">
-                    {shownHeroImage ? "Ganti Gambar Hero" : "Pilih Gambar Hero"}
+                    {shownHeroImage ? "Ganti Gambar Banner atas" : "Pilih Gambar Banner atas"}
                   </button>
                   {shownHeroImage && (
                     <button className="aa-btn aa-btn-sm aa-btn-danger" onClick={clearHeroImage} type="button">
-                      Hapus Gambar Hero
+                      Hapus Gambar Banner atas
                     </button>
                   )}
                   <small>JPEG, PNG, atau WebP · maks. 5 MB</small>
@@ -448,7 +450,7 @@ export function ProfileAdmin() {
 
             <div className="aa-row">
               <label className="aa-field" style={{ maxWidth: 220 }}>
-                <span>Eyebrow (Label Kecil) *</span>
+                <span>Teks kecil di atas judul (Label Kecil) *</span>
                 <input
                   maxLength={100}
                   onChange={(e) => setContentForm((prev) => ({ ...prev, aboutEyebrow: e.target.value }))}
@@ -537,7 +539,7 @@ export function ProfileAdmin() {
 
             <div className="aa-row">
               <label className="aa-field" style={{ maxWidth: 220 }}>
-                <span>Eyebrow Jelajahi *</span>
+                <span>Teks kecil di atas judul Jelajahi *</span>
                 <input
                   maxLength={100}
                   onChange={(e) => setContentForm((prev) => ({ ...prev, exploreEyebrow: e.target.value }))}
@@ -603,8 +605,8 @@ export function ProfileAdmin() {
             />
             <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as CardStatus | "")} value={status}>
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -617,7 +619,7 @@ export function ProfileAdmin() {
               Memuat data kartu...
             </p>
           ) : cardItems.length === 0 ? (
-            <p className="aa-empty">Belum ada kartu profil. Klik &quot;+ Tambah Kartu&quot; untuk membuat kartu pertama.</p>
+            <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setEditingCard("new")} />
           ) : (
             <Register title="Tautan profil">
               <div className="aa-table-wrap">
@@ -639,17 +641,17 @@ export function ProfileAdmin() {
                         <small>{card.description}</small>
                       </td>
                       <td data-label="Tautan (URL)">
-                        <code style={{ fontSize: 12.5, color: "var(--admin-blue)" }}>{card.href}</code>
+                        <code style={{ fontSize: 14, color: "var(--admin-blue)" }}>{card.href}</code>
                       </td>
                       <td data-label="Urutan">{card.sortOrder}</td>
                       <td data-label="Status">
                         <span className={`aa-badge aa-badge-${card.status}`}>
-                          {card.status === "published" ? "Published" : "Draft"}
+                          {card.status === "published" ? "Tayang" : "Belum tayang"}
                         </span>
                       </td>
                       <td data-label="Aksi" className="aa-actions">
                         <button className="aa-btn aa-btn-sm" onClick={() => toggleCardStatus(card)} type="button">
-                          {card.status === "published" ? "Jadikan Draft" : "Publish"}
+                          {card.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                         </button>
                         <button className="aa-btn aa-btn-sm" onClick={() => setEditingCard(card)} type="button">
                           Ubah

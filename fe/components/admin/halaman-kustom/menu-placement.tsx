@@ -52,7 +52,7 @@ export function MenuPlacementPicker({
 
   return (
     <fieldset className="cms-fieldset">
-      <legend>Letakkan di menu navbar</legend>
+      <legend>Letakkan di menu atas website</legend>
       <label className="cms-check">
         <input checked={value.enabled} onChange={(e) => onChange({ ...value, enabled: e.target.checked })} type="checkbox" /> Tampilkan halaman ini
         di menu website
@@ -107,7 +107,7 @@ export function MenuPlacementPicker({
               </label>
               {!managed && (
                 <p className="aa-hint">
-                  Ingin menaruh halaman di sub-menu bawaan lain, atau mengatur ulang seluruh navbar? Aktifkan &quot;Kelola seluruh navbar&quot; di
+                  Ingin menaruh halaman di sub-menu bawaan lain, atau mengatur ulang seluruh Menu atas website? Aktifkan &quot;Kelola seluruh Menu atas website&quot; di
                   halaman Menu Navigasi.
                 </p>
               )}

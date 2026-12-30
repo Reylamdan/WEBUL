@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, formatDate, todayIso, type CalendarCategory } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   academicCalendarAdminApi,
   type AdminCalendarEvent,
@@ -167,8 +169,8 @@ function EventModal({
         <label className="aa-field">
           <span>Status Publikasi</span>
           <select onChange={(e) => set("status", e.target.value as CalendarStatus)} value={form.status}>
-            <option value="draft">Draft (hanya terlihat di admin)</option>
-            <option value="published">Published (tampil di website)</option>
+            <option value="draft">Belum tayang (hanya terlihat di admin)</option>
+            <option value="published">Tayang (tampil di website)</option>
           </select>
         </label>
 
@@ -213,8 +215,8 @@ export function KalenderAdmin() {
     setPage(1);
   }, [search, category, status]);
 
-  const categories = useApi("calendar-admin-categories", academicCalendarAdminApi.categories);
-  const list = useApi(`calendar-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
+  const categories = useAdminData("calendar-admin-categories", academicCalendarAdminApi.categories);
+  const list = useAdminList(`calendar-admin:${page}:${search}:${category}:${status}:${refresh}`, () =>
     academicCalendarAdminApi.list({ page, limit: PAGE_LIMIT, search, category, status })
   );
 
@@ -228,7 +230,7 @@ export function KalenderAdmin() {
       await academicCalendarAdminApi.update(event.id, {
         status: event.status === "published" ? "draft" : "published",
       });
-      setNotice(event.status === "published" ? "Agenda dikembalikan ke draft." : "Agenda dipublikasikan.");
+      setNotice(event.status === "published" ? "Agenda tidak lagi tayang." : "Agenda dipublikasikan.");
       reload();
     } catch (err) {
       setActionError(errorMessage(err));
@@ -281,8 +283,8 @@ export function KalenderAdmin() {
         </select>
         <select aria-label="Filter status" onChange={(e) => setStatus(e.target.value as CalendarStatus | "")} value={status}>
           <option value="">Semua status</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
+          <option value="published">Tayang</option>
+          <option value="draft">Belum tayang</option>
         </select>
       </div>
 
@@ -307,7 +309,7 @@ export function KalenderAdmin() {
           Memuat agenda akademik...
         </p>
       ) : items.length === 0 ? (
-        <p className="aa-empty">Belum ada agenda akademik yang cocok. Klik &quot;+ Tambah Agenda&quot; untuk membuat yang pertama.</p>
+        <EmptyState filtered={Boolean(searchInput || status || category)} onAdd={() => setEditingEvent("new")} />
       ) : (
         <Register title="Jadwal akademik">
           <div className="aa-table-wrap">
@@ -342,7 +344,7 @@ export function KalenderAdmin() {
                           display: "inline-block",
                           padding: "2px 8px",
                           borderRadius: 6,
-                          fontSize: 12,
+                          fontSize: 14,
                           background: "#eef5f8",
                           color: "var(--admin-blue)",
                           fontWeight: 600,
@@ -353,12 +355,12 @@ export function KalenderAdmin() {
                     </td>
                     <td data-label="Status">
                       <span className={`aa-badge aa-badge-${event.status}`}>
-                        {event.status === "published" ? "Published" : "Draft"}
+                        {event.status === "published" ? "Tayang" : "Belum tayang"}
                       </span>
                     </td>
                     <td data-label="Aksi" className="aa-actions">
                       <button className="aa-btn aa-btn-sm" onClick={() => toggleStatus(event)} type="button">
-                        {event.status === "published" ? "Jadikan Draft" : "Publish"}
+                        {event.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                       </button>
                       <button className="aa-btn aa-btn-sm" onClick={() => setEditingEvent(event)} type="button">
                         Ubah

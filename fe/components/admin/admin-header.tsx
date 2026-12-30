@@ -64,7 +64,7 @@ function ProfileMenu({ admin }: { admin: AdminProfile }) {
           </div>
           <Link className="admin-menu-item" href="/" onClick={() => setOpen(false)} role="menuitem" target="_blank">
             <AdminIcon name="external" size={16} />
-            Lihat Website Publik
+            Buka beranda website
           </Link>
           <button
             className="admin-menu-item is-danger"
@@ -97,6 +97,36 @@ function ProfileMenu({ admin }: { admin: AdminProfile }) {
   );
 }
 
+const publicPages: Record<string, string> = {
+  "/admin/akademik/kalender-akademik": "/akademik/kalender-akademik",
+  "/admin/akademik/kurikulum": "/akademik/kurikulum",
+  "/admin/alumni/tracer-study": "/alumni/tracer-study",
+  "/admin/beranda": "/",
+  "/admin/halaman-kustom/footer": "/",
+  "/admin/halaman-kustom/menu": "/",
+  "/admin/kehidupan-kampus/agenda-acara": "/kehidupan-kampus/agenda-acara",
+  "/admin/kehidupan-kampus/berita-terkini": "/kehidupan-kampus/berita-terkini",
+  "/admin/kehidupan-kampus/kegiatan-mahasiswa": "/kehidupan-kampus/kegiatan-mahasiswa",
+  "/admin/kehidupan-kampus/pengumuman": "/kehidupan-kampus/pengumuman",
+  "/admin/kehidupan-kampus/ukm": "/kehidupan-kampus/ukm",
+  "/admin/laporan-tahunan-rektor": "/laporan-tahunan-rektor",
+  "/admin/lpm/benchmarking": "/lpm/benchmarking",
+  "/admin/lpm/kegiatan": "/lpm/kegiatan",
+  "/admin/lpm/laporan-audit-mutu": "/lpm/laporan-lpm/laporan-tahunan-audit-mutu-internal",
+  "/admin/lpm/laporan-rtm-rtl": "/lpm/laporan-lpm/laporan-tahunan-rtm-rtl",
+  "/admin/lpm/manajemen-arsip": "/lpm/manajemen-arsip",
+  "/admin/pmb/biaya-kuliah": "/pmb",
+  "/admin/pmb/cara-pembayaran": "/pmb/cara-pembayaran",
+  "/admin/pmb/mahasiswa-asing": "/pmb",
+  "/admin/pmb/pengunduran-diri": "/pmb/pengunduran-diri",
+  "/admin/pmb/periode-pendaftaran": "/pmb",
+  "/admin/pmb/rpl": "/pmb",
+  "/admin/profil": "/profil",
+  "/admin/profil/akreditasi": "/profil/akreditasi",
+  "/admin/profil/fasilitas": "/profil/fasilitas-kampus",
+  "/admin/profil/struktur-organisasi": "/profil/struktur-organisasi",
+};
+
 export function AdminHeader({
   admin,
   onToggleSidebar,
@@ -105,6 +135,7 @@ export function AdminHeader({
   onToggleSidebar: () => void;
 }) {
   const pathname = usePathname();
+  const publicPath = publicPages[pathname];
 
   // Cari menu aktif untuk breadcrumb
   let currentItem: AdminNavItem | null = null;
@@ -150,10 +181,10 @@ export function AdminHeader({
       </div>
 
       <div className="admin-header-right">
-        <Link className="admin-header-action-btn" href="/" target="_blank" title="Buka Website Publik">
-          <span>Website Publik</span>
+        {publicPath && <Link className="admin-header-action-btn" href={publicPath} target="_blank" rel="noopener noreferrer">
+          <span>Lihat di website</span>
           <AdminIcon name="external" size={14} />
-        </Link>
+        </Link>}
         <ProfileMenu admin={admin} />
       </div>
     </header>

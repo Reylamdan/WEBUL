@@ -1,8 +1,10 @@
 "use client";
 
+import { useAdminData } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatDate } from "@/lib/api";
-import { useApi } from "@/lib/use-api";
+
 import { cmsAdminApi, cmsErrorMessage, type CmsAdminPage } from "@/lib/cms-admin-api";
 import { CmsModal } from "./cms-modal";
 import { MenuPlacementPicker, applyPagePlacement, normalizePlacement, placementFromItem, type MenuPlacement } from "./menu-placement";
@@ -33,7 +35,7 @@ export function SettingsDialog({
   const slugChanged = slug.trim() !== page.slug;
 
   // Penempatan di menu navbar: item menu yang menaut ke halaman ini (bila ada).
-  const menu = useApi(`cms-menu-page:${page.id}`, () => cmsAdminApi.listMenu());
+  const menu = useAdminData(`cms-menu-page:${page.id}`, () => cmsAdminApi.listMenu());
   const menuItems = useMemo(() => menu.data ?? [], [menu.data]);
   const existingItem = useMemo(() => menuItems.find((item) => item.pageId === page.id) ?? null, [menuItems, page.id]);
   const [editedPlacement, setEditedPlacement] = useState<MenuPlacement | null>(null);
@@ -89,7 +91,7 @@ export function SettingsDialog({
           <input maxLength={200} onChange={(e) => setTitle(e.target.value)} required value={title} />
         </label>
         <label className="aa-field">
-          <span>Alamat (slug)</span>
+          <span>Alamat halaman</span>
           <input maxLength={100} onChange={(e) => setSlug(e.target.value)} required value={slug} />
           <small className="aa-hint">
             Alamat publik: <code>/halaman/{slug.trim() || "..."}</code>
@@ -116,7 +118,7 @@ export function SettingsDialog({
           value={placement}
         />
         <p className="aa-page-info">
-          Judul dan deskripsi mengikuti draft: tampil ke pengunjung setelah halaman diterbitkan. Alamat (slug) berlaku langsung.
+          Perubahan judul dan deskripsi terlihat setelah halaman ditayangkan. Perubahan alamat halaman langsung berlaku.
         </p>
         {error && (
           <p className="aa-error" role="alert">
@@ -149,7 +151,7 @@ export function VersionsDialog({
   // Mengembalikan pesan error, atau null bila berhasil.
   onRestore: (versionNo: number) => Promise<string | null>;
 }) {
-  const versions = useApi(`cms-versions:${pageId}`, () => cmsAdminApi.listVersions(pageId));
+  const versions = useAdminData(`cms-versions:${pageId}`, () => cmsAdminApi.listVersions(pageId));
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -157,7 +159,7 @@ export function VersionsDialog({
     const warning = dirty ? " Perubahan di editor yang belum disimpan akan hilang." : "";
     if (
       !window.confirm(
-        `Muat versi ${versionNo} ke draft?${warning} Versi ini belum tampil ke pengunjung sebelum Anda menerbitkannya.`,
+        `Muat versi ${versionNo} sebagai versi yang belum tayang?${warning} Versi ini belum tampil ke pengunjung sebelum Anda menerbitkannya.`,
       )
     ) {
       return;
@@ -174,8 +176,7 @@ export function VersionsDialog({
   return (
     <CmsModal onClose={onClose} title="Riwayat Versi">
       <p className="aa-page-info">
-        Setiap kali halaman diterbitkan, salinannya disimpan di sini (30 versi terakhir). Memulihkan versi hanya memuatnya ke
-        draft, belum menerbitkannya.
+        Setiap kali halaman diterbitkan, salinannya disimpan di sini (30 versi terakhir). Versi yang dipulihkan belum tayang sampai Anda menerbitkannya.
       </p>
       {versions.error && !versions.data ? (
         <p className="aa-error" role="alert">
@@ -184,7 +185,7 @@ export function VersionsDialog({
       ) : versions.loading && !versions.data ? (
         <p className="aa-empty">Memuat riwayat...</p>
       ) : (versions.data ?? []).length === 0 ? (
-        <p className="aa-empty">Belum ada versi. Riwayat muncul setelah halaman pertama kali diterbitkan.</p>
+        <EmptyState detail="Riwayat muncul setelah halaman pertama kali ditayangkan." />
       ) : (
         <ul className="cms-version-list">
           {(versions.data ?? []).map((version) => (
@@ -195,7 +196,7 @@ export function VersionsDialog({
                 {version.note && <small>Catatan: {version.note}</small>}
               </div>
               <button className="aa-btn aa-btn-sm" disabled={busy !== null} onClick={() => restore(version.versionNo)} type="button">
-                {busy === version.versionNo ? "Memuat..." : "Pulihkan ke draft"}
+                {busy === version.versionNo ? "Memuat..." : "Pulihkan tanpa menayangkan"}
               </button>
             </li>
           ))}

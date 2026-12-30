@@ -56,11 +56,11 @@
   position: relative;
   z-index: 1;
   margin-top: -12px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #64747e;
+  color: #50616c;
 }
 .admin-login-stage {
   position: relative;
@@ -88,7 +88,7 @@
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.6;
-  color: #64747e;
+  color: #50616c;
 }
 .admin-login-fields {
   display: flex;
@@ -102,7 +102,7 @@
   gap: 6px;
 }
 .admin-login-field > span:first-child {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #17252e;
 }
@@ -115,7 +115,7 @@
   border: 1px solid #d6dee4;
   border-radius: 10px;
   background: #fff;
-  color: #64747e;
+  color: #50616c;
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -139,7 +139,7 @@
   font-size: 14.5px;
 }
 .admin-login-input-wrap input::placeholder {
-  color: #8696a0;
+  color: #50616c;
 }
 .admin-login-input-wrap input:disabled {
   cursor: not-allowed;
@@ -162,7 +162,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #64747e;
+  color: #50616c;
   cursor: pointer;
 }
 .admin-login-password-toggle:hover:not(:disabled) {
@@ -173,7 +173,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: #8a5a00;
 }
@@ -190,7 +190,7 @@
   border-radius: 10px;
   background: #fdeceb;
   color: #b3261e;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -247,7 +247,7 @@
 
 .admin-login-welcome {
   margin: 18px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: #3a4b56;
 }
@@ -258,23 +258,18 @@
   margin: 24px 0 0;
   padding-top: 16px;
   border-top: 1px solid #e3e9ee;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.5;
-  color: #64747e;
+  color: #50616c;
 }
 .admin-login-security-note svg {
   flex-shrink: 0;
 }
 .admin-login-copyright {
-  position: absolute;
-  right: 0;
-  bottom: 20px;
-  left: 0;
-  z-index: 1;
-  margin: 0;
+  margin: 20px 0 0;
   text-align: center;
-  font-size: 12px;
-  color: #8696a0;
+  font-size: 14px;
+  color: #50616c;
 }
 
 /* Transisi keluar setelah login berhasil */

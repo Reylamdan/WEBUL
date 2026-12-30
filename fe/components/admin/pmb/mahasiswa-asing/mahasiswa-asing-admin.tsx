@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   foreignStudentAdminApi,
   type AdminForeignStudentRequirement,
@@ -130,8 +132,8 @@ function RequirementModal({
               }
               value={form.status}
             >
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -185,7 +187,7 @@ export function MahasiswaAsingAdmin() {
   });
 
   // Queries
-  const requirementsList = useApi(
+  const requirementsList = useAdminList(
     `foreign-student-requirements-${reqStatus}-${reqSearch}-${refreshRequirements}`,
     () =>
       foreignStudentAdminApi.listRequirements({
@@ -195,7 +197,7 @@ export function MahasiswaAsingAdmin() {
       })
   );
 
-  const settingsData = useApi(`foreign-student-settings-${refreshSettings}`, () =>
+  const settingsData = useAdminData(`foreign-student-settings-${refreshSettings}`, () =>
     foreignStudentAdminApi.getSettings()
   );
 
@@ -328,8 +330,8 @@ export function MahasiswaAsingAdmin() {
               value={reqStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -338,7 +340,7 @@ export function MahasiswaAsingAdmin() {
           ) : requirementsList.loading && !requirementsList.data ? (
             <p className="aa-empty">Memuat daftar dokumen persyaratan...</p>
           ) : (requirementsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada dokumen persyaratan mahasiswa asing.</p>
+            <EmptyState filtered={Boolean(reqSearchInput || reqStatus)} onAdd={() => setEditingRequirement("new")} />
           ) : (
             <Register title="Dokumen persyaratan">
               <div className="aa-table-wrap">
@@ -370,7 +372,7 @@ export function MahasiswaAsingAdmin() {
                           title="Klik untuk mengubah status"
                           type="button"
                         >
-                          {item.status === "published" ? "Published" : "Draft"}
+                          {item.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -404,10 +406,10 @@ export function MahasiswaAsingAdmin() {
       {activeTab === "settings" && (
         <form className="aa-form-panel" onSubmit={handleSaveSettings}>
           <h2 style={{ fontSize: "1.1rem", fontWeight: 600, marginBottom: 12 }}>
-            1. Header Hero
+            1. Banner atas
           </h2>
           <div>
-            <label htmlFor="fs-hero-title">Judul Banner Utama (Hero)</label>
+            <label htmlFor="fs-hero-title">Judul Banner atas</label>
             <input
               id="fs-hero-title"
               onChange={(e) =>
@@ -424,7 +426,7 @@ export function MahasiswaAsingAdmin() {
             2. Bagian Pengantar (Intro)
           </h2>
           <div>
-            <label htmlFor="fs-intro-eyebrow">Eyebrow Pengantar</label>
+            <label htmlFor="fs-intro-eyebrow">Teks kecil di atas judul Pengantar</label>
             <input
               id="fs-intro-eyebrow"
               onChange={(e) =>
@@ -469,7 +471,7 @@ export function MahasiswaAsingAdmin() {
             3. Heading Persyaratan Dokumen
           </h2>
           <div>
-            <label htmlFor="fs-req-eyebrow">Eyebrow Persyaratan</label>
+            <label htmlFor="fs-req-eyebrow">Teks kecil di atas judul Persyaratan</label>
             <input
               id="fs-req-eyebrow"
               onChange={(e) =>

@@ -154,7 +154,7 @@ export function AdminShell({
 
           <main id="ul-main" tabIndex={-1} className="admin-main-content">
             <div className="admin-content-container">
-              {pathname === "/admin/beranda" && <Launchpad admin={admin} />}
+              {pathname === getHomePath(admin) && <Launchpad admin={admin} />}
               {children}
             </div>
           </main>

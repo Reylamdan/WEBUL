@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage, type RegistrationActivity } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   registrationPeriodAdminApi,
   type AdminRegistrationWave,
@@ -173,7 +175,7 @@ function WaveModal({
         {/* Section Tahapan Kegiatan */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--admin-ink)" }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: "var(--admin-ink)" }}>
               Tahapan Kegiatan & Jadwal
             </span>
             <button
@@ -186,7 +188,7 @@ function WaveModal({
           </div>
 
           {form.activities.length === 0 ? (
-            <p className="aa-empty" style={{ padding: "16px 20px", fontSize: 13 }}>
+            <p className="aa-empty" style={{ padding: "16px 20px", fontSize: 14 }}>
               Belum ada tahapan kegiatan. Klik <strong>+ Tambah Tahapan</strong> untuk menambahkan alur seleksi.
             </p>
           ) : (
@@ -206,7 +208,7 @@ function WaveModal({
                 >
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: 700,
                       color: "var(--admin-muted, #64748b)",
                       minWidth: 24,
@@ -219,7 +221,7 @@ function WaveModal({
                     maxLength={150}
                     onChange={(e) => handleUpdateActivity(idx, "name", e.target.value)}
                     placeholder="Nama kegiatan (contoh: Pendaftaran)"
-                    style={{ flex: 1, padding: "7px 10px", fontSize: 13 }}
+                    style={{ flex: 1, padding: "7px 10px", fontSize: 14 }}
                     value={act.name}
                   />
                   <input
@@ -227,14 +229,14 @@ function WaveModal({
                     maxLength={200}
                     onChange={(e) => handleUpdateActivity(idx, "time", e.target.value)}
                     placeholder="Waktu pelaksanaan (contoh: 01 Jan – 31 Mar 2027)"
-                    style={{ flex: 1.2, padding: "7px 10px", fontSize: 13 }}
+                    style={{ flex: 1.2, padding: "7px 10px", fontSize: 14 }}
                     value={act.time}
                   />
                   <button
                     aria-label={`Hapus tahapan ke-${idx + 1}`}
                     className="aa-btn aa-btn-sm aa-btn-danger"
                     onClick={() => handleRemoveActivity(idx)}
-                    style={{ padding: "6px 9px", fontSize: 12 }}
+                    style={{ padding: "6px 9px", fontSize: 14 }}
                     type="button"
                   >
                     ✕
@@ -262,8 +264,8 @@ function WaveModal({
               onChange={(e) => set("status", e.target.value as WaveStatus)}
               value={form.status}
             >
-              <option value="published">Published (Ditampilkan)</option>
-              <option value="draft">Draft (Disembunyikan)</option>
+              <option value="published">Tayang (Ditampilkan)</option>
+              <option value="draft">Belum tayang (Disembunyikan)</option>
             </select>
           </label>
         </div>
@@ -313,7 +315,7 @@ export function PeriodePendaftaranAdmin() {
   }, [search, status]);
 
   // Load waves list
-  const wavesList = useApi(
+  const wavesList = useAdminList(
     `admin-registration-waves:${page}:${status}:${search}:${refreshWaves}`,
     () =>
       registrationPeriodAdminApi.listWaves({
@@ -325,7 +327,7 @@ export function PeriodePendaftaranAdmin() {
   );
 
   // Load settings
-  const settingsQuery = useApi(
+  const settingsQuery = useAdminData(
     `admin-registration-settings:${refreshSettings}`,
     () => registrationPeriodAdminApi.getSettings()
   );
@@ -366,7 +368,7 @@ export function PeriodePendaftaranAdmin() {
       await registrationPeriodAdminApi.updateWave(item.id, { status: next });
       setNotice(
         `Status gelombang "${item.name}" diubah menjadi ${
-          next === "published" ? "Published" : "Draft"
+          next === "published" ? "Tayang" : "Belum tayang"
         }.`
       );
       setRefreshWaves((n) => n + 1);
@@ -446,7 +448,7 @@ export function PeriodePendaftaranAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header & Teks Halaman
+          Pengaturan Judul halaman & Teks Halaman
         </button>
       </nav>
 
@@ -484,8 +486,8 @@ export function PeriodePendaftaranAdmin() {
               value={status}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -496,11 +498,7 @@ export function PeriodePendaftaranAdmin() {
           ) : wavesList.loading && !wavesList.data ? (
             <p className="aa-empty">Memuat daftar gelombang pendaftaran...</p>
           ) : waves.length === 0 ? (
-            <p className="aa-empty">
-              {search || status
-                ? "Tidak ada gelombang yang cocok dengan filter."
-                : "Belum ada gelombang pendaftaran. Tambahkan yang pertama!"}
-            </p>
+            <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setEditingWave("new")} />
           ) : (
             <Register title="Periode penerimaan">
               <div className="aa-table-wrap">
@@ -528,7 +526,7 @@ export function PeriodePendaftaranAdmin() {
                               <div
                                 key={aIdx}
                                 style={{
-                                  fontSize: 12.5,
+                                  fontSize: 14,
                                   lineHeight: 1.4,
                                   color: "var(--admin-ink)",
                                 }}
@@ -550,7 +548,7 @@ export function PeriodePendaftaranAdmin() {
                             ))}
                           </div>
                         ) : (
-                          <span style={{ fontSize: 12, color: "var(--admin-muted)" }}>
+                          <span style={{ fontSize: 14, color: "var(--admin-muted)" }}>
                             Belum ada jadwal tahapan
                           </span>
                         )}
@@ -558,7 +556,7 @@ export function PeriodePendaftaranAdmin() {
                       <td data-label="Urutan">{item.sortOrder}</td>
                       <td data-label="Status">
                         <span className={`aa-badge aa-badge-${item.status}`}>
-                          {item.status === "published" ? "Published" : "Draft"}
+                          {item.status === "published" ? "Tayang" : "Belum tayang"}
                         </span>
                       </td>
                       <td data-label="Aksi" className="aa-actions">
@@ -567,7 +565,7 @@ export function PeriodePendaftaranAdmin() {
                           onClick={() => toggleStatus(item)}
                           type="button"
                         >
-                          {item.status === "published" ? "Jadikan Draft" : "Publish"}
+                          {item.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                         </button>
                         <button
                           className="aa-btn aa-btn-sm"
@@ -638,10 +636,10 @@ export function PeriodePendaftaranAdmin() {
         >
           {/* Section 1: Hero */}
           <div className="aa-card-box">
-            <h2 className="aa-section-title">1. Bagian Hero Header</h2>
+            <h2 className="aa-section-title">1. Banner atas</h2>
 
             <label className="aa-field">
-              <span>Eyebrow Hero</span>
+              <span>Teks kecil di atas judul banner</span>
               <input
                 maxLength={100}
                 onChange={(e) =>
@@ -653,7 +651,7 @@ export function PeriodePendaftaranAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Judul Hero *</span>
+              <span>Judul Banner atas *</span>
               <input
                 maxLength={150}
                 onChange={(e) =>
@@ -666,7 +664,7 @@ export function PeriodePendaftaranAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Deskripsi Hero</span>
+              <span>Deskripsi Banner atas</span>
               <textarea
                 maxLength={1000}
                 onChange={(e) =>
@@ -687,7 +685,7 @@ export function PeriodePendaftaranAdmin() {
             <h2 className="aa-section-title">2. Bagian Heading Tahapan & Catatan</h2>
 
             <label className="aa-field">
-              <span>Eyebrow Bagian</span>
+              <span>Teks kecil di atas judul Bagian</span>
               <input
                 maxLength={100}
                 onChange={(e) =>

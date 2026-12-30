@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   curriculumAdminApi,
   type AdminCurriculumProgram,
@@ -159,8 +161,8 @@ function ProgramModal({
               onChange={(e) => set("status", e.target.value as ProgramStatus)}
               value={form.status}
             >
-              <option value="published">Published (Ditampilkan)</option>
-              <option value="draft">Draft (Disembunyikan)</option>
+              <option value="published">Tayang (Ditampilkan)</option>
+              <option value="draft">Belum tayang (Disembunyikan)</option>
             </select>
           </label>
         </div>
@@ -212,7 +214,7 @@ export function KurikulumAdmin() {
   }, [search, status]);
 
   // Load programs list
-  const programsList = useApi(
+  const programsList = useAdminList(
     `admin-curriculum-programs:${page}:${status}:${search}:${refreshPrograms}`,
     () =>
       curriculumAdminApi.listPrograms({
@@ -224,7 +226,7 @@ export function KurikulumAdmin() {
   );
 
   // Load settings
-  const settingsQuery = useApi(
+  const settingsQuery = useAdminData(
     `admin-curriculum-settings:${refreshSettings}`,
     () => curriculumAdminApi.getSettings()
   );
@@ -279,7 +281,7 @@ export function KurikulumAdmin() {
       await curriculumAdminApi.updateProgram(item.id, { status: next });
       setNotice(
         `Status program studi "${item.name}" diubah menjadi ${
-          next === "published" ? "Published" : "Draft"
+          next === "published" ? "Tayang" : "Belum tayang"
         }.`
       );
       setRefreshPrograms((n) => n + 1);
@@ -359,7 +361,7 @@ export function KurikulumAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengantar & Konsep OBE
+          Pengantar & Pendidikan Berbasis Capaian (Outcome-Based Education atau OBE)
         </button>
       </nav>
 
@@ -397,8 +399,8 @@ export function KurikulumAdmin() {
               value={status}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -409,11 +411,7 @@ export function KurikulumAdmin() {
           ) : programsList.loading && !programsList.data ? (
             <p className="aa-empty">Memuat daftar kurikulum program studi...</p>
           ) : programs.length === 0 ? (
-            <p className="aa-empty">
-              {search || status
-                ? "Tidak ada program studi yang cocok dengan filter."
-                : "Belum ada program studi kurikulum. Tambahkan yang pertama!"}
-            </p>
+            <EmptyState filtered={Boolean(searchInput || status)} onAdd={() => setEditingProgram("new")} />
           ) : (
             <Register title="Program studi">
               <div className="aa-table-wrap">
@@ -436,17 +434,17 @@ export function KurikulumAdmin() {
                         <small>{item.href}</small>
                       </td>
                       <td data-label="Fokus Pembelajaran" style={{ maxWidth: 280 }}>
-                        <span style={{ fontSize: 13 }}>{item.focus}</span>
+                        <span style={{ fontSize: 14 }}>{item.focus}</span>
                       </td>
                       <td data-label="Komponen Kurikulum" style={{ maxWidth: 320 }}>
-                        <span style={{ fontSize: 13, color: "var(--admin-ink-muted, #475569)" }}>
+                        <span style={{ fontSize: 14, color: "var(--admin-ink-muted, #475569)" }}>
                           {item.components}
                         </span>
                       </td>
                       <td data-label="Urutan">{item.sortOrder}</td>
                       <td data-label="Status">
                         <span className={`aa-badge aa-badge-${item.status}`}>
-                          {item.status === "published" ? "Published" : "Draft"}
+                          {item.status === "published" ? "Tayang" : "Belum tayang"}
                         </span>
                       </td>
                       <td data-label="Aksi" className="aa-actions">
@@ -455,7 +453,7 @@ export function KurikulumAdmin() {
                           onClick={() => toggleStatus(item)}
                           type="button"
                         >
-                          {item.status === "published" ? "Jadikan Draft" : "Publish"}
+                          {item.status === "published" ? "Hentikan penayangan" : "Tayangkan"}
                         </button>
                         <button
                           className="aa-btn aa-btn-sm"
@@ -526,10 +524,10 @@ export function KurikulumAdmin() {
         >
           {/* Section 1: Hero */}
           <div className="aa-card-box">
-            <h2 className="aa-section-title">1. Bagian Hero Header</h2>
+            <h2 className="aa-section-title">1. Banner atas</h2>
 
             <label className="aa-field">
-              <span>Eyebrow Hero</span>
+              <span>Teks kecil di atas judul banner</span>
               <input
                 maxLength={100}
                 onChange={(e) =>
@@ -541,7 +539,7 @@ export function KurikulumAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Judul Hero *</span>
+              <span>Judul Banner atas *</span>
               <input
                 maxLength={150}
                 onChange={(e) =>
@@ -554,7 +552,7 @@ export function KurikulumAdmin() {
             </label>
 
             <label className="aa-field">
-              <span>Deskripsi Hero</span>
+              <span>Deskripsi Banner atas</span>
               <textarea
                 maxLength={500}
                 onChange={(e) =>
@@ -621,7 +619,7 @@ export function KurikulumAdmin() {
             <h2 className="aa-section-title">3. Teks Tabel Kurikulum Program Studi</h2>
 
             <label className="aa-field">
-              <span>Eyebrow Tabel</span>
+              <span>Teks kecil di atas judul Tabel</span>
               <input
                 maxLength={100}
                 onChange={(e) =>

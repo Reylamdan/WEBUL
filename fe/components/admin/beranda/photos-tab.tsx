@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useId, useMemo, useState } from "react";
 import { errorMessage } from "@/lib/api";
@@ -10,7 +12,7 @@ import { ConfirmDelete, INPUT_STYLE, ModalFrame, StatusRadios, TextField, format
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const PLACEMENTS: { value: HomepagePlacement; label: string; hint: string }[] = [
-  { value: "hero", label: "Hero (latar paling atas)", hint: "Gambar latar bagian hero. Disarankan landscape, min. 1600 px." },
+  { value: "hero", label: "Banner atas", hint: "Gambar latar bagian Banner atas. Disarankan landscape, min. 1600 px." },
   { value: "about", label: "Tentang Universitas LIA", hint: "Gambar di samping teks 'Tentang Universitas LIA'." },
   { value: "campus_life", label: "Kehidupan Kampus", hint: "Foto di bagian 'Kehidupan Kampus'." },
 ];
@@ -123,7 +125,7 @@ function PhotoModal({
               </option>
             ))}
           </select>
-          {hint && <small style={{ color: "var(--admin-muted)", fontSize: 11.5 }}>{hint}</small>}
+          {hint && <small style={{ color: "var(--admin-muted)", fontSize: 14 }}>{hint}</small>}
         </div>
 
         <TextField label="Judul foto *" max={150} onChange={setTitle} value={title} />
@@ -134,7 +136,7 @@ function PhotoModal({
             <label htmlFor={`${uid}-sort`}>Urutan</label>
           </span>
           <input id={`${uid}-sort`} max={9999} min={0} onChange={(e) => setSortOrder(Number(e.target.value))} type="number" value={sortOrder} />
-          <small style={{ color: "var(--admin-muted)", fontSize: 11.5 }}>Angka terkecil yang dipublikasikan yang ditampilkan.</small>
+          <small style={{ color: "var(--admin-muted)", fontSize: 14 }}>Angka terkecil yang dipublikasikan yang ditampilkan.</small>
         </div>
 
         <div className="aa-image-box">
@@ -148,7 +150,7 @@ function PhotoModal({
             <input accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files?.[0] || null); setRemoveImage(false); }} type="file" />
             <small>JPG, PNG, atau WebP — maks. 5 MB{file ? ` · dipilih: ${file.name} (${formatFileSize(file.size)})` : ""}</small>
             {item?.imageUrl && !file && (
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
                 <input checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} type="checkbox" />
                 Hapus foto saat ini
               </label>
@@ -193,7 +195,7 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
     homepageAdminApi
       .listPhotos()
       .then((res) => active && setItems(res))
-      .catch((err) => active && setError(errorMessage(err)))
+      .catch(() => active && setError("Gagal memuat data."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -248,7 +250,7 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
         </button>
       </section>
 
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       <Register title="Galeri foto">
         <section className="aa-table-wrap">
@@ -273,13 +275,7 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
             ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={6}>
-                  <div className="aa-empty">
-                    <p style={{ margin: 0, fontWeight: 600 }}>Belum ada foto.</p>
-                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>Tanpa foto, beranda memakai ilustrasi bawaan.</p>
-                    <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setCreating(true)} type="button">
-                      + Tambah Foto
-                    </button>
-                  </div>
+                  <EmptyState filtered={Boolean(filter)} onAdd={() => setCreating(true)} />
                 </td>
               </tr>
             ) : (
@@ -290,21 +286,21 @@ export function PhotosTab({ onNotice }: { onNotice: (msg: string) => void }) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img alt={item.title} className="aa-thumb" src={item.imageUrl} />
                     ) : (
-                      <span style={{ fontSize: 11, color: "#b45309" }}>Belum ada gambar</span>
+                      <span style={{ fontSize: 14, color: "#b45309" }}>Belum ada gambar</span>
                     )}
                   </td>
                   <td data-label="Judul">
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{item.title}</div>
-                    {item.caption && <div style={{ color: "var(--admin-muted)", fontSize: 12.5, marginTop: 2 }}>{item.caption}</div>}
+                    {item.caption && <div style={{ color: "var(--admin-muted)", fontSize: 14, marginTop: 2 }}>{item.caption}</div>}
                   </td>
-                  <td data-label="Letak" style={{ fontSize: 13 }}>{placementLabel(item.placement)}</td>
+                  <td data-label="Letak" style={{ fontSize: 14 }}>{placementLabel(item.placement)}</td>
                   <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
                   <td data-label="Status">
                     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
                       <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                         {item.status === "published" ? "Dipublikasikan" : "Draf"}
                       </span>
-                      <button className="aa-btn aa-btn-sm" onClick={() => toggle(item)} style={{ fontSize: 11, padding: "2px 6px" }} type="button">
+                      <button className="aa-btn aa-btn-sm" onClick={() => toggle(item)} style={{ fontSize: 14, padding: "2px 6px" }} type="button">
                         {item.status === "published" ? "Jadikan Draf" : "Terbitkan"}
                       </button>
                     </div>

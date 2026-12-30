@@ -73,7 +73,7 @@ export function parentOptions(items: CmsMenuItem[], movingId?: string | null): P
   const blocked = movingId ? new Set([movingId, ...descendantIds(movingId, items)]) : new Set<string>();
   const height = movingId ? subtreeHeight(movingId, items) : 1;
   const options: ParentOption[] = [
-    { value: "top", label: managed ? "Menu utama (tingkat atas navbar)" : "Tingkat atas (setelah menu bawaan)" },
+    { value: "top", label: managed ? "Menu utama (tingkat atas Menu atas website)" : "Tingkat atas (setelah menu bawaan)" },
   ];
 
   if (!managed) {

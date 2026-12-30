@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadError } from "@/components/admin/load-error";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register } from "@/components/admin/workspace";
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/lib/api";
@@ -104,11 +106,11 @@ function VideoModal({
         <div className="aa-field" style={{ maxWidth: 160 }}>
           <span>Urutan</span>
           <input max={9999} min={0} onChange={(e) => setSortOrder(Number(e.target.value))} type="number" value={sortOrder} />
-          <small style={{ color: "var(--admin-muted)", fontSize: 11.5 }}>Video pertama yang dipublikasikan diputar lebih dulu.</small>
+          <small style={{ color: "var(--admin-muted)", fontSize: 14 }}>Video pertama yang dipublikasikan diputar lebih dulu.</small>
         </div>
 
         <div style={{ padding: "14px 16px", background: "#f8fafc", border: "1px dashed var(--admin-line, #cbd5e1)", borderRadius: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>File video (MP4 / WebM — disimpan di Google Drive)</span>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>File video (MP4 / WebM — disimpan di Google Drive)</span>
           {hasVideo && item?.video && (
             <video controls poster={item.video.thumbnailUrl ?? undefined} preload="metadata" src={item.video.url} style={{ width: "100%", maxHeight: 240, borderRadius: 8, background: "#000" }} />
           )}
@@ -119,7 +121,7 @@ function VideoModal({
             </small>
           )}
           {item?.video && !file && (
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
               <input checked={removeFile} onChange={(e) => setRemoveFile(e.target.checked)} type="checkbox" />
               Hapus file video saat ini
             </label>
@@ -162,7 +164,7 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
     homepageAdminApi
       .listVideos()
       .then((res) => active && setItems(res))
-      .catch((err) => active && setError(errorMessage(err)))
+      .catch(() => active && setError("Gagal memuat data."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -202,15 +204,15 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
   return (
     <>
       <section style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--admin-muted)" }}>
-          Video diputar saat pengunjung menekan tombol putar di bagian hero beranda.
+        <p style={{ margin: 0, fontSize: 14, color: "var(--admin-muted)" }}>
+          Video diputar saat pengunjung menekan tombol putar di bagian Banner atas beranda.
         </p>
         <button className="aa-btn aa-btn-primary" onClick={() => setCreating(true)} type="button">
           + Tambah Video
         </button>
       </section>
 
-      {error && <p className="aa-error">{error}</p>}
+      {error === "Gagal memuat data." ? <LoadError /> : error && <p className="aa-error">{error}</p>}
 
       <Register title="Koleksi video">
         <section className="aa-table-wrap">
@@ -234,13 +236,7 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
             ) : items.length === 0 ? (
               <tr>
                 <td colSpan={5}>
-                  <div className="aa-empty">
-                    <p style={{ margin: 0, fontWeight: 600 }}>Belum ada video.</p>
-                    <p style={{ margin: "4px 0 14px", fontSize: 13 }}>Tanpa video, tombol putar menampilkan pesan &ldquo;segera hadir&rdquo;.</p>
-                    <button className="aa-btn aa-btn-primary aa-btn-sm" onClick={() => setCreating(true)} type="button">
-                      + Tambah Video
-                    </button>
-                  </div>
+                  <EmptyState onAdd={() => setCreating(true)} />
                 </td>
               </tr>
             ) : (
@@ -253,17 +249,17 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img alt={item.title} className="aa-thumb" src={item.video.thumbnailUrl} />
                         ) : null}
-                        <div style={{ fontSize: 11, color: "var(--admin-muted)", marginTop: 3 }}>
+                        <div style={{ fontSize: 14, color: "var(--admin-muted)", marginTop: 3 }}>
                           {(item.video.format || "").toUpperCase()} {formatFileSize(item.video.bytes)} {formatDuration(item.video.duration)}
                         </div>
                       </div>
                     ) : (
-                      <span style={{ fontSize: 11, color: "#b45309" }}>Belum ada file</span>
+                      <span style={{ fontSize: 14, color: "#b45309" }}>Belum ada file</span>
                     )}
                   </td>
                   <td data-label="Judul">
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{item.title}</div>
-                    {item.description && <div style={{ color: "var(--admin-muted)", fontSize: 12.5, marginTop: 2 }}>{item.description}</div>}
+                    {item.description && <div style={{ color: "var(--admin-muted)", fontSize: 14, marginTop: 2 }}>{item.description}</div>}
                   </td>
                   <td data-label="Urutan" style={{ textAlign: "center" }}>{item.sortOrder}</td>
                   <td data-label="Status">
@@ -271,7 +267,7 @@ export function VideosTab({ onNotice }: { onNotice: (msg: string) => void }) {
                       <span className={`aa-badge ${item.status === "published" ? "aa-badge-published" : "aa-badge-draft"}`}>
                         {item.status === "published" ? "Dipublikasikan" : "Draf"}
                       </span>
-                      <button className="aa-btn aa-btn-sm" onClick={() => toggle(item)} style={{ fontSize: 11, padding: "2px 6px" }} type="button">
+                      <button className="aa-btn aa-btn-sm" onClick={() => toggle(item)} style={{ fontSize: 14, padding: "2px 6px" }} type="button">
                         {item.status === "published" ? "Jadikan Draf" : "Terbitkan"}
                       </button>
                     </div>

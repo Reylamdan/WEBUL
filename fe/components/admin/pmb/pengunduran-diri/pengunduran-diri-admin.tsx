@@ -1,9 +1,11 @@
 "use client";
 
+import { useAdminData, useAdminList } from "@/components/admin/use-admin-data";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Register, Contents } from "@/components/admin/workspace";
 import { useEffect, useId, useState } from "react";
 import { errorMessage } from "@/lib/api";
-import { useApi, useDebouncedValue } from "@/lib/use-api";
+import { useDebouncedValue } from "@/lib/use-api";
 import {
   resignationAdminApi,
   type AdminResignationTerm,
@@ -155,8 +157,8 @@ function TermModal({
               }
               value={form.status}
             >
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -199,7 +201,7 @@ export function PengunduranDiriAdmin() {
   });
 
   // Queries
-  const termsList = useApi(`resignation-terms-${termStatus}-${termSearch}-${refreshTerms}`, () =>
+  const termsList = useAdminList(`resignation-terms-${termStatus}-${termSearch}-${refreshTerms}`, () =>
     resignationAdminApi.listTerms({
       status: termStatus,
       search: termSearch,
@@ -207,7 +209,7 @@ export function PengunduranDiriAdmin() {
     })
   );
 
-  const settingsData = useApi(`resignation-settings-${refreshSettings}`, () =>
+  const settingsData = useAdminData(`resignation-settings-${refreshSettings}`, () =>
     resignationAdminApi.getSettings()
   );
 
@@ -301,7 +303,7 @@ export function PengunduranDiriAdmin() {
           onClick={() => setActiveTab("settings")}
           type="button"
         >
-          Pengaturan Header Halaman
+          Pengaturan Judul halaman
         </button>
       </nav>
 
@@ -334,8 +336,8 @@ export function PengunduranDiriAdmin() {
               value={termStatus}
             >
               <option value="">Semua status</option>
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
+              <option value="published">Tayang</option>
+              <option value="draft">Belum tayang</option>
             </select>
           </div>
 
@@ -344,7 +346,7 @@ export function PengunduranDiriAdmin() {
           ) : termsList.loading && !termsList.data ? (
             <p className="aa-empty">Memuat daftar syarat & ketentuan...</p>
           ) : (termsList.data?.items?.length ?? 0) === 0 ? (
-            <p className="aa-empty">Belum ada syarat & ketentuan pengunduran diri.</p>
+            <EmptyState filtered={Boolean(termSearchInput || termStatus)} onAdd={() => setEditingTerm("new")} />
           ) : (
             <Register title="Ketentuan pengunduran diri">
               <div className="aa-table-wrap">
@@ -369,7 +371,7 @@ export function PengunduranDiriAdmin() {
                         <strong>{t.title || "-"}</strong>
                       </td>
                       <td data-label="Isi Syarat & Ketentuan">
-                        <span style={{ fontSize: "0.875rem", color: "#334155" }}>
+                        <span style={{ fontSize: "14px", color: "#334155" }}>
                           {t.description}
                         </span>
                       </td>
@@ -380,7 +382,7 @@ export function PengunduranDiriAdmin() {
                               display: "inline-block",
                               padding: "0.2rem 0.5rem",
                               borderRadius: "4px",
-                              fontSize: "0.75rem",
+                              fontSize: "14px",
                               fontWeight: 700,
                               backgroundColor: t.refundPercentage > 0 ? "#dcfce7" : "#fee2e2",
                               color: t.refundPercentage > 0 ? "#15803d" : "#b91c1c",
@@ -389,7 +391,7 @@ export function PengunduranDiriAdmin() {
                             {t.refundPercentage}%
                           </span>
                         ) : (
-                          <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>-</span>
+                          <span style={{ color: "#50616c", fontSize: "14px" }}>-</span>
                         )}
                       </td>
                       <td data-label="Status" style={{ textAlign: "center" }}>
@@ -399,7 +401,7 @@ export function PengunduranDiriAdmin() {
                           style={{ cursor: "pointer", border: "none" }}
                           type="button"
                         >
-                          {t.status === "published" ? "Published" : "Draft"}
+                          {t.status === "published" ? "Tayang" : "Belum tayang"}
                         </button>
                       </td>
                       <td data-label="Aksi" style={{ textAlign: "right" }}>
@@ -407,7 +409,7 @@ export function PengunduranDiriAdmin() {
                           <button
                             className="aa-btn aa-btn-secondary"
                             onClick={() => setEditingTerm(t)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Edit
@@ -415,7 +417,7 @@ export function PengunduranDiriAdmin() {
                           <button
                             className="aa-btn aa-btn-danger"
                             onClick={() => handleDeleteTerm(t)}
-                            style={{ padding: "0.25rem 0.5rem", fontSize: "0.8rem" }}
+                            style={{ padding: "0.25rem 0.5rem", fontSize: "14px" }}
                             type="button"
                           >
                             Hapus
@@ -437,11 +439,11 @@ export function PengunduranDiriAdmin() {
         <form className="aa-form" onSubmit={handleSaveSettings} style={{ maxWidth: 760 }}>
           <section className="aa-settings-card" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <h2 style={{ fontSize: "1.1rem", fontWeight: 600, borderBottom: "1px solid #e2e8f0", paddingBottom: "0.5rem" }}>
-              Teks Pengantar Hero
+              Teks pengantar banner atas
             </h2>
 
             <div>
-              <label htmlFor="settings-hero-eyebrow">Eyebrow Hero</label>
+              <label htmlFor="settings-hero-eyebrow">Teks kecil di atas judul banner</label>
               <input
                 id="settings-hero-eyebrow"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroEyebrow: e.target.value }))}
@@ -461,7 +463,7 @@ export function PengunduranDiriAdmin() {
             </div>
 
             <div>
-              <label htmlFor="settings-hero-desc">Deskripsi Hero (Opsional)</label>
+              <label htmlFor="settings-hero-desc">Deskripsi Banner atas (Opsional)</label>
               <textarea
                 id="settings-hero-desc"
                 onChange={(e) => setSettingsForm((cur) => ({ ...cur, heroDescription: e.target.value }))}
