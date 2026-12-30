@@ -84,7 +84,9 @@ async function adminRequest<T>(path: string, init: RequestInit = {}, params?: Re
         ...init.headers,
       },
     });
-  } catch {
+  } catch (error) {
+    // Request yang sengaja dibatalkan bukan gangguan jaringan.
+    if (init.signal?.aborted) throw error;
     throw new ApiError("Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.", 0, "NETWORK_ERROR");
   }
 

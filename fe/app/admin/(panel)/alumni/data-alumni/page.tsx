@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { readSheet } from "read-excel-file/browser";
+import { Bar } from "@/components/charts/bar";
+import { BarChart } from "@/components/charts/bar-chart";
+import { BarXAxis } from "@/components/charts/bar-x-axis";
+import { Grid } from "@/components/charts/grid";
+import { ChartTooltip } from "@/components/charts/tooltip";
 import { ambilBerkas, daftarBerkas, hapusBerkas, kirimBerkas, pratinjauPdf, unggahAlumni } from "@/lib/alumni-drive";
 import { hapus, muat, simpan } from "@/lib/alumni-store";
 import "@/components/admin/berita-terkini/berita-admin.css";
@@ -19,6 +24,7 @@ type Isi = Record<keyof typeof KOLOM, string>;
 type Alumni = Isi & { tanda?: "Baru" | "Diperbarui"; waktu?: number };
 const LAMA_TANDA = 7 * 24 * 60 * 60 * 1000;
 const PER_PAGE = 25;
+const WARNA = ["#005b8c", "#1f9d8b", "#e0a526", "#d9604c", "#6b5fb5", "#7b8c97"]; // sama dengan Tracer Study
 const WAJIB: string[] = ["npm", "nama", "jurusan", "jenjang", "tahun"];
 const NAMA_LABEL: Record<string, string> = { NAMA: "Nama", J_Kel: "Jenis Kelamin", judul_skripsi: "Judul Skripsi" };
 const tampil = (kolom: string) => NAMA_LABEL[kolom] ?? kolom;
@@ -340,6 +346,16 @@ export default function DataAlumniPage() {
     .sort((a, b) => a.tahun.localeCompare(b.tahun) || a.nama.localeCompare(b.nama));
   const list = filter.lama ? dasar.filter((o) => String(jumlahSemester(o)) === filter.lama) : dasar;
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  // Angkatan = tahun masuk (kolom Tahun Masuk, atau 4 digit awal NPM).
+  const angkatan = (o: Alumni) => (o.tahunMasuk || o.npm).slice(0, 4);
+  const prodi = (o: Alumni) => `${o.jurusan} - ${o.jenjang}`;
+  const daftarAngkatan = [...new Set(list.map(angkatan))].sort();
+  const daftarProdi = [...new Set(list.map(prodi))].sort();
+  const warnaProdi = (p: string) => WARNA[daftarProdi.indexOf(p) % WARNA.length];
+  const grafik = daftarAngkatan.map((a) => {
+    const isi = list.filter((o) => angkatan(o) === a);
+    return { label: a, ...Object.fromEntries(daftarProdi.map((p) => [p, isi.filter((o) => prodi(o) === p).length])) };
+  });
 
   return (
     <section className="aa-page">
@@ -432,6 +448,41 @@ export default function DataAlumniPage() {
           <button type="button" className="font-semibold underline" onClick={() => ubah({ lama: "" })}>Tampilkan semua</button>
         </p>
       )}
+
+      <div className="aa-card-box">
+        <h2 className="aa-section-title">Jumlah per prodi tiap angkatan</h2>
+        <div className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {daftarProdi.map((p) => (
+            <span key={p} className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm" style={{ background: warnaProdi(p) }} />
+              {p}
+            </span>
+          ))}
+        </div>
+        {grafik.length > 0 && (
+          <div className="overflow-x-auto">
+            <div style={{ minWidth: 720 }}>
+              <BarChart data={grafik} xDataKey="label" aspectRatio="5 / 2" animationDuration={1100}
+                animationEasing="cubic-bezier(0.85, 0, 0.15, 1)" barGap={0.3} stacked>
+                <Grid horizontal />
+                {daftarProdi.map((p) => (
+                  <Bar key={p} dataKey={p} fill={warnaProdi(p)} lineCap={4} stackGap={2} fadedOpacity={0.3} />
+                ))}
+                <BarXAxis />
+                <ChartTooltip />
+              </BarChart>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="aa-filters">
+        <button type="button" className="aa-btn aa-btn-secondary" disabled={!!proses || !list.length} onClick={() => tandai(list.map((o) => o.npm), true)}>Pilih semua hasil ({list.length})</button>
+        <button type="button" className="aa-btn aa-btn-secondary" disabled={!!proses || !terpilih.size} onClick={() => setTerpilih(new Set())}>Batal pilih</button>
+        <button type="button" className="aa-btn aa-btn-primary" disabled={!!proses || !terpilih.size} onClick={() => lihat(data.filter((o) => terpilih.has(o.npm)), 0)}>Preview &amp; Upload PDF ({terpilih.size})</button>
+        {proses && <span role="status">{proses} Jangan tutup halaman ini.</span>}
+        {proses && <button type="button" className="aa-btn aa-btn-secondary" onClick={() => { stop.current = true; }}>Hentikan</button>}
+      </div>
 
       <div id="tabel-alumni" className="aa-table-wrap">
         <table className="aa-table">
