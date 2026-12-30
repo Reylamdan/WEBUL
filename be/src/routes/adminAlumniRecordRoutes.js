@@ -22,7 +22,7 @@ const schema = z.object({
 
 const BAGIAN = [
   ["Data Pribadi", ["Jenis Kelamin", "Tempat lahir", "Tanggal lahir", "Telp", "Alamat"]],
-  ["Data Akademik", ["Masa Studi", "Tahun Masuk", "Jurusan", "Jenjang", "Peminatan", "Tahun Lulus", "Sem Lulus", "Yudisium", "IPK", "SKS"]],
+  ["Data Akademik", ["Masa Studi", "Tahun Masuk", "Peminatan", "Tahun Lulus", "Sem Lulus", "Yudisium", "IPK", "SKS"]],
   ["Ijazah dan Transkrip", ["No Seri Ijazah", "No Transkrip", "No Seri Cetak", "Tanggal Dikeluarkan", "No SK BAN"]],
   ["Tugas Akhir", ["Judul Skripsi"]],
 ];
@@ -52,6 +52,8 @@ const buatPdf = (npm, nama, baris, { foto, ijazah } = {}) =>
     doc.font("Helvetica").fontSize(11).text("Profil Alumni", 50, 60);
     doc.fillColor("#111827").font("Helvetica-Bold").fontSize(17).text(nama, 50, 122, { width: foto ? 385 : 495 });
     doc.font("Helvetica").fontSize(10).fillColor("#6b7280").text(`NPM ${npm}`);
+    doc.moveDown(0.3).fillColor("#111827").text(`Jurusan: ${data.Jurusan || "-"}`, { width: foto ? 385 : 495 });
+    doc.text(`Jenjang: ${data.Jenjang || "-"}`);
 
     const gambar = (buf, x, atas, fit) => {
       try {
